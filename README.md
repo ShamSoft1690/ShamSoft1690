@@ -34,11 +34,11 @@ Through **ShamSoft**, I focus on turning ideas and operational needs into usable
 
 ## Featured Projects
 
-### 1. ClinicFlow — Clinic Management & WhatsApp Manager
+### 1. CLENQI — Clinic Management SaaS
 A clinic operations platform for patient records, doctor and department management, appointment scheduling, reception workflows, fees, receipts, dashboards, and WhatsApp-assisted communication.
 
 **Technology:** HTML5, CSS3, JavaScript, Supabase  
-**Repository:** [clinicflow](https://github.com/ShamSoft1690/clinicflow)
+**Repository:** [CLENQI](https://github.com/ShamSoft1690/clinicflow)
 
 ### 2. The Wedding Chronicle — Private Digital Album
 A private wedding memories experience with cloud-hosted photo and video galleries, multiple viewing layouts, fullscreen media viewing, downloads, and occasion-based organization.
@@ -86,7 +86,7 @@ Professional services portfolio with Excel demonstrations, data-entry samples, s
 
 **Focus:** Excel, data entry, documentation, research, digital operations
 
-### 11. ClinicFlow Premium Promotional Video
+### 11. CLENQI Premium Promotional Video
 Product promotional video production involving voiceover, audio processing, synchronization, enhancement, and final MP4 production.
 
 **Tools:** FFmpeg, Python, audio processing, video editing
@@ -143,7 +143,7 @@ Business identity and marketing materials including visiting cards, catalogs, po
 ## GitHub
 
 - GitHub: [@ShamSoft1690](https://github.com/ShamSoft1690)
-- Featured application: [ClinicFlow](https://github.com/ShamSoft1690/clinicflow)
+- Featured application: [CLENQI](https://github.com/ShamSoft1690/clinicflow)
 
 ---
 
