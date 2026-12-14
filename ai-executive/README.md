@@ -1,4 +1,4 @@
-# ShamSoft AI Executive
+# ShamSoft AI
 
 Private, free-first executive workspace hosted as an isolated Cloudflare Pages project.
 
@@ -10,7 +10,7 @@ Private, free-first executive workspace hosted as an isolated Cloudflare Pages p
 - D1-backed tasks, approvals, activity records, and assistant chat history.
 - Responsive ShamSoft AI chat workspace.
 - Direct task creation from explicit `Add task: ...` commands, without an external AI call.
-- Installable PWA manifest and offline app-shell cache; authenticated API actions still require a network connection.
+- Installable PWA manifest using the official ShamSoft Logo 4 asset and offline app-shell cache; authenticated API actions still require a network connection.
 - Login attempt throttling.
 - Owner-only approval decisions. Approval records do not execute external actions.
 - Pages Functions API in the repository-root `functions/api/[[path]].js`, with D1 binding `EXEC_DB`.
