@@ -15,9 +15,10 @@
   ],
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/ShamSoft1690/Clinicflow-screenshots/main/4.jpg",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
