@@ -1,1 +1,24 @@
-{"name":"ShamSoft AI Executive","short_name":"ShamSoft AI","start_url":"/","display":"standalone","background_color":"#0b1210","theme_color":"#101b18","icons":[]}
+{
+  "id": "/",
+  "name": "ShamSoft AI",
+  "short_name": "ShamSoft AI",
+  "description": "Private AI executive workspace by ShamSoft",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1020",
+  "theme_color": "#111827",
+  "categories": [
+    "productivity",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
