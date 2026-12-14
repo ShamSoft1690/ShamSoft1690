@@ -675,6 +675,8 @@ body{min-width:320px;max-width:100vw}
 #appShell.shell{display:grid!important;grid-template-columns:280px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-width:none!important;margin:0!important;overflow:hidden!important}
 #appShell>.side{grid-column:1;grid-row:1;position:relative!important;inset:auto!important;width:280px!important;max-width:280px!important;height:100%!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;transform:none}
 #appShell>.main{grid-column:2;grid-row:1;position:relative!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#appShell>.main>.footnote{display:none!important}
+#appShell #assistant .chat-attach-preview[hidden]{display:none!important}
 #appShell>.main>.top{position:relative!important;z-index:5;display:flex!important;flex:0 0 64px!important;width:100%!important;height:64px!important;min-height:64px!important;margin:0!important;overflow:hidden}
 #appShell>.main>section.page{display:none!important;flex:1 1 0!important;width:100%!important;height:0!important;min-width:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain}
 #appShell>.main>section.page.active:not(#assistant){display:block!important}
