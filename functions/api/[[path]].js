@@ -167,19 +167,28 @@ export async function onRequest({ request, env }) {
       const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'user',?3,?4)").bind(userMessageId,user.id,message,now).run();
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
-        || /^(?:remind me to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
-      let reply = "", createdTask = null;
+        || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
+      const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
+        && /\b(to|with|on|for|from|the|my|this|that|it|now|today|tomorrow)\b/i.test(message);
+      let reply = "", createdTask = null, createdApproval = null;
       if (taskIntent && taskIntent[1]) {
         const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
         await env.EXEC_DB.prepare("INSERT INTO tasks(id,user_id,title,description,status,priority,created_at,updated_at) VALUES(?1,?2,?3,'Created from ShamSoft AI Assistant','open','normal',?4,?4)").bind(id,user.id,title,now).run();
         await activity(env,user.id,"Assistant created task",{title});
         createdTask = {id,title,status:"open",created_at:now};
         reply = "Task add kar diya hai: " + title + ". Aap Task Management mein isay track kar sakte hain.";
+      } else if (approvalIntent) {
+        const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
+        const approvalId = crypto.randomUUID();
+        await env.EXEC_DB.prepare("INSERT INTO approvals(id,user_id,action_type,summary,details_json,status,created_at) VALUES(?1,?2,?3,?4,?5,'pending',?6)").bind(approvalId,user.id,actionType,message.slice(0,500),JSON.stringify({requested_via:"assistant",execution_ready:false}),now).run();
+        await activity(env,user.id,"Assistant requested approval",{approval_id:approvalId,action_type:actionType});
+        createdApproval = {id:approvalId,status:"pending"};
+        reply = "Main ne aapki request Approval Center mein bhej di hai. Abhi WhatsApp/call ya external service connected nahi, is liye main message ya call send nahi kar sakta. Approval record yahan review ho sakta hai; approve karne se external action automatically execute nahi hoga.";
       } else if (env.AI && typeof env.AI.run === "function") {
         failureStage = "assistant_inference";
         const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 ORDER BY created_at DESC LIMIT 12").bind(user.id).all();
         const messages = [
-          { role: "system", content: "You are ShamSoft AI, the user's private executive assistant. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Be concise, practical, and honest. You can explain, plan, summarize and help draft tasks. You cannot claim to browse the web, access email/calendar/GitHub, send messages, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, or account changes, ask for explicit approval and never pretend the action was performed. If the user asks to add/create a task, tell them to start the message with 'Add task:' so the task can be safely recorded." },
+          { role: "system", content: "You are ShamSoft AI, the private executive assistant developed and coded by ShamSoft. Your creator/developer identity is ShamSoft, not Meta. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. If asked Who made you, Who developed you, or who coded you, say you were developed and coded by the ShamSoft team under Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. Explain that Meta is not your developer; the underlying model technology is provided through Cloudflare Workers AI and the selected model provider. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Be concise, practical, warm and honest. You can explain, plan, summarize and help manage tasks. If the user gives a clear task instruction, help turn it into a task; do not insist on exact wording. You cannot claim to browse the web, access email/calendar/GitHub, send messages, make phone calls, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, publishing, or account changes, request approval first and never pretend the action was performed. If an action is not connected, clearly say so and offer to prepare an approval request in the app." },
           ...(history.results || []).reverse().map(m => ({role:m.role,content:m.content}))
         ];
         const result = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages, max_tokens: 450, temperature: 0.25 });
@@ -190,7 +199,7 @@ export async function onRequest({ request, env }) {
       }
       const assistantId = crypto.randomUUID(), answerTime = new Date().toISOString();
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'assistant',?3,?4)").bind(assistantId,user.id,reply,answerTime).run();
-      return json({reply,task:createdTask,ai_ready:!!env.AI});
+      return json({reply,task:createdTask,approval:createdApproval,ai_ready:!!env.AI});
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
