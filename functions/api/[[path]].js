@@ -93,7 +93,7 @@ export async function onRequest({ request, env }) {
       if (existing) return json({ error: "An account with this email already exists. Please sign in." }, 409);
       const id = crypto.randomUUID(), salt = randomHex(16), hash = await passwordHash(password, salt), now = new Date().toISOString();
       try {
-        await env.EXEC_DB.prepare("INSERT INTO app_users(id,email,password_salt,password_hash,role,created_at) VALUES(?1,?2,?3,?4,'member',?5)")
+        await env.EXEC_DB.prepare("INSERT INTO app_users(id,email,password_salt,password_hash,role,created_at) VALUES(?1,?2,?3,?4,'viewer',?5)")
           .bind(id,email,salt,hash,now).run();
       } catch (error) {
         if (/unique|constraint/i.test(String(error?.message || error))) return json({ error: "An account with this email already exists. Please sign in." }, 409);
