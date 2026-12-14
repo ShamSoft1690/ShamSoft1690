@@ -51,6 +51,7 @@ export async function onRequest({ request, env }) {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) return json({ error: "Origin rejected" }, 403);
   }
+  let failureStage = "request_validation";
   try {
     if (path === "status" && method === "GET") {
       const row = await env.EXEC_DB.prepare("SELECT COUNT(*) AS n FROM app_users").first();
@@ -62,16 +63,21 @@ export async function onRequest({ request, env }) {
       const password = String(input.password || "");
       const bootstrap = String(input.bootstrap || "");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 200 || bootstrap.length < 20) return json({ error: "Enter a valid email, a password of at least 12 characters, and the setup code." }, 400);
+      failureStage = "database_check";
       const count = await env.EXEC_DB.prepare("SELECT COUNT(*) AS n FROM app_users").first();
       if (Number(count?.n || 0) > 0) return json({ error: "Initial setup has already been completed." }, 409);
+      failureStage = "bootstrap_validation";
       const setting = await env.EXEC_DB.prepare("SELECT value FROM app_settings WHERE key='bootstrap_hash'").first();
       if (!setting || !safeEqual(await sha256(bootstrap), setting.value)) return json({ error: "Setup code is invalid." }, 403);
+      failureStage = "password_hashing";
       const id = crypto.randomUUID(), salt = randomHex(16), hash = await passwordHash(password, salt), now = new Date().toISOString();
+      failureStage = "owner_database_commit";
       await env.EXEC_DB.batch([
         env.EXEC_DB.prepare("INSERT INTO app_users(id,email,password_salt,password_hash,role,created_at) VALUES(?1,?2,?3,?4,'owner',?5)").bind(id,email,salt,hash,now),
         env.EXEC_DB.prepare("DELETE FROM app_settings WHERE key='bootstrap_hash'"),
         env.EXEC_DB.prepare("INSERT INTO activity_log(id,user_id,event,metadata_json,created_at) VALUES(?1,?2,'Owner account created',NULL,?3)").bind(crypto.randomUUID(),id,now)
       ]);
+      failureStage = "session_creation";
       const token = await createSession(env, id);
       return json({ ok: true, user: { id, email, role: "owner" } }, 201, { "set-cookie": setCookie(token) });
     }
@@ -157,6 +163,7 @@ export async function onRequest({ request, env }) {
     }
     return json({ error: "Not found." }, 404);
   } catch (error) {
-    return json({ error: error?.message === "Request too large" ? error.message : "Server error. Please try again." }, error?.message === "Request too large" ? 413 : 500);
+    console.error("ShamSoft AI Executive API failure", { path, method, stage: failureStage, message: String(error?.message || error) });
+    return json({ error: error?.message === "Request too large" ? error.message : "Server error during " + failureStage + ". Please retry and share this exact stage if it fails again." }, error?.message === "Request too large" ? 413 : 500);
   }
 }
