@@ -81,6 +81,28 @@ export async function onRequest({ request, env }) {
       const token = await createSession(env, id);
       return json({ ok: true, user: { id, email, role: "owner" } }, 201, { "set-cookie": setCookie(token) });
     }
+    if (path === "register" && method === "POST") {
+      const input = await bodyJson(request);
+      const email = String(input.email || "").trim().toLowerCase();
+      const password = String(input.password || "");
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 12 || password.length > 200) {
+        return json({ error: "Enter a valid email and a password of at least 12 characters." }, 400);
+      }
+      failureStage = "account_registration";
+      const existing = await env.EXEC_DB.prepare("SELECT id FROM app_users WHERE email=?1").bind(email).first();
+      if (existing) return json({ error: "An account with this email already exists. Please sign in." }, 409);
+      const id = crypto.randomUUID(), salt = randomHex(16), hash = await passwordHash(password, salt), now = new Date().toISOString();
+      try {
+        await env.EXEC_DB.prepare("INSERT INTO app_users(id,email,password_salt,password_hash,role,created_at) VALUES(?1,?2,?3,?4,'member',?5)")
+          .bind(id,email,salt,hash,now).run();
+      } catch (error) {
+        if (/unique|constraint/i.test(String(error?.message || error))) return json({ error: "An account with this email already exists. Please sign in." }, 409);
+        throw error;
+      }
+      await activity(env,id,"Workspace account created");
+      const token = await createSession(env,id);
+      return json({ ok:true, user:{id,email,role:"member"} },201,{ "set-cookie": setCookie(token) });
+    }
     if (path === "login" && method === "POST") {
       const input = await bodyJson(request);
       const email = String(input.email || "").trim().toLowerCase(), password = String(input.password || "");
