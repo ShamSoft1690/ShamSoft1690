@@ -5,9 +5,12 @@ Private, free-first executive workspace hosted as an isolated Cloudflare Pages p
 ## Current foundation
 
 - Owner account setup with a one-time bootstrap code.
-- Password hashing with PBKDF2-SHA-256 (210,000 iterations), random salts, and HTTP-only secure session cookies.
+- Password hashing with PBKDF2-SHA-256 (100,000 iterations; Cloudflare Workers runtime limit), random salts, and HTTP-only secure session cookies.
 - Session records stored as SHA-256 hashes with seven-day expiry.
-- D1-backed tasks, approvals, and activity records.
+- D1-backed tasks, approvals, activity records, and assistant chat history.
+- Responsive ShamSoft AI chat workspace.
+- Direct task creation from explicit `Add task: ...` commands, without an external AI call.
+- Installable PWA manifest and offline app-shell cache; authenticated API actions still require a network connection.
 - Login attempt throttling.
 - Owner-only approval decisions. Approval records do not execute external actions.
 - Pages Functions API in the repository-root `functions/api/[[path]].js`, with D1 binding `EXEC_DB`.
@@ -30,14 +33,16 @@ On first visit, the app shows the one-time owner setup screen. Enter the bootstr
 - `GET|POST /api/approvals`
 - `PATCH /api/approvals/:id`
 - `GET /api/activity`
+- `GET|POST /api/assistant` (history and AI chat; requires `AI` binding for general AI replies)
 
 ## Free-first policy
 
-The D1 database is attached to the Pages project. Cloudflare's published Free allowance currently includes 5 million rows read/day, 100,000 rows written/day, and 5 GB total storage. Workers AI has a 10,000-Neuron daily free allocation, but model eligibility and usage must be checked before enabling inference. No paid plan, billing method, or paid API is configured by this project.
+The D1 database is attached to the Pages project. Cloudflare's published Free allowance currently includes 5 million rows read/day, 100,000 rows written/day, and 5 GB total storage. Workers AI has a 10,000-Neuron daily free allocation. The assistant is coded for `@cf/meta/llama-3.2-1b-instruct`; the Pages `AI` binding must be attached to production before general AI chat becomes active. The daily quota is a hard free limit; usage beyond it is unavailable unless the owner separately approves a paid plan. No paid plan, billing method, or paid API is configured by this project.
 
 ## Not yet implemented
 
-- Live AI reasoning or tool execution.
+- Live AI reasoning is coded but waits for the Pages Workers AI binding to be attached.
+- Broad tool execution and third-party OAuth integrations.
 - Image upload / image understanding.
 - Cross-device push notifications.
 - Email delivery and WhatsApp/phone integrations.
