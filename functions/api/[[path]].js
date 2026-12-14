@@ -182,7 +182,7 @@ export async function onRequest({ request, env }) {
           { role: "system", content: "You are ShamSoft AI, the user's private executive assistant. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Be concise, practical, and honest. You can explain, plan, summarize and help draft tasks. You cannot claim to browse the web, access email/calendar/GitHub, send messages, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, or account changes, ask for explicit approval and never pretend the action was performed. If the user asks to add/create a task, tell them to start the message with 'Add task:' so the task can be safely recorded." },
           ...(history.results || []).reverse().map(m => ({role:m.role,content:m.content}))
         ];
-        const result = await env.AI.run("@cf/meta/llama-3.2-1b-instruct", { messages, max_tokens: 450, temperature: 0.25 });
+        const result = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages, max_tokens: 450, temperature: 0.25 });
         reply = String(result?.response || result?.result?.response || "").trim();
         if (!reply) reply = "Mujhe is request ka response generate nahi ho saka. Dobara try karein.";
       } else {
