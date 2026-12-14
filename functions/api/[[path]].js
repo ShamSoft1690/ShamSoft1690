@@ -172,7 +172,8 @@ export async function onRequest({ request, env }) {
         || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
       const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
         && /\b(to|with|on|for|from|the|my|me|this|that|it|now|today|tomorrow)\b/i.test(message);
-      const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam)[!.\\s,]*$/i.test(message);\n      const identityQuestion = /\b(who\s+(?:made|created|developed|built|coded)\s+you|who\s+is\s+your\s+(?:creator|developer)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers))\b/i.test(message)
+      const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam)[!.\s,]*$/i.test(message);
+      const identityQuestion = /\b(who\s+(?:made|created|developed|built|coded)\s+you|who\s+is\s+your\s+(?:creator|developer)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers))\b/i.test(message)
         || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code).{0,20}(?:tumhe|tumhein|aapko|aap ko)/i.test(message);
       let reply = "", createdTask = null, createdApproval = null;
       if (taskIntent && taskIntent[1]) {
@@ -181,7 +182,9 @@ export async function onRequest({ request, env }) {
         await activity(env,user.id,"Assistant created task",{title});
         createdTask = {id,title,status:"open",created_at:now};
         reply = "Task add kar diya hai: " + title + ". Aap Task Management mein isay track kar sakte hain.";
-      } else if (greetingOnly) {\n        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help?" : "Hello! How can I help you today?";\n      } else if (identityQuestion) {
+      } else if (greetingOnly) {
+        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help?" : "Hello! How can I help you today?";
+      } else if (identityQuestion) {
         reply = "I was developed and coded by ShamSoft. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. I use an AI model through Cloudflare Workers AI; Meta is not my developer.";
       } else if (approvalIntent) {
         const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
