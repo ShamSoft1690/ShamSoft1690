@@ -108,6 +108,27 @@ export async function onRequest({ request, env }) {
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
     if (path === "me" && method === "GET") return json({ user });
+    if (path === "conversations" && method === "GET") {
+      const rows = await env.EXEC_DB.prepare("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 100").bind(user.id).all();
+      return json({ conversations: rows.results || [] });
+    }
+    if (path === "conversations" && method === "POST") {
+      const input = await bodyJson(request), id = crypto.randomUUID(), now = new Date().toISOString();
+      const title = String(input.title || "New chat").trim().slice(0,80) || "New chat";
+      await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,?3,?4,?4)").bind(id,user.id,title,now).run();
+      return json({ conversation:{id,title,created_at:now,updated_at:now} },201);
+    }
+    const conversationMatch = path.match(/^conversations\/([a-f0-9-]+)$/i);
+    if (conversationMatch && method === "DELETE") {
+      const id = conversationMatch[1];
+      const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(id,user.id).first();
+      if (!owned) return json({error:"Conversation not found."},404);
+      await env.EXEC_DB.batch([
+        env.EXEC_DB.prepare("DELETE FROM assistant_messages WHERE chat_id=?1 AND user_id=?2").bind(id,user.id),
+        env.EXEC_DB.prepare("DELETE FROM conversations WHERE id=?1 AND user_id=?2").bind(id,user.id)
+      ]);
+      return json({ok:true});
+    }
     if (path === "tasks" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,title,description,status,priority,created_at,updated_at FROM tasks WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 200").bind(user.id).all();
       return json({ tasks: rows.results || [] });
@@ -158,16 +179,23 @@ export async function onRequest({ request, env }) {
       return json({ok:true,status,execution:"Not executed; approval is recorded only."});
     }
     if (path === "assistant" && method === "GET") {
-      const rows = await env.EXEC_DB.prepare("SELECT id,role,content,created_at FROM assistant_messages WHERE user_id=?1 ORDER BY created_at DESC LIMIT 40").bind(user.id).all();
-      return json({ messages: (rows.results || []).reverse(), ai_ready: !!env.AI });
+      const chatId = String(url.searchParams.get("chat_id") || "");
+      if (!chatId) return json({messages:[],ai_ready:!!env.AI});
+      const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first();
+      if (!owned) return json({error:"Conversation not found."},404);
+      const rows = await env.EXEC_DB.prepare("SELECT id,role,content,created_at FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at ASC LIMIT 200").bind(user.id,chatId).all();
+      return json({ messages: rows.results || [], ai_ready: !!env.AI });
     }
     if (path === "assistant" && method === "POST") {
       const input = await bodyJson(request, 5600000), message = String(input.message || "").trim();
+      let chatId = String(input.chat_id || "");
+      if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
+      else { chatId = crypto.randomUUID(); const created = new Date().toISOString(); await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,'New chat',?3,?3)").bind(chatId,user.id,created).run(); }
       const imageDataUrl = typeof input.image_data_url === "string" ? input.image_data_url : "";
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
-      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'user',?3,?4)").bind(userMessageId,user.id,message,now).run();
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,message,now).run();
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
         || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
       const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
@@ -195,7 +223,7 @@ export async function onRequest({ request, env }) {
         reply = "Main ne aapki request Approval Center mein bhej di hai. Abhi WhatsApp/call ya external service connected nahi, is liye main message ya call send nahi kar sakta. Approval record yahan review ho sakta hai; approve karne se external action automatically execute nahi hoga.";
       } else if (env.AI && typeof env.AI.run === "function") {
         failureStage = "assistant_inference";
-        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 ORDER BY created_at DESC LIMIT 12").bind(user.id).all();
+        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at DESC LIMIT 12").bind(user.id,chatId).all();
         const messages = [
           { role: "system", content: "You are ShamSoft AI, the private executive assistant developed and coded by ShamSoft. Your creator/developer identity is ShamSoft, not Meta. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. If asked Who made you, Who developed you, or who coded you, say you were developed and coded by the ShamSoft team under Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. Explain that Meta is not your developer; the underlying model technology is provided through Cloudflare Workers AI and the selected model provider. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Answer only the exact request or prompt; do not add an unsolicited introduction, developer biography, feature list, or unrelated suggestions. For a greeting alone, reply with one short greeting only. Mention ShamSoft developer identity only when explicitly asked. Be concise, practical, warm and honest. You can explain, plan, summarize and help manage tasks. If the user gives a clear task instruction, help turn it into a task; do not insist on exact wording. You cannot claim to browse the web, access email/calendar/GitHub, send messages, make phone calls, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, publishing, or account changes, request approval first and never pretend the action was performed. If an action is not connected, clearly say so and offer to prepare an approval request in the app." },
           ...(history.results || []).reverse().map((m, index, rows) => {
@@ -212,8 +240,10 @@ export async function onRequest({ request, env }) {
         reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ko activate karne ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
       }
       const assistantId = crypto.randomUUID(), answerTime = new Date().toISOString();
-      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'assistant',?3,?4)").bind(assistantId,user.id,reply,answerTime).run();
-      return json({reply,task:createdTask,approval:createdApproval,ai_ready:!!env.AI});
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
+      const title = message.slice(0,60) || "Image conversation";
+      await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
+      return json({reply,task:createdTask,approval:createdApproval,ai_ready:!!env.AI,chat_id:chatId});
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
