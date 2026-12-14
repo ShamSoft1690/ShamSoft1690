@@ -1,0 +1,404 @@
+const enc = new TextEncoder();
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+const hex = (bytes) => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+const sha256 = async (value) => hex(await crypto.subtle.digest("SHA-256", enc.encode(value)));
+const randomHex = (n = 32) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
+const safeEqual = (a, b) => { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+async function passwordHash(password, saltHex) {
+  const salt = new Uint8Array(saltHex.match(/.{2}/g).map(x => parseInt(x, 16)));
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256));
+}
+function cookieValue(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
+}
+function setCookie(token) { return "__Host-shamsoft_exec=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800"; }
+function clearCookie() { return "__Host-shamsoft_exec=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"; }
+async function getUser(request, env) {
+  const token = cookieValue(request, "__Host-shamsoft_exec");
+  if (!token) return null;
+  const hash = await sha256(token);
+  const row = await env.EXEC_DB.prepare("SELECT u.id,u.email,u.role,s.expires_at FROM sessions s JOIN app_users u ON u.id=s.user_id WHERE s.id_hash=?1").bind(hash).first();
+  if (!row || row.expires_at < Math.floor(Date.now() / 1000)) {
+    if (row) await env.EXEC_DB.prepare("DELETE FROM sessions WHERE id_hash=?1").bind(hash).run();
+    return null;
+  }
+  return { id: row.id, email: row.email, role: row.role };
+}
+async function bodyJson(request, maxLength = 20000) {
+  const raw = await request.text();
+  if (raw.length > maxLength) throw new Error("Request too large");
+  return raw ? JSON.parse(raw) : {};
+}
+async function activity(env, userId, event, metadata = null) {
+  await env.EXEC_DB.prepare("INSERT INTO activity_log(id,user_id,event,metadata_json,created_at) VALUES(?1,?2,?3,?4,?5)")
+    .bind(crypto.randomUUID(), userId, event, metadata ? JSON.stringify(metadata) : null, new Date().toISOString()).run();
+}
+async function createSession(env, userId) {
+  const token = randomHex(32), hash = await sha256(token), now = Math.floor(Date.now() / 1000);
+  await env.EXEC_DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at,created_at) VALUES(?1,?2,?3,?4)")
+    .bind(hash, userId, now + 604800, new Date().toISOString()).run();
+  return token;
+}
+export async function onRequest({ request, env }) {
+  const url = new URL(request.url), path = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "");
+  const method = request.method.toUpperCase();
+  if (method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET,POST,PATCH,DELETE,OPTIONS" } });
+  if (!["GET", "POST", "PATCH", "DELETE"].includes(method)) return json({ error: "Method not allowed" }, 405);
+  if (["POST", "PATCH", "DELETE"].includes(method)) {
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== url.origin) return json({ error: "Origin rejected" }, 403);
+  }
+  let failureStage = "request_validation";
+  try {
+    if (path === "status" && method === "GET") {
+      const row = await env.EXEC_DB.prepare("SELECT COUNT(*) AS n FROM app_users").first();
+      return json({ configured: Number(row?.n || 0) > 0 });
+    }
+    if (path === "setup" && method === "POST") {
+      const input = await bodyJson(request);
+      const email = String(input.email || "").trim().toLowerCase();
+      const password = String(input.password || "");
+      const bootstrap = String(input.bootstrap || "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 200 || bootstrap.length < 20) return json({ error: "Enter a valid email, a password of at least 12 characters, and the setup code." }, 400);
+      failureStage = "database_check";
+      const count = await env.EXEC_DB.prepare("SELECT COUNT(*) AS n FROM app_users").first();
+      if (Number(count?.n || 0) > 0) return json({ error: "Initial setup has already been completed." }, 409);
+      failureStage = "bootstrap_validation";
+      const setting = await env.EXEC_DB.prepare("SELECT value FROM app_settings WHERE key='bootstrap_hash'").first();
+      if (!setting || !safeEqual(await sha256(bootstrap), setting.value)) return json({ error: "Setup code is invalid." }, 403);
+      failureStage = "password_hashing";
+      const id = crypto.randomUUID(), salt = randomHex(16), hash = await passwordHash(password, salt), now = new Date().toISOString();
+      failureStage = "owner_database_commit";
+      await env.EXEC_DB.batch([
+        env.EXEC_DB.prepare("INSERT INTO app_users(id,email,password_salt,password_hash,role,created_at) VALUES(?1,?2,?3,?4,'owner',?5)").bind(id,email,salt,hash,now),
+        env.EXEC_DB.prepare("DELETE FROM app_settings WHERE key='bootstrap_hash'"),
+        env.EXEC_DB.prepare("INSERT INTO activity_log(id,user_id,event,metadata_json,created_at) VALUES(?1,?2,'Owner account created',NULL,?3)").bind(crypto.randomUUID(),id,now)
+      ]);
+      failureStage = "session_creation";
+      const token = await createSession(env, id);
+      return json({ ok: true, user: { id, email, role: "owner" } }, 201, { "set-cookie": setCookie(token) });
+    }
+    if (path === "register" && method === "POST") {
+      const input = await bodyJson(request);
+      const email = String(input.email || "").trim().toLowerCase();
+      const password = String(input.password || "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 200) {
+        return json({ error: "Enter a valid email and a password of at least 12 characters." }, 400);
+      }
+      failureStage = "account_registration";
+      const existing = await env.EXEC_DB.prepare("SELECT id FROM app_users WHERE email=?1").bind(email).first();
+      if (existing) return json({ error: "An account with this email already exists. Please sign in." }, 409);
+      const id = crypto.randomUUID(), salt = randomHex(16), hash = await passwordHash(password, salt), now = new Date().toISOString();
+      try {
+        await env.EXEC_DB.prepare("INSERT INTO app_users(id,email,password_salt,password_hash,role,created_at) VALUES(?1,?2,?3,?4,'viewer',?5)")
+          .bind(id,email,salt,hash,now).run();
+      } catch (error) {
+        if (/unique|constraint/i.test(String(error?.message || error))) return json({ error: "An account with this email already exists. Please sign in." }, 409);
+        throw error;
+      }
+      await activity(env,id,"Workspace account created");
+      const token = await createSession(env,id);
+      return json({ ok:true, user:{id,email,role:"member"} },201,{ "set-cookie": setCookie(token) });
+    }
+    if (path === "login" && method === "POST") {
+      const input = await bodyJson(request);
+      const email = String(input.email || "").trim().toLowerCase(), password = String(input.password || "");
+      const ipHash = await sha256(request.headers.get("CF-Connecting-IP") || "unknown");
+      const now = Math.floor(Date.now() / 1000);
+      const attempt = await env.EXEC_DB.prepare("SELECT attempts,window_start FROM auth_attempts WHERE ip_hash=?1").bind(ipHash).first();
+      if (attempt && now - attempt.window_start < 900 && attempt.attempts >= 10) return json({ error: "Too many login attempts. Try again in 15 minutes." }, 429);
+      const user = await env.EXEC_DB.prepare("SELECT id,email,role,password_salt,password_hash FROM app_users WHERE email=?1").bind(email).first();
+      const candidate = user ? await passwordHash(password, user.password_salt) : await sha256("invalid-user-" + password);
+      if (!user || !safeEqual(candidate, user.password_hash)) {
+        if (!attempt || now - attempt.window_start >= 900) await env.EXEC_DB.prepare("INSERT OR REPLACE INTO auth_attempts(ip_hash,attempts,window_start) VALUES(?1,1,?2)").bind(ipHash,now).run();
+        else await env.EXEC_DB.prepare("UPDATE auth_attempts SET attempts=attempts+1 WHERE ip_hash=?1").bind(ipHash).run();
+        return json({ error: "Email or password is incorrect." }, 401);
+      }
+      await env.EXEC_DB.prepare("DELETE FROM auth_attempts WHERE ip_hash=?1").bind(ipHash).run();
+      const token = await createSession(env, user.id);
+      await activity(env, user.id, "Signed in");
+      return json({ ok: true, user: { id: user.id, email: user.email, role: user.role } }, 200, { "set-cookie": setCookie(token) });
+    }
+    if (path === "logout" && method === "POST") {
+      const token = cookieValue(request, "__Host-shamsoft_exec");
+      if (token) await env.EXEC_DB.prepare("DELETE FROM sessions WHERE id_hash=?1").bind(await sha256(token)).run();
+      return json({ ok: true }, 200, { "set-cookie": clearCookie() });
+    }
+    const user = await getUser(request, env);
+    if (!user) return json({ error: "Authentication required." }, 401);
+    if (path === "me" && method === "GET") return json({ user });
+    if (path === "conversations" && method === "GET") {
+      const rows = await env.EXEC_DB.prepare("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 100").bind(user.id).all();
+      return json({ conversations: rows.results || [] });
+    }
+    if (path === "conversations" && method === "POST") {
+      const input = await bodyJson(request), id = crypto.randomUUID(), now = new Date().toISOString();
+      const title = String(input.title || "New chat").trim().slice(0,80) || "New chat";
+      await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,?3,?4,?4)").bind(id,user.id,title,now).run();
+      return json({ conversation:{id,title,created_at:now,updated_at:now} },201);
+    }
+    const conversationMatch = path.match(/^conversations\/([a-f0-9-]+)$/i);
+    if (conversationMatch && method === "DELETE") {
+      const id = conversationMatch[1];
+      const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(id,user.id).first();
+      if (!owned) return json({error:"Conversation not found."},404);
+      await env.EXEC_DB.batch([
+        env.EXEC_DB.prepare("DELETE FROM assistant_messages WHERE chat_id=?1 AND user_id=?2").bind(id,user.id),
+        env.EXEC_DB.prepare("DELETE FROM conversations WHERE id=?1 AND user_id=?2").bind(id,user.id)
+      ]);
+      return json({ok:true});
+    }
+    if (path === "tasks" && method === "GET") {
+      const rows = await env.EXEC_DB.prepare("SELECT id,title,description,status,priority,created_at,updated_at FROM tasks WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 200").bind(user.id).all();
+      return json({ tasks: rows.results || [] });
+    }
+    if (path === "tasks" && method === "POST") {
+      const input = await bodyJson(request), title = String(input.title || "").trim();
+      if (!title || title.length > 500) return json({ error: "Task title is required (maximum 500 characters)." }, 400);
+      const id = crypto.randomUUID(), now = new Date().toISOString();
+      await env.EXEC_DB.prepare("INSERT INTO tasks(id,user_id,title,description,status,priority,created_at,updated_at) VALUES(?1,?2,?3,?4,'open',?5,?6,?6)")
+        .bind(id,user.id,title,String(input.description || "").slice(0,5000),["low","normal","high"].includes(input.priority) ? input.priority : "normal",now).run();
+      await activity(env,user.id,"Task created",{title});
+      return json({ task: { id,title,status:"open",priority:input.priority || "normal",created_at:now,updated_at:now } },201);
+    }
+    const taskMatch = path.match(/^tasks\/([a-f0-9-]+)$/i);
+    if (taskMatch && method === "PATCH") {
+      const input = await bodyJson(request), status = String(input.status || "");
+      if (!["open","in_progress","done","cancelled"].includes(status)) return json({error:"Invalid task status."},400);
+      const result = await env.EXEC_DB.prepare("UPDATE tasks SET status=?1,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(status,new Date().toISOString(),taskMatch[1],user.id).run();
+      if (!result.meta?.changes) return json({error:"Task not found."},404);
+      return json({ok:true});
+    }
+    if (taskMatch && method === "DELETE") {
+      const result = await env.EXEC_DB.prepare("DELETE FROM tasks WHERE id=?1 AND user_id=?2").bind(taskMatch[1],user.id).run();
+      return json({ok:!!result.meta?.changes});
+    }
+    if (path === "approvals" && method === "GET") {
+      const rows = await env.EXEC_DB.prepare("SELECT id,action_type,summary,details_json,status,created_at,decided_at FROM approvals WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+      return json({ approvals: rows.results || [] });
+    }
+    if (path === "approvals" && method === "POST") {
+      const input = await bodyJson(request), summary = String(input.summary || "").trim(), actionType = String(input.action_type || "other").slice(0,80);
+      if (!summary || summary.length > 500) return json({error:"Approval summary is required."},400);
+      const id = crypto.randomUUID(), now = new Date().toISOString();
+      await env.EXEC_DB.prepare("INSERT INTO approvals(id,user_id,action_type,summary,details_json,status,created_at) VALUES(?1,?2,?3,?4,?5,'pending',?6)")
+        .bind(id,user.id,actionType,summary,input.details ? JSON.stringify(input.details).slice(0,5000) : null,now).run();
+      await activity(env,user.id,"Approval requested",{summary,action_type:actionType});
+      return json({ok:true,id,status:"pending"},201);
+    }
+    const approvalMatch = path.match(/^approvals\/([a-f0-9-]+)$/i);
+    if (approvalMatch && method === "PATCH") {
+      if (user.role !== "owner") return json({error:"Only the owner can decide approvals."},403);
+      const input = await bodyJson(request), status = String(input.status || "");
+      if (!["approved","rejected"].includes(status)) return json({error:"Decision must be approved or rejected."},400);
+      const now = new Date().toISOString();
+      const result = await env.EXEC_DB.prepare("UPDATE approvals SET status=?1,decided_at=?2 WHERE id=?3 AND user_id=?4 AND status='pending'").bind(status,now,approvalMatch[1],user.id).run();
+      if (!result.meta?.changes) return json({error:"Pending approval not found."},404);
+      await activity(env,user.id,"Approval "+status,{approval_id:approvalMatch[1]});
+      return json({ok:true,status,execution:"Not executed; approval is recorded only."});
+    }
+    if (path === "assistant" && method === "GET") {
+      const chatId = String(url.searchParams.get("chat_id") || "");
+      if (!chatId) return json({messages:[],ai_ready:!!env.AI});
+      const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first();
+      if (!owned) return json({error:"Conversation not found."},404);
+      const rows = await env.EXEC_DB.prepare("SELECT id,role,content,created_at FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at ASC LIMIT 200").bind(user.id,chatId).all();
+      return json({ messages: rows.results || [], ai_ready: !!env.AI });
+    }
+    if (path === "assistant" && method === "POST") {
+      const input = await bodyJson(request, 5600000), message = String(input.message || "").trim();
+      let chatId = String(input.chat_id || "");
+      if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
+      else { chatId = crypto.randomUUID(); const created = new Date().toISOString(); await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,'New chat',?3,?3)").bind(chatId,user.id,created).run(); }
+      const imageDataUrl = typeof input.image_data_url === "string" ? input.image_data_url : "";
+      if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
+      if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
+      const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
+      const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
+
+      // Fast-path intents (reliable, no model call)
+      const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
+        || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
+      const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
+        && /\b(to|with|on|for|from|the|my|me|this|that|it|now|today|tomorrow)\b/i.test(message);
+      const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam)[!.\s,]*$/i.test(message);
+      const identityQuestion = /\b(who\s+(?:made|created|developed|built|coded)\s+you|who\s+is\s+your\s+(?:creator|developer)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers))\b/i.test(message)
+        || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code).{0,20}(?:tumhe|tumhein|aapko|aap ko)/i.test(message);
+
+      let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null;
+
+      if (taskIntent && taskIntent[1]) {
+        const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
+        await env.EXEC_DB.prepare("INSERT INTO tasks(id,user_id,title,description,status,priority,created_at,updated_at) VALUES(?1,?2,?3,'Created from ShamSoft AI Assistant','open','normal',?4,?4)").bind(id,user.id,title,now).run();
+        await activity(env,user.id,"Assistant created task",{title});
+        createdTask = {id,title,status:"open",created_at:now};
+        const isUrdu = /[\u0600-\u06FF]|kar|hai|kya|mujhe|aap|task bana|yaad/i.test(message);
+        reply = isUrdu
+          ? ("Task add ho gaya: \"" + title + "\". Aap Task Management section mein isay track kar sakte hain.")
+          : ("Task added: \"" + title + "\". You can track it in Task Management.");
+      } else if (greetingOnly) {
+        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help you today?" : "Hello! How can I help you today?";
+      } else if (identityQuestion) {
+        reply = "I was developed and coded by ShamSoft. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. The underlying language model runs on Cloudflare Workers AI; Meta is not my developer.";
+      } else if (approvalIntent) {
+        const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
+        const approvalId = crypto.randomUUID();
+        await env.EXEC_DB.prepare("INSERT INTO approvals(id,user_id,action_type,summary,details_json,status,created_at) VALUES(?1,?2,?3,?4,?5,'pending',?6)").bind(approvalId,user.id,actionType,message.slice(0,500),JSON.stringify({requested_via:"assistant",execution_ready:false}),now).run();
+        await activity(env,user.id,"Assistant requested approval",{approval_id:approvalId,action_type:actionType});
+        createdApproval = {id:approvalId,status:"pending"};
+        reply = "Main ne aapki request Approval Center mein bhej di hai. Abhi WhatsApp, call ya koi external service connected nahi hai, is liye main message/call send nahi kar sakta. Approval record yahan review ho sakta hai; approve karne se external action automatically execute nahi hoga.";
+      } else if (env.AI && typeof env.AI.run === "function" && /^(?:please\s+)?(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\b/i.test(message)) {
+        failureStage = "image_generation";
+        const imgPrompt = message.replace(/^(?:please\s+)?(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\s*(?:of|for|showing)?\s*/i, "").trim() || message;
+        try {
+          const imgResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: imgPrompt.slice(0, 2048) });
+          let b64 = null;
+          if (typeof imgResult === "string") b64 = imgResult;
+          else if (imgResult?.image) b64 = imgResult.image;
+          else if (imgResult?.result) b64 = typeof imgResult.result === "string" ? imgResult.result : null;
+          else if (imgResult instanceof ReadableStream) {
+            const reader = imgResult.getReader();
+            const chunks = [];
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              chunks.push(value);
+            }
+            const total = chunks.reduce((n, c) => n + c.length, 0);
+            const merged = new Uint8Array(total);
+            let offset = 0;
+            for (const c of chunks) { merged.set(c, offset); offset += c.length; }
+            let binary = "";
+            for (let i = 0; i < merged.length; i++) binary += String.fromCharCode(merged[i]);
+            b64 = btoa(binary);
+          }
+          if (b64) {
+            const dataUrl = b64.startsWith("data:") ? b64 : ("data:image/png;base64," + b64);
+            generatedImages = [dataUrl];
+            reply = /[\u0600-\u06FF]|bana|dikhao|banado/i.test(message)
+              ? ("Image generate ho gayi: " + imgPrompt.slice(0, 100))
+              : ("Here is your generated image: " + imgPrompt.slice(0, 100));
+          } else {
+            reply = "Image model ne binary return nahi ki. Aap prompt ko zyada specific karke try karein.";
+          }
+          modelUsed = "@cf/black-forest-labs/flux-1-schnell";
+        } catch (imgErr) {
+          // Fallback: ask text model to craft a production-ready image prompt
+          try {
+            const pr = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", {
+              messages: [
+                { role: "system", content: "You write concise, high-quality image generation prompts. Output only the improved prompt, nothing else." },
+                { role: "user", content: "Improve this image request into a detailed visual prompt: " + imgPrompt }
+              ],
+              max_tokens: 200,
+              temperature: 0.4
+            });
+            const improved = String(pr?.response || pr?.result?.response || imgPrompt).trim();
+            reply = "Image generation model is not fully available on this deployment yet. Here is a ready-to-use visual prompt you can paste into any image tool:\n\n" + improved;
+          } catch {
+            reply = "Image generation is not available right now. Describe what you want and I can write a detailed image prompt for you.";
+          }
+          modelUsed = "prompt-fallback";
+        }
+      } else if (env.AI && typeof env.AI.run === "function") {
+        failureStage = "assistant_inference";
+        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at DESC LIMIT 20").bind(user.id,chatId).all();
+        const rows = (history.results || []).reverse();
+
+        const SYSTEM_PROMPT = `You are ShamSoft AI — a private, practical executive assistant built by ShamSoft (Founder: Ehtisham Ul Haq, Co-founder: Mrs. Ehtisham Ul Haq).
+
+CORE RULES (follow strictly):
+1. Language: Always reply in the same language the user is using (English, Roman Urdu, Urdu, or Hindi). Match their tone.
+2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
+3. Identity: Only mention your developer (ShamSoft / Ehtisham Ul Haq) when the user explicitly asks who made/created/developed/coded you. Otherwise do not bring it up. Meta is NOT your developer; the model runs via Cloudflare Workers AI.
+4. Scope: You can plan, summarize, explain, brainstorm, write drafts, and help organize tasks. You cannot browse the live web, read email/calendar, send messages, make calls, deploy code, or execute any external action. If the user asks for an action that is not connected, clearly say it is not available and offer to create an approval request inside the app instead of pretending the action was done.
+5. Style: Be concise, warm, and useful. Prefer short structured answers (bullets or numbered steps) when helpful. Do not add unsolicited feature lists, long introductions, or marketing text.
+6. Tasks: If the user clearly wants to create/track a task, acknowledge it and suggest they can also use "Add task: ..." for instant creation.
+7. Images: When an image is provided, describe what you see accurately and answer the user's question about it. Do not invent details that are not visible.
+8. Safety: Never claim an external action was performed. High-impact requests (deploy, delete, purchase, message, publish) should be turned into approval records only.`;
+
+        // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
+        const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+        for (let i = 0; i < rows.length; i++) {
+          const m = rows[i];
+          const isLastUser = i === rows.length - 1 && m.role === "user";
+          if (isLastUser && imageDataUrl) {
+            messages.push({
+              role: "user",
+              content: [
+                { type: "text", text: (m.content && m.content !== "[Image attached]") ? m.content : "Please analyse this image and answer my request." },
+                { type: "image_url", image_url: { url: imageDataUrl } }
+              ]
+            });
+          } else {
+            messages.push({ role: m.role, content: m.content || "" });
+          }
+        }
+
+        // Prefer vision model when image is present; otherwise use a strong text model
+        const textModel = "@cf/meta/llama-4-scout-17b-16e-instruct";
+        const visionModel = "@cf/meta/llama-3.2-11b-vision-instruct";
+        const modelId = imageDataUrl ? visionModel : textModel;
+        modelUsed = modelId;
+
+        let result;
+        try {
+          result = await env.AI.run(modelId, {
+            messages,
+            max_tokens: imageDataUrl ? 700 : 900,
+            temperature: 0.35,
+            top_p: 0.9
+          });
+        } catch (primaryErr) {
+          // Fallback to text-only model if vision fails or model unavailable
+          if (imageDataUrl && modelId !== textModel) {
+            try {
+              const fallbackMessages = messages.map(m => {
+                if (Array.isArray(m.content)) {
+                  const textPart = m.content.find(c => c.type === "text");
+                  return { role: m.role, content: (textPart?.text || "") + " [User also attached an image that could not be processed by the vision model.]" };
+                }
+                return m;
+              });
+              result = await env.AI.run(textModel, { messages: fallbackMessages, max_tokens: 700, temperature: 0.35, top_p: 0.9 });
+              modelUsed = textModel + " (fallback)";
+            } catch (fallbackErr) {
+              throw primaryErr;
+            }
+          } else {
+            throw primaryErr;
+          }
+        }
+
+        reply = String(result?.response || result?.result?.response || result?.text || "").trim();
+        if (!reply) {
+          reply = /[\u0600-\u06FF]|kya|hai|mujhe|aap/i.test(message)
+            ? "Mujhe is request ka clear response generate nahi ho saka. Thori der baad dobara try karein ya sawal thora short karein."
+            : "I could not generate a clear response for this request. Please try again or rephrase briefly.";
+        }
+        // Light post-processing: strip accidental system leakage
+        reply = reply.replace(/^(As ShamSoft AI|As an AI|I am ShamSoft AI)[,:\s]+/i, "").trim();
+      } else {
+        reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
+      }
+
+      const assistantId = crypto.randomUUID(), answerTime = new Date().toISOString();
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
+      const title = (message || "Image chat").slice(0, 60);
+      await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages });
+    }
+    if (path === "activity" && method === "GET") {
+      const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+      return json({ events: rows.results || [] });
+    }
+    return json({ error: "Not found." }, 404);
+  } catch (error) {
+    console.error("ShamSoft AI Executive API failure", { path, method, stage: failureStage, message: String(error?.message || error) });
+    return json({ error: error?.message === "Request too large" ? error.message : "Server error during " + failureStage + ". Please retry and share this exact stage if it fails again." }, error?.message === "Request too large" ? 413 : 500);
+  }
+}
