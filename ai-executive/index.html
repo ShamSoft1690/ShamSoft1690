@@ -91,13 +91,79 @@ body{min-height:0}
  .side{height:100dvh;overflow-y:auto}
  .main{max-width:none;margin:0}
 }
+
+/* ShamSoft reference UI — responsive chat-first layout */
+:root{--bg:#F6F1E7;--surface:#fff;--primary:#1AAE9F;--accent:#FF6B4A;--text:#1E2A32;--text-secondary:#5A6A75;--border:#E8E2D9;--user-bubble:#FF6B4A;--shadow:0 4px 20px rgba(30,42,50,.08)}
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.shell{display:grid;grid-template-columns:280px minmax(0,1fr);width:100%;height:100dvh;min-height:0;max-width:1600px;margin:0 auto;overflow:hidden}
+.side{width:280px;height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;background:var(--surface);border-right:1px solid var(--border);padding:20px 16px;gap:18px}
+.brand{padding:0 8px}.brand b{color:var(--text);font-size:14px;letter-spacing:0}.brand small{color:var(--text-secondary)}
+.mark{background:linear-gradient(135deg,var(--primary),#159a8c);color:#fff;box-shadow:0 6px 18px rgba(26,174,159,.2)}
+.nav-label{color:#839099}.nav button{color:var(--text-secondary);border-radius:10px}.nav button:hover,.nav button.active{background:#eaf6f3;color:var(--text)}.nav button.active{box-shadow:inset 3px 0 var(--primary)}.nav i{color:var(--primary)}
+.side-foot{background:#f8fbfa;border-color:var(--border)}.side-foot strong{color:var(--text)}.side-foot p{color:var(--text-secondary)}
+.main{height:100dvh;min-height:0;max-width:none;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.top{height:64px;min-height:64px;flex:none;margin:0;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.top .eyebrow{color:var(--primary)}.top h1{font-size:18px;color:var(--text);letter-spacing:-.02em;margin:0}.top p{font-size:11px;color:var(--text-secondary);margin:0}.top-actions{gap:8px}.pill{background:#f3f8f7;color:var(--text-secondary);border-color:var(--border)}
+.avatar{background:#e3f4f0;color:#176d64}.btn{background:var(--surface);color:var(--text);border-color:var(--border);border-radius:11px}.btn:hover{border-color:var(--primary);color:var(--primary)}.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.page{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:22px 24px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.page.active{display:block}#assistant.page.active{display:flex;flex-direction:column;overflow:hidden;padding:0 24px}
+.assistant-home{width:min(920px,100%);height:100%;min-height:0;flex:1;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.assistant-home>.assistant-welcome{padding:16px 14px 10px;flex:none;text-align:center}.assistant-orb{background:linear-gradient(135deg,var(--primary),#159a8c);color:white;box-shadow:0 0 35px rgba(26,174,159,.22)}
+.assistant-home .assistant-welcome h2{color:var(--text);font-size:clamp(25px,3.5vw,36px);letter-spacing:-.035em}.assistant-home .assistant-welcome .sub{color:var(--text-secondary);font-size:14px}
+.assistant-home .assistant-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+.assistant-home .assistant-compose{background:var(--surface);border:0;padding:12px 14px}.assistant-home .assistant-compose textarea{color:var(--text);font-size:15px;min-height:78px;max-height:24dvh;resize:none}.assistant-home .assistant-compose textarea::placeholder{color:#829099}
+.assistant-compose .field{background:transparent;border:0}.assistant-compose-actions{margin-top:8px}.assistant-compose-actions .btn{min-height:38px}
+.assistant-messages{flex:1;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:12px 4px;background:transparent;scrollbar-width:thin;overscroll-behavior:contain}
+.assistant-message{background:var(--surface);border:1px solid var(--border);color:var(--text);box-shadow:var(--shadow);border-radius:18px}.assistant-message.user{background:var(--user-bubble);border-color:var(--user-bubble);color:#fff}.assistant-message small{color:var(--text-secondary)}
+.prompt-suggestions{flex:none;display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:4px auto}.prompt-suggestions .btn{border-radius:22px;padding:9px 15px}
+.assistant-statusline{flex:none;color:var(--text-secondary);font-size:10px;margin:0 auto 8px}
+.card,.stat,.auth-card{background:var(--surface);border-color:var(--border);box-shadow:var(--shadow);color:var(--text)}
+.section-head h2,.card h3{color:var(--text)}.sub,.section-head span,.stat-top,.stat small{color:var(--text-secondary)}
+.field{background:#fff;color:var(--text);border-color:var(--border)}.field:focus{border-color:var(--primary)}
+.task{background:#fbfcfc;border-color:var(--border)}.task b{color:var(--text)}.task small{color:var(--text-secondary)}
+.tag{background:#eaf6f3;color:#176d64}.tag.wait{background:#fff4e7;color:#93611c}.tag.done{background:#e7f6ec;color:#287343}
+.quick button{background:#fff;color:var(--text);border-color:var(--border)}.quick button:hover{border-color:var(--primary);background:#f5fbf9}.quick small{color:var(--text-secondary)}
+.notice{background:#fff8e9;border-color:#f0dfb9;color:#805f25}
+.auth-gate{background:radial-gradient(ellipse at 70% 0%,#d9f1e9 0,transparent 42%),var(--bg)}.auth-card{background:var(--surface)}.auth-card h1{color:var(--text)}.auth-card p,.auth-card label{color:var(--text-secondary)}
+.brand-logo{object-fit:contain}
+#mobileMenuBtn{display:none;background:transparent;border:0;color:var(--text);font-size:22px;padding:7px 10px;border-radius:9px}
+#sidebarBackdrop{display:none}
+@media(max-width:900px){
+ .shell{display:flex;flex-direction:row;height:100dvh}
+ .side{position:fixed;left:0;top:0;bottom:0;width:min(280px,84vw);height:100dvh;z-index:100;transform:translateX(-105%);transition:transform .25s ease;box-shadow:8px 0 28px rgba(30,42,50,.16);padding:18px 14px}
+ .side.open{transform:translateX(0)}
+ #sidebarBackdrop{position:fixed;inset:0;background:rgba(15,25,30,.35);z-index:99}
+ #sidebarBackdrop.show{display:block}
+ #mobileMenuBtn{display:inline-flex;align-items:center;justify-content:center}
+ .main{height:100dvh;min-height:0;flex:1;width:100%;padding:0}
+ .top{padding:0 12px;gap:8px}.top>div:first-of-type{min-width:0}.top h1{font-size:16px}.top p{display:none}
+ .top-actions .pill{display:none}.top-actions .avatar{width:32px;height:32px}
+ .page{padding:14px 12px}
+ #assistant.page.active{padding:0 12px}
+ .assistant-home{justify-content:flex-end;gap:7px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .assistant-home>.assistant-welcome{padding:8px 4px 5px}
+ .assistant-home .assistant-welcome h2{font-size:clamp(21px,6vw,28px)}
+ .assistant-orb{width:42px;height:42px;border-radius:14px;font-size:19px;margin-bottom:7px}
+ .assistant-home .assistant-compose{padding:9px 10px}
+ .assistant-home .assistant-compose textarea{min-height:56px;max-height:20dvh;font-size:14px}
+ .assistant-compose-actions{margin-top:5px}.assistant-compose-actions .btn{padding:8px 10px;font-size:11px}
+ .prompt-suggestions{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 0 5px;margin:2px 0;scrollbar-width:none}
+ .prompt-suggestions .btn{white-space:nowrap;flex:none;font-size:10px;padding:8px 11px}
+ .assistant-statusline{font-size:9px;flex-wrap:wrap;text-align:center;margin:0 auto 2px}
+ .assistant-message{max-width:94%}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){.top{padding:0 8px}.top h1{font-size:14px}.top-actions{gap:5px}.top-actions .btn{padding:7px 8px;font-size:10px}.assistant-home .assistant-welcome h2{font-size:21px}}
+@media(min-width:901px){.side{position:relative;transform:none}.main{max-width:none}.top{padding:0 24px}}
+
 </style></head>
 <body><div class="auth-gate" id="authGate"><div class="auth-card"><div class="brand" style="padding:0"><img class="mark brand-logo" src="https://raw.githubusercontent.com/ShamSoft1690/Clinicflow-screenshots/main/4.jpg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>AI WORKSPACE</small></div></div><div class="eyebrow" style="margin-top:24px">PRIVATE WORKSPACE</div><div id="loginPanel"><h1>Welcome back</h1><p>Sign in to access your private executive workspace.</p><label>Email address</label><input class="field" id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com"><label>Password</label><input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password"><button class="btn primary" onclick="login()">Sign in</button></div><div id="setupPanel" hidden><h1>Set up your owner account</h1><p>One-time setup. Create your private owner login. Use a unique password of at least 12 characters.</p><label>One-time setup code</label><input class="field" id="bootstrapCode" autocomplete="off" placeholder="Paste your setup code"><label>Owner email</label><input class="field" id="setupEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Create password</label><input class="field" id="setupPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><button class="btn primary" onclick="setupOwner()">Create owner account</button></div><div class="auth-error" id="authError" role="alert"></div><div class="auth-switch" id="authHint">Your tasks and approvals are private to your account.</div></div></div><div class="shell locked" id="appShell" hidden>
 <aside class="side"><div class="brand"><img class="mark brand-logo" src="https://raw.githubusercontent.com/ShamSoft1690/Clinicflow-screenshots/main/4.jpg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>AI WORKSPACE</small></div></div>
 <div><div class="nav-label">Workspace</div><nav class="nav">
 <button data-page="overview"><i>◫</i> Overview</button><button class="active" data-page="assistant"><i>✦</i> AI Assistant</button><button data-page="tasks"><i>✓</i> Tasks</button><button data-page="approvals"><i>◇</i> Approvals</button><button data-page="tools"><i>⚙</i> Tools</button><button data-page="integrations"><i>⌘</i> Integrations</button><button data-page="activity"><i>◷</i> Activity</button></nav></div>
-<div class="side-foot"><strong>Free-first mode enabled</strong><p>No paid APIs, subscriptions or billing upgrades will be activated without your approval.</p></div></aside>
-<main class="main"><header class="top"><div><div class="eyebrow">SHAMSOFT / AI WORKSPACE</div><h1 id="pageTitle">What would you like to get done?</h1><p id="pageSub">Your ShamSoft AI workspace is ready.</p></div><div class="top-actions"><span class="pill">● Free-only policy</span><button class="btn" id="installAppBtn" hidden onclick="installApp()">Install app</button><button class="btn" onclick="logout()">Sign out</button><img class="avatar brand-avatar" src="https://raw.githubusercontent.com/ShamSoft1690/Clinicflow-screenshots/main/4.jpg" alt="ShamSoft logo"></div></header>
+<div class="side-foot"><strong>Free-first mode enabled</strong><p>No paid APIs, subscriptions or billing upgrades will be activated without your approval.</p></div></aside><div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+<main class="main"><header class="top"><div style="display:flex;align-items:center;gap:10px"><button id="mobileMenuBtn" type="button" aria-label="Open navigation" onclick="toggleMobileSidebar()">☰</button><div><div class="eyebrow">SHAMSOFT / AI WORKSPACE</div><h1 id="pageTitle">What would you like to get done?</h1><p id="pageSub">Your ShamSoft AI workspace is ready.</p></div></div><div class="top-actions"><span class="pill">● Free-only policy</span><button class="btn" id="installAppBtn" hidden onclick="installApp()">Install app</button><button class="btn" onclick="logout()">Sign out</button><img class="avatar brand-avatar" src="https://raw.githubusercontent.com/ShamSoft1690/Clinicflow-screenshots/main/4.jpg" alt="ShamSoft logo"></div></header>
 <section class="page" id="overview">
 <div class="grid">
 <div class="stat"><div class="stat-top">Open tasks <span class="stat-icon">◷</span></div><strong id="openCount">0</strong><small>Tasks being tracked</small></div>
@@ -185,7 +251,8 @@ const shown=tasks.filter(t=>currentFilter==='all'||(currentFilter==='open'?t.sta
 function taskRow(t){return '<div class="task"><span class="dot" style="background:'+(t.status==='Done'?'var(--green2)':'var(--amber)')+'"></span><div class="task-body"><b>'+esc(t.title)+'</b><small>'+esc(t.created)+'</small></div><span class="tag '+(t.status==='Done'?'done':'wait')+'">'+t.status+'</span></div>'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let events=[];function log(msg){events.unshift(new Date().toLocaleTimeString()+' — '+msg);document.getElementById('activityList').innerHTML=events.map(x=>'<div class="integration"><span>'+esc(x)+'</span><span class="status">Recorded</span></div>').join('')}
-function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const titles={assistant:['ShamSoft AI Assistant','Your private workspace assistant.'],tools:['Research & Creation Tools','Research, reasoning and video prompt studio.'],overview:['Good morning.','Your business command center is ready.'],tasks:['Task management','Create, track and complete work.'],approvals:['Approval center','You stay in control of important decisions.'],integrations:['Integrations','Your connected services and free-tier status.'],activity:['Activity log','A clear record of workspace activity.']};document.getElementById('pageTitle').textContent=titles[id][0];document.getElementById('pageSub').textContent=titles[id][1]}
+function toggleMobileSidebar(force){const side=document.querySelector('.side'),backdrop=document.getElementById('sidebarBackdrop');const open=typeof force==='boolean'?force:!side.classList.contains('open');side.classList.toggle('open',open);backdrop?.classList.toggle('show',open)}
+function go(id){document.querySelector('.side')?.classList.remove('open');document.getElementById('sidebarBackdrop')?.classList.remove('show');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const titles={assistant:['ShamSoft AI Assistant','Your private workspace assistant.'],tools:['Research & Creation Tools','Research, reasoning and video prompt studio.'],overview:['Good morning.','Your business command center is ready.'],tasks:['Task management','Create, track and complete work.'],approvals:['Approval center','You stay in control of important decisions.'],integrations:['Integrations','Your connected services and free-tier status.'],activity:['Activity log','A clear record of workspace activity.']};document.getElementById('pageTitle').textContent=titles[id][0];document.getElementById('pageSub').textContent=titles[id][1]}
 
 function runResearch(){const q=document.getElementById('researchInput').value.trim();if(!q)return;go('assistant');document.getElementById('assistantInput').value='Prepare a structured research brief on: '+q+'. Clearly separate established knowledge, assumptions and points that need live source verification. Do not claim to have browsed the web.';sendAssistant()}
 function runReasoning(){const q=document.getElementById('reasoningInput').value.trim();if(!q)return;go('assistant');document.getElementById('assistantInput').value='Analyse this carefully. Explain the key considerations, options, trade-offs and recommendation, but do not reveal private chain-of-thought. Give a concise, useful rationale: '+q;sendAssistant()}
