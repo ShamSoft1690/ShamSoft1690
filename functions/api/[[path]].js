@@ -85,7 +85,7 @@ export async function onRequest({ request, env }) {
       const input = await bodyJson(request);
       const email = String(input.email || "").trim().toLowerCase();
       const password = String(input.password || "");
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 12 || password.length > 200) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 200) {
         return json({ error: "Enter a valid email and a password of at least 12 characters." }, 400);
       }
       failureStage = "account_registration";
