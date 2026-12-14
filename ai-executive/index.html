@@ -334,9 +334,80 @@ button,input,textarea,select{font:inherit}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+/* Interaction and viewport correction v2 */
+.prelogin-gate{position:fixed;inset:0;min-height:100dvh;height:100dvh;overflow:auto;padding:clamp(14px,3vw,30px)}
+.prelogin-header{width:min(1120px,100%);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.prelogin-login{min-width:104px;min-height:42px}
+.prelogin-center{width:min(760px,100%);margin:auto}
+#appShell{height:100dvh;min-height:0}
+#appShell .side{display:flex!important;flex-direction:column!important;min-height:0}
+#appShell .main{min-width:0;min-height:0}
+#appShell .top{display:flex!important;visibility:visible!important}
+#appShell #mobileMenuBtn{display:none}
+#appShell #assistant.page.active{display:flex!important;flex-direction:column!important;min-height:0;height:auto;overflow:hidden!important}
+#appShell #assistant .assistant-home{width:min(980px,100%);height:100%;min-height:0;max-height:100%;flex:1 1 0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;margin:0 auto;padding:12px 0}
+#appShell #assistant .assistant-welcome{flex:0 0 auto}
+#appShell #assistant .assistant-messages{display:flex;flex-direction:column;flex:1 1 0;height:0;min-height:0;max-height:none;width:100%;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
+#appShell #assistant .assistant-card{display:block;flex:0 0 auto;width:100%;min-height:0;max-height:none;overflow:visible}
+#appShell #assistant .assistant-compose{display:block;flex:none;min-height:0}
+#appShell #assistant .assistant-compose textarea{display:block;width:100%;min-height:64px;max-height:22dvh;overflow-y:auto;resize:vertical}
+#appShell #assistant .assistant-compose-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#appShell #assistant #assistantSend{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2;flex:none;min-width:76px;min-height:40px}
+#appShell #assistant .prompt-suggestions,#appShell #assistant .assistant-statusline{flex:0 0 auto}
+@media(max-width:900px){
+ #appShell.shell{display:flex!important;flex-direction:row!important;width:100%;height:100dvh;min-height:0;overflow:hidden}
+ #appShell .side{position:fixed!important;top:0!important;bottom:0!important;left:0!important;width:min(290px,86vw)!important;height:100dvh!important;max-height:100dvh;z-index:1000!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;transform:translateX(-110%);transition:transform .22s ease;background:#fff!important;box-shadow:12px 0 40px rgba(15,35,30,.2);padding:16px 14px!important}
+ #appShell .side.open{transform:translateX(0)!important}
+ #appShell #sidebarBackdrop{display:none;position:fixed;inset:0;z-index:999;background:rgba(12,24,21,.48)}
+ #appShell #sidebarBackdrop.show{display:block!important}
+ #appShell .main{width:100%!important;height:100dvh!important;min-height:0!important;flex:1 1 100%!important;padding:0!important;overflow:hidden!important}
+ #appShell .top{display:flex!important;position:relative;z-index:5;width:100%;height:60px;min-height:60px;flex:0 0 60px;padding:0 10px!important;gap:8px;margin:0!important}
+ #appShell #mobileMenuBtn{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border:1px solid var(--border);border-radius:10px;background:#eef6f3;color:#183d37;font-size:21px}
+ #appShell .top>div:first-child{min-width:0;flex:1}
+ #appShell .top h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #appShell .top p{display:none}
+ #appShell .top-actions{display:flex!important;flex:0 0 auto;width:auto;margin:0;gap:5px}
+ #appShell .top-actions .pill{display:none}
+ #appShell .page{width:100%;min-width:0;min-height:0;flex:1 1 0;padding:12px 10px;overflow-y:auto;overflow-x:hidden}
+ #appShell #assistant.page.active{padding:0 10px!important;flex:1 1 0}
+ #appShell #assistant .assistant-home{height:100%;max-height:100%;padding:8px 0 max(8px,env(safe-area-inset-bottom));gap:7px;justify-content:flex-end}
+ #appShell #assistant .assistant-welcome{padding:6px 3px 4px}
+ #appShell #assistant .assistant-welcome h2{font-size:clamp(20px,5vw,27px)}
+ #appShell #assistant .assistant-messages{padding:8px 3px;min-height:0}
+ #appShell #assistant .assistant-card{border-radius:16px}
+ #appShell #assistant .assistant-compose{padding:9px 10px}
+ #appShell #assistant .assistant-compose textarea{min-height:52px;max-height:17dvh;font-size:14px;resize:none}
+ #appShell #assistant .assistant-compose-actions{flex-wrap:nowrap}
+ #appShell #assistant .assistant-compose-actions>div{min-width:0;display:flex;flex-wrap:wrap;gap:5px}
+ #appShell #assistant #assistantSend{min-width:68px;min-height:38px}
+ #appShell #assistant .prompt-suggestions{display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;margin:2px 0;padding-bottom:3px}
+ #appShell #assistant .prompt-suggestions .btn{white-space:nowrap;flex:none}
+ #appShell #assistant .assistant-statusline{font-size:9px;text-align:center;margin:0 auto}
+}
+@media(max-width:480px){
+ .prelogin-header{align-items:center}
+ .prelogin-login{min-width:88px;padding:8px 10px}
+ #appShell .top{padding:0 7px!important}
+ #appShell .top h1{font-size:13px}
+ #appShell .top-actions .avatar{display:none}
+ #appShell #assistant.page.active{padding:0 8px!important}
+ #appShell #assistant .assistant-compose-actions .btn{padding:6px 7px;font-size:10px}
+ #appShell #assistant .assistant-compose textarea{min-height:48px}
+}
+@media(max-height:650px) and (max-width:900px){
+ #appShell #assistant .assistant-home{gap:4px}
+ #appShell #assistant .assistant-welcome{padding:2px}
+ #appShell #assistant .assistant-orb{width:32px;height:32px;margin-bottom:2px}
+ #appShell #assistant .assistant-welcome h2{font-size:18px;margin:3px 0}
+ #appShell #assistant .assistant-welcome .sub{display:none}
+ #appShell #assistant .assistant-compose textarea{min-height:42px;max-height:13dvh}
+ #appShell #assistant .prompt-suggestions,#appShell #assistant .assistant-statusline{display:none}
+}
+
 </style></head>
 <body><div id="preLoginGate" class="prelogin-gate">
-  <div class="prelogin-brand"><img src="/favicon.svg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div>
+  <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><button type="button" class="btn primary prelogin-login" onclick="openLogin()">Log in</button></div>
   <div class="prelogin-center"><div class="assistant-orb">✦</div><div class="eyebrow">SHAMSOFT AI</div><h1>What is on your mind today?</h1><p>Ask a question or describe what you would like help with.</p>
     <div class="prelogin-compose"><textarea id="preLoginInput" rows="2" placeholder="Message ShamSoft AI…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();continueToLogin()}"></textarea><button class="btn primary" onclick="continueToLogin()">➤</button></div>
     <div class="prelogin-foot">Sign in after submitting your prompt to continue privately.</div>
@@ -407,6 +478,7 @@ function showRegister(){showAuthError('');document.getElementById('loginPanel').
 function showLogin(){showAuthError('');document.getElementById('registerPanel').hidden=true;document.getElementById('setupPanel').hidden=true;document.getElementById('loginPanel').hidden=false}
 async function registerUser(){showAuthError('');const email=document.getElementById('registerEmail').value.trim(),password=document.getElementById('registerPassword').value,confirm=document.getElementById('registerConfirm').value;if(password!==confirm){showAuthError('Passwords do not match.');return}try{const data=await api('register',{method:'POST',body:JSON.stringify({email,password})});await enterApp(data.user)}catch(e){showAuthError(e.message)}}
 async function bootAuth(){try{const state=await api('status');authConfigured=!!state.configured;authMode(!authConfigured);document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=false;if(authConfigured){try{const me=await api('me');await enterApp(me.user)}catch{}}}catch(e){document.getElementById('preLoginGate').hidden=false;showAuthError('Backend is not ready yet. Refresh this page after deployment completes.')}} 
+function openLogin(){pendingPrompt=document.getElementById('preLoginInput').value.trim();document.getElementById('preLoginGate').hidden=true;document.getElementById('authGate').hidden=false;authMode(!authConfigured);if(authConfigured)document.getElementById('loginEmail').focus()}
 function continueToLogin(){pendingPrompt=document.getElementById('preLoginInput').value.trim();if(!pendingPrompt){document.getElementById('preLoginInput').focus();return}document.getElementById('preLoginGate').hidden=true;document.getElementById('authGate').hidden=false;authMode(!authConfigured);if(authConfigured)document.getElementById('loginEmail').focus()}
 function backToPrompt(){document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=false}
 async function setupOwner(){showAuthError('');try{const data=await api('setup',{method:'POST',body:JSON.stringify({bootstrap:document.getElementById('bootstrapCode').value,email:document.getElementById('setupEmail').value,password:document.getElementById('setupPassword').value})});await enterApp(data.user)}catch(e){showAuthError(e.message)}}
