@@ -157,6 +157,41 @@ export async function onRequest({ request, env }) {
       await activity(env,user.id,"Approval "+status,{approval_id:approvalMatch[1]});
       return json({ok:true,status,execution:"Not executed; approval is recorded only."});
     }
+    if (path === "assistant" && method === "GET") {
+      const rows = await env.EXEC_DB.prepare("SELECT id,role,content,created_at FROM assistant_messages WHERE user_id=?1 ORDER BY created_at DESC LIMIT 40").bind(user.id).all();
+      return json({ messages: (rows.results || []).reverse(), ai_ready: !!env.AI });
+    }
+    if (path === "assistant" && method === "POST") {
+      const input = await bodyJson(request), message = String(input.message || "").trim();
+      if (!message || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters)." }, 400);
+      const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'user',?3,?4)").bind(userMessageId,user.id,message,now).run();
+      const taskIntent = /^(?:please\\s+)?(?:add|create|make|schedule|track)\\s+(?:a\\s+)?task\\s*[:：-]?\\s+(.+)$/i.exec(message)
+        || /^(?:remind me to|yaad dilana ke|task bana do ke)\\s+(.+)$/i.exec(message);
+      let reply = "", createdTask = null;
+      if (taskIntent && taskIntent[1]) {
+        const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
+        await env.EXEC_DB.prepare("INSERT INTO tasks(id,user_id,title,description,status,priority,created_at,updated_at) VALUES(?1,?2,?3,'Created from ShamSoft AI Assistant','open','normal',?4,?4)").bind(id,user.id,title,now).run();
+        await activity(env,user.id,"Assistant created task",{title});
+        createdTask = {id,title,status:"open",created_at:now};
+        reply = "Task add kar diya hai: " + title + ". Aap Task Management mein isay track kar sakte hain.";
+      } else if (env.AI && typeof env.AI.run === "function") {
+        failureStage = "assistant_inference";
+        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 ORDER BY created_at DESC LIMIT 12").bind(user.id).all();
+        const messages = [
+          { role: "system", content: "You are ShamSoft AI, the user's private executive assistant. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Be concise, practical, and honest. You can explain, plan, summarize and help draft tasks. You cannot claim to browse the web, access email/calendar/GitHub, send messages, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, or account changes, ask for explicit approval and never pretend the action was performed. If the user asks to add/create a task, tell them to start the message with 'Add task:' so the task can be safely recorded." },
+          ...(history.results || []).reverse().map(m => ({role:m.role,content:m.content}))
+        ];
+        const result = await env.AI.run("@cf/meta/llama-3.2-1b-instruct", { messages, max_tokens: 450, temperature: 0.25 });
+        reply = String(result?.response || result?.result?.response || "").trim();
+        if (!reply) reply = "Mujhe is request ka response generate nahi ho saka. Dobara try karein.";
+      } else {
+        reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ko activate karne ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
+      }
+      const assistantId = crypto.randomUUID(), answerTime = new Date().toISOString();
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'assistant',?3,?4)").bind(assistantId,user.id,reply,answerTime).run();
+      return json({reply,task:createdTask,ai_ready:!!env.AI});
+    }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
       return json({ events: rows.results || [] });
