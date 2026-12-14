@@ -217,7 +217,10 @@ export async function onRequest({ request, env }) {
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
-      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,message,now).run();
+      const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
+      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
+
+      // Fast-path intents (reliable, no model call)
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
         || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
       const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
@@ -225,47 +228,169 @@ export async function onRequest({ request, env }) {
       const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam)[!.\s,]*$/i.test(message);
       const identityQuestion = /\b(who\s+(?:made|created|developed|built|coded)\s+you|who\s+is\s+your\s+(?:creator|developer)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers))\b/i.test(message)
         || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code).{0,20}(?:tumhe|tumhein|aapko|aap ko)/i.test(message);
-      let reply = "", createdTask = null, createdApproval = null;
+
+      let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null;
+
       if (taskIntent && taskIntent[1]) {
         const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
         await env.EXEC_DB.prepare("INSERT INTO tasks(id,user_id,title,description,status,priority,created_at,updated_at) VALUES(?1,?2,?3,'Created from ShamSoft AI Assistant','open','normal',?4,?4)").bind(id,user.id,title,now).run();
         await activity(env,user.id,"Assistant created task",{title});
         createdTask = {id,title,status:"open",created_at:now};
-        reply = "Task add kar diya hai: " + title + ". Aap Task Management mein isay track kar sakte hain.";
+        const isUrdu = /[\u0600-\u06FF]|kar|hai|kya|mujhe|aap|task bana|yaad/i.test(message);
+        reply = isUrdu
+          ? ("Task add ho gaya: \"" + title + "\". Aap Task Management section mein isay track kar sakte hain.")
+          : ("Task added: \"" + title + "\". You can track it in Task Management.");
       } else if (greetingOnly) {
-        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help?" : "Hello! How can I help you today?";
+        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help you today?" : "Hello! How can I help you today?";
       } else if (identityQuestion) {
-        reply = "I was developed and coded by ShamSoft. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. I use an AI model through Cloudflare Workers AI; Meta is not my developer.";
+        reply = "I was developed and coded by ShamSoft. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. The underlying language model runs on Cloudflare Workers AI; Meta is not my developer.";
       } else if (approvalIntent) {
         const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
         const approvalId = crypto.randomUUID();
         await env.EXEC_DB.prepare("INSERT INTO approvals(id,user_id,action_type,summary,details_json,status,created_at) VALUES(?1,?2,?3,?4,?5,'pending',?6)").bind(approvalId,user.id,actionType,message.slice(0,500),JSON.stringify({requested_via:"assistant",execution_ready:false}),now).run();
         await activity(env,user.id,"Assistant requested approval",{approval_id:approvalId,action_type:actionType});
         createdApproval = {id:approvalId,status:"pending"};
-        reply = "Main ne aapki request Approval Center mein bhej di hai. Abhi WhatsApp/call ya external service connected nahi, is liye main message ya call send nahi kar sakta. Approval record yahan review ho sakta hai; approve karne se external action automatically execute nahi hoga.";
+        reply = "Main ne aapki request Approval Center mein bhej di hai. Abhi WhatsApp, call ya koi external service connected nahi hai, is liye main message/call send nahi kar sakta. Approval record yahan review ho sakta hai; approve karne se external action automatically execute nahi hoga.";
+      } else if (env.AI && typeof env.AI.run === "function" && /^(?:please\s+)?(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\b/i.test(message)) {
+        failureStage = "image_generation";
+        const imgPrompt = message.replace(/^(?:please\s+)?(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\s*(?:of|for|showing)?\s*/i, "").trim() || message;
+        try {
+          const imgResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: imgPrompt.slice(0, 2048) });
+          let b64 = null;
+          if (typeof imgResult === "string") b64 = imgResult;
+          else if (imgResult?.image) b64 = imgResult.image;
+          else if (imgResult?.result) b64 = typeof imgResult.result === "string" ? imgResult.result : null;
+          else if (imgResult instanceof ReadableStream) {
+            const reader = imgResult.getReader();
+            const chunks = [];
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              chunks.push(value);
+            }
+            const total = chunks.reduce((n, c) => n + c.length, 0);
+            const merged = new Uint8Array(total);
+            let offset = 0;
+            for (const c of chunks) { merged.set(c, offset); offset += c.length; }
+            let binary = "";
+            for (let i = 0; i < merged.length; i++) binary += String.fromCharCode(merged[i]);
+            b64 = btoa(binary);
+          }
+          if (b64) {
+            const dataUrl = b64.startsWith("data:") ? b64 : ("data:image/png;base64," + b64);
+            generatedImages = [dataUrl];
+            reply = /[\u0600-\u06FF]|bana|dikhao|banado/i.test(message)
+              ? ("Image generate ho gayi: " + imgPrompt.slice(0, 100))
+              : ("Here is your generated image: " + imgPrompt.slice(0, 100));
+          } else {
+            reply = "Image model ne binary return nahi ki. Aap prompt ko zyada specific karke try karein.";
+          }
+          modelUsed = "@cf/black-forest-labs/flux-1-schnell";
+        } catch (imgErr) {
+          // Fallback: ask text model to craft a production-ready image prompt
+          try {
+            const pr = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", {
+              messages: [
+                { role: "system", content: "You write concise, high-quality image generation prompts. Output only the improved prompt, nothing else." },
+                { role: "user", content: "Improve this image request into a detailed visual prompt: " + imgPrompt }
+              ],
+              max_tokens: 200,
+              temperature: 0.4
+            });
+            const improved = String(pr?.response || pr?.result?.response || imgPrompt).trim();
+            reply = "Image generation model is not fully available on this deployment yet. Here is a ready-to-use visual prompt you can paste into any image tool:\n\n" + improved;
+          } catch {
+            reply = "Image generation is not available right now. Describe what you want and I can write a detailed image prompt for you.";
+          }
+          modelUsed = "prompt-fallback";
+        }
       } else if (env.AI && typeof env.AI.run === "function") {
         failureStage = "assistant_inference";
-        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at DESC LIMIT 12").bind(user.id,chatId).all();
-        const messages = [
-          { role: "system", content: "You are ShamSoft AI, the private executive assistant developed and coded by ShamSoft. Your creator/developer identity is ShamSoft, not Meta. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. If asked Who made you, Who developed you, or who coded you, say you were developed and coded by the ShamSoft team under Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. Explain that Meta is not your developer; the underlying model technology is provided through Cloudflare Workers AI and the selected model provider. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Answer only the exact request or prompt; do not add an unsolicited introduction, developer biography, feature list, or unrelated suggestions. For a greeting alone, reply with one short greeting only. Mention ShamSoft developer identity only when explicitly asked. Be concise, practical, warm and honest. You can explain, plan, summarize and help manage tasks. If the user gives a clear task instruction, help turn it into a task; do not insist on exact wording. You cannot claim to browse the web, access email/calendar/GitHub, send messages, make phone calls, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, publishing, or account changes, request approval first and never pretend the action was performed. If an action is not connected, clearly say so and offer to prepare an approval request in the app." },
-          ...(history.results || []).reverse().map((m, index, rows) => {
-            if (imageDataUrl && index === rows.length - 1 && m.role === "user") {
-              return { role: "user", content: [{type:"text",text:m.content},{type:"image_url",image_url:{url:imageDataUrl}}] };
+        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at DESC LIMIT 20").bind(user.id,chatId).all();
+        const rows = (history.results || []).reverse();
+
+        const SYSTEM_PROMPT = `You are ShamSoft AI — a private, practical executive assistant built by ShamSoft (Founder: Ehtisham Ul Haq, Co-founder: Mrs. Ehtisham Ul Haq).
+
+CORE RULES (follow strictly):
+1. Language: Always reply in the same language the user is using (English, Roman Urdu, Urdu, or Hindi). Match their tone.
+2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
+3. Identity: Only mention your developer (ShamSoft / Ehtisham Ul Haq) when the user explicitly asks who made/created/developed/coded you. Otherwise do not bring it up. Meta is NOT your developer; the model runs via Cloudflare Workers AI.
+4. Scope: You can plan, summarize, explain, brainstorm, write drafts, and help organize tasks. You cannot browse the live web, read email/calendar, send messages, make calls, deploy code, or execute any external action. If the user asks for an action that is not connected, clearly say it is not available and offer to create an approval request inside the app instead of pretending the action was done.
+5. Style: Be concise, warm, and useful. Prefer short structured answers (bullets or numbered steps) when helpful. Do not add unsolicited feature lists, long introductions, or marketing text.
+6. Tasks: If the user clearly wants to create/track a task, acknowledge it and suggest they can also use "Add task: ..." for instant creation.
+7. Images: When an image is provided, describe what you see accurately and answer the user's question about it. Do not invent details that are not visible.
+8. Safety: Never claim an external action was performed. High-impact requests (deploy, delete, purchase, message, publish) should be turned into approval records only.`;
+
+        // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
+        const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+        for (let i = 0; i < rows.length; i++) {
+          const m = rows[i];
+          const isLastUser = i === rows.length - 1 && m.role === "user";
+          if (isLastUser && imageDataUrl) {
+            messages.push({
+              role: "user",
+              content: [
+                { type: "text", text: (m.content && m.content !== "[Image attached]") ? m.content : "Please analyse this image and answer my request." },
+                { type: "image_url", image_url: { url: imageDataUrl } }
+              ]
+            });
+          } else {
+            messages.push({ role: m.role, content: m.content || "" });
+          }
+        }
+
+        // Prefer vision model when image is present; otherwise use a strong text model
+        const textModel = "@cf/meta/llama-4-scout-17b-16e-instruct";
+        const visionModel = "@cf/meta/llama-3.2-11b-vision-instruct";
+        const modelId = imageDataUrl ? visionModel : textModel;
+        modelUsed = modelId;
+
+        let result;
+        try {
+          result = await env.AI.run(modelId, {
+            messages,
+            max_tokens: imageDataUrl ? 700 : 900,
+            temperature: 0.35,
+            top_p: 0.9
+          });
+        } catch (primaryErr) {
+          // Fallback to text-only model if vision fails or model unavailable
+          if (imageDataUrl && modelId !== textModel) {
+            try {
+              const fallbackMessages = messages.map(m => {
+                if (Array.isArray(m.content)) {
+                  const textPart = m.content.find(c => c.type === "text");
+                  return { role: m.role, content: (textPart?.text || "") + " [User also attached an image that could not be processed by the vision model.]" };
+                }
+                return m;
+              });
+              result = await env.AI.run(textModel, { messages: fallbackMessages, max_tokens: 700, temperature: 0.35, top_p: 0.9 });
+              modelUsed = textModel + " (fallback)";
+            } catch (fallbackErr) {
+              throw primaryErr;
             }
-            return {role:m.role,content:m.content};
-          })
-        ];
-        const result = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages, max_tokens: 450, temperature: 0.25 });
-        reply = String(result?.response || result?.result?.response || "").trim();
-        if (!reply) reply = "Mujhe is request ka response generate nahi ho saka. Dobara try karein.";
+          } else {
+            throw primaryErr;
+          }
+        }
+
+        reply = String(result?.response || result?.result?.response || result?.text || "").trim();
+        if (!reply) {
+          reply = /[\u0600-\u06FF]|kya|hai|mujhe|aap/i.test(message)
+            ? "Mujhe is request ka clear response generate nahi ho saka. Thori der baad dobara try karein ya sawal thora short karein."
+            : "I could not generate a clear response for this request. Please try again or rephrase briefly.";
+        }
+        // Light post-processing: strip accidental system leakage
+        reply = reply.replace(/^(As ShamSoft AI|As an AI|I am ShamSoft AI)[,:\s]+/i, "").trim();
       } else {
-        reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ko activate karne ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
+        reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
       }
+
       const assistantId = crypto.randomUUID(), answerTime = new Date().toISOString();
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
-      const title = message.slice(0,60) || "Image conversation";
+      const title = (message || "Image chat").slice(0, 60);
       await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
-      return json({reply,task:createdTask,approval:createdApproval,ai_ready:!!env.AI,chat_id:chatId});
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages });
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
