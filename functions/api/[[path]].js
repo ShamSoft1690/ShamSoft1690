@@ -166,8 +166,8 @@ export async function onRequest({ request, env }) {
       if (!message || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters)." }, 400);
       const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'user',?3,?4)").bind(userMessageId,user.id,message,now).run();
-      const taskIntent = /^(?:please\\s+)?(?:add|create|make|schedule|track)\\s+(?:a\\s+)?task\\s*[:：-]?\\s+(.+)$/i.exec(message)
-        || /^(?:remind me to|yaad dilana ke|task bana do ke)\\s+(.+)$/i.exec(message);
+      const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
+        || /^(?:remind me to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
       let reply = "", createdTask = null;
       if (taskIntent && taskIntent[1]) {
         const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
