@@ -669,43 +669,59 @@ body{min-width:320px}
 
 </style>
 <style>
-/* FINAL CHAT LAYOUT: one scroll region, fixed composer, vertical mobile navigation */
-html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
-#appShell.shell{width:100%;height:100vh;height:100dvh;min-height:0;max-width:none;overflow:hidden}
-#appShell>.main{display:flex!important;flex-direction:column!important;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
-#appShell>.main>section.page.active:not(#assistant){display:block!important;flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto}
-#appShell>.main>#assistant.page.active{display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%;height:auto;min-width:0;min-height:0;padding:0!important;overflow:hidden!important}
-#appShell>.main>#assistant.page.active>.chat-shell{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%;height:auto!important;min-height:0!important;max-height:none;margin:0 auto;overflow:hidden}
-#appShell #assistant .chat-header-bar{flex:0 0 auto}
-#appShell #assistant .chat-body{display:flex!important;flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-#appShell #assistant .chat-messages{display:flex;flex-direction:column;flex:0 0 auto;width:100%;min-width:0;gap:12px}
+/* SINGLE AUTHORITATIVE APP LAYOUT — desktop + mobile */
+html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden!important;overscroll-behavior:none}
+body{min-width:320px;max-width:100vw}
+#appShell.shell{display:grid!important;grid-template-columns:280px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-width:none!important;margin:0!important;overflow:hidden!important}
+#appShell>.side{grid-column:1;grid-row:1;position:relative!important;inset:auto!important;width:280px!important;max-width:280px!important;height:100%!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;transform:none}
+#appShell>.main{grid-column:2;grid-row:1;position:relative!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#appShell>.main>.top{position:relative!important;z-index:5;display:flex!important;flex:0 0 64px!important;width:100%!important;height:64px!important;min-height:64px!important;margin:0!important;overflow:hidden}
+#appShell>.main>section.page{display:none!important;flex:1 1 0!important;width:100%!important;height:0!important;min-width:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain}
+#appShell>.main>section.page.active:not(#assistant){display:block!important}
+#appShell>.main>#assistant.page.active{position:relative!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;height:0!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#appShell>.main>#assistant>.chat-shell{position:absolute!important;inset:0!important;display:flex!important;flex:initial!important;flex-direction:column!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;overflow:hidden!important;background:#F7F4EE}
+#appShell #assistant .chat-header-bar{position:relative;z-index:2;display:flex!important;flex:0 0 auto!important;width:100%;min-width:0}
+#appShell #assistant .chat-body{position:relative;display:flex!important;flex:1 1 0!important;width:100%!important;height:0!important;min-width:0!important;min-height:0!important;max-height:none!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#appShell #assistant .chat-welcome{display:flex;flex:1 0 auto;min-height:100%;width:100%;box-sizing:border-box}
+#appShell #assistant .chat-welcome[hidden]{display:none!important}
+#appShell #assistant .chat-messages{display:flex;flex:0 0 auto;flex-direction:column;width:100%;min-width:0;gap:12px;padding-bottom:8px}
 #appShell #assistant .chat-messages:empty{display:none}
-#appShell #assistant .chat-compose-wrap{display:block!important;position:relative;z-index:2;flex:0 0 auto!important;width:100%;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#F7F4EE}
+#appShell #assistant .chat-compose-wrap{position:relative;z-index:3;display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:#F7F4EE}
 #appShell #assistant .chat-compose{display:flex!important;align-items:flex-end;flex-wrap:nowrap;gap:5px;width:100%;min-width:0}
-#appShell #assistant .chat-input{display:block!important;flex:1 1 auto;min-width:0;min-height:44px;max-height:22dvh;resize:none;overflow-y:auto}
+#appShell #assistant .chat-input{display:block!important;flex:1 1 auto;min-width:0;min-height:44px;max-height:20dvh;resize:none;overflow-y:auto;font-size:16px}
 #appShell #assistant .chat-send{display:grid!important;visibility:visible!important;opacity:1!important;flex:0 0 42px;width:42px;height:42px}
 #appShell #assistant .chat-status-row{display:flex;flex-wrap:wrap}
-#appShell>.side .nav{display:grid!important;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;overflow:visible!important;gap:5px}
-#appShell>.side .nav button{width:100%;min-width:0;white-space:normal;text-align:left}
-#appShell>.side .chat-history{width:100%;min-width:0;max-height:min(34dvh,360px);overflow-x:hidden;overflow-y:auto;flex:0 1 auto}
+#appShell>.side .nav{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px;width:100%;min-width:0;overflow:visible!important}
+#appShell>.side .nav button{display:flex;align-items:center;width:100%;min-width:0;white-space:normal;text-align:left}
+#appShell>.side .chat-history{display:flex;flex-direction:column;flex:0 1 auto;width:100%;min-width:0;max-height:min(34dvh,360px);overflow-x:hidden;overflow-y:auto}
 #appShell>.side .chat-history button{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appShell #mobileMenuBtn{display:none}
+#appShell #sidebarBackdrop{display:none}
 @media(max-width:900px){
- #appShell.shell{display:flex!important;flex-direction:row!important}
- #appShell>.main{flex:1 1 0!important;width:100%!important}
- #appShell>.main>.top{flex:0 0 60px!important;height:60px!important;min-height:60px!important}
- #appShell>.side{width:min(290px,86vw)!important;max-width:86vw!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important}
- #appShell>.side .nav{display:grid!important;grid-template-columns:minmax(0,1fr)!important;overflow:visible!important}
+ #appShell.shell{display:flex!important;flex-direction:row!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important}
+ #appShell>.side{position:fixed!important;left:0!important;top:0!important;bottom:0!important;right:auto!important;width:min(280px,86vw)!important;max-width:280px!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;z-index:1000!important;padding:16px 14px!important;overflow-x:hidden!important;overflow-y:auto!important;transform:translateX(-110%);transition:transform .22s ease;box-shadow:12px 0 40px rgba(15,35,30,.2)}
+ #appShell>.side.open{transform:translateX(0)!important}
+ #appShell #sidebarBackdrop{display:none;position:fixed!important;inset:0!important;z-index:999!important;background:rgba(12,24,21,.48)}
+ #appShell #sidebarBackdrop.show{display:block!important}
+ #appShell>.main{position:relative!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important}
+ #appShell>.main>.top{flex:0 0 60px!important;height:60px!important;min-height:60px!important;padding:0 12px!important;gap:8px}
+ #appShell #mobileMenuBtn{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px}
+ #appShell>.main>.top>div:first-of-type{min-width:0;flex:1}
+ #appShell>.main>.top h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #appShell>.main>.top p{display:none}
+ #appShell>.main>.top-actions{display:flex;flex:0 0 auto;width:auto;margin:0;gap:5px}
+ #appShell>.main>.top-actions .pill,#appShell>.main>.top-actions .avatar{display:none}
  #appShell>.main>#assistant.page.active{padding:0!important}
- #appShell #assistant .chat-shell{max-width:none!important}
+ #appShell #assistant .chat-header-bar{padding:8px 10px}
  #appShell #assistant .chat-body{padding:10px 12px 8px}
- #appShell #assistant .chat-compose-wrap{padding:7px 9px calc(8px + env(safe-area-inset-bottom))}
- #appShell #assistant .chat-input{font-size:16px;max-height:18dvh}
+ #appShell #assistant .chat-compose-wrap{padding:7px 9px max(8px,env(safe-area-inset-bottom))}
+ #appShell #assistant .chat-input{max-height:18dvh}
+ #appShell>.side .nav{grid-template-columns:minmax(0,1fr)!important}
 }
 @media(max-width:520px){
- #appShell>.main>.top{padding:0 8px}
+ #appShell>.main>.top{padding:0 8px!important}
  #appShell>.main>.top h1{font-size:13px}
- #appShell>.main>.top-actions .avatar{display:none}
- #appShell #assistant .chat-header-bar{padding:8px 10px}
+ #appShell>.main>.top-actions .btn{min-height:36px;padding:7px 9px;font-size:11px}
  #appShell #assistant .chat-compose-wrap{padding-left:7px;padding-right:7px}
  #appShell #assistant .chat-icon-btn{width:36px;height:40px;flex:0 0 36px}
  #appShell #assistant .chat-send{flex-basis:40px;width:40px;height:40px}
@@ -896,5 +912,5 @@ function runReasoning(){const q=document.getElementById('reasoningInput').value.
 function buildVideoPrompt(){const subject=document.getElementById('videoSubject').value.trim();if(!subject){document.getElementById('videoPromptOutput').value='Enter a subject first.';return}const style=document.getElementById('videoStyle').value,ratio=document.getElementById('videoRatio').value,duration=document.getElementById('videoDuration').value;document.getElementById('videoPromptOutput').value='Create a '+duration+' '+ratio+' '+style+' video about '+subject+'. Define one clear visual concept, subject action, setting, camera framing and movement, lighting, colour palette, texture, pacing, and sound design. Keep visual continuity consistent, avoid on-screen text unless requested, and finish with a clean memorable closing frame. Output a professional shot plan with clear beginning, middle and ending.'}
 async function copyVideoPrompt(){const value=document.getElementById('videoPromptOutput').value;if(!value)return;try{await navigator.clipboard.writeText(value);alert('Video prompt copied.')}catch{document.getElementById('videoPromptOutput').select();alert('Select and copy the prompt.')}} 
 
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));render();bootAuth();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=4',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));render();bootAuth();
 </script></body></html>
