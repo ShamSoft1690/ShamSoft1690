@@ -27,9 +27,9 @@ async function getUser(request, env) {
   }
   return { id: row.id, email: row.email, role: row.role };
 }
-async function bodyJson(request) {
+async function bodyJson(request, maxLength = 20000) {
   const raw = await request.text();
-  if (raw.length > 20000) throw new Error("Request too large");
+  if (raw.length > maxLength) throw new Error("Request too large");
   return raw ? JSON.parse(raw) : {};
 }
 async function activity(env, userId, event, metadata = null) {
@@ -162,14 +162,16 @@ export async function onRequest({ request, env }) {
       return json({ messages: (rows.results || []).reverse(), ai_ready: !!env.AI });
     }
     if (path === "assistant" && method === "POST") {
-      const input = await bodyJson(request), message = String(input.message || "").trim();
-      if (!message || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters)." }, 400);
+      const input = await bodyJson(request, 5600000), message = String(input.message || "").trim();
+      const imageDataUrl = typeof input.image_data_url === "string" ? input.image_data_url : "";
+      if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
+      if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,role,content,created_at) VALUES(?1,?2,'user',?3,?4)").bind(userMessageId,user.id,message,now).run();
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
         || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
       const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
-        && /\b(to|with|on|for|from|the|my|this|that|it|now|today|tomorrow)\b/i.test(message);
+        && /\b(to|with|on|for|from|the|my|me|this|that|it|now|today|tomorrow)\b/i.test(message);
       let reply = "", createdTask = null, createdApproval = null;
       if (taskIntent && taskIntent[1]) {
         const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
@@ -189,7 +191,12 @@ export async function onRequest({ request, env }) {
         const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 ORDER BY created_at DESC LIMIT 12").bind(user.id).all();
         const messages = [
           { role: "system", content: "You are ShamSoft AI, the private executive assistant developed and coded by ShamSoft. Your creator/developer identity is ShamSoft, not Meta. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. If asked Who made you, Who developed you, or who coded you, say you were developed and coded by the ShamSoft team under Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. Explain that Meta is not your developer; the underlying model technology is provided through Cloudflare Workers AI and the selected model provider. Respond in the language the user uses (Roman Urdu, Urdu, Hindi, or English). Be concise, practical, warm and honest. You can explain, plan, summarize and help manage tasks. If the user gives a clear task instruction, help turn it into a task; do not insist on exact wording. You cannot claim to browse the web, access email/calendar/GitHub, send messages, make phone calls, deploy, or execute external actions unless a real connected tool is explicitly available. For high-impact actions such as deployments, sending messages, deleting data, purchases, publishing, or account changes, request approval first and never pretend the action was performed. If an action is not connected, clearly say so and offer to prepare an approval request in the app." },
-          ...(history.results || []).reverse().map(m => ({role:m.role,content:m.content}))
+          ...(history.results || []).reverse().map((m, index, rows) => {
+            if (imageDataUrl && index === rows.length - 1 && m.role === "user") {
+              return { role: "user", content: [{type:"text",text:m.content},{type:"image_url",image_url:{url:imageDataUrl}}] };
+            }
+            return {role:m.role,content:m.content};
+          })
         ];
         const result = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages, max_tokens: 450, temperature: 0.25 });
         reply = String(result?.response || result?.result?.response || "").trim();
