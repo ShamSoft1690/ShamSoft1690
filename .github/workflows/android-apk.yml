@@ -8,6 +8,7 @@ on:
       - 'ai-executive/index.html'
       - 'capacitor.config.json'
       - 'assets/**'
+      - 'firebase/**'
       - 'scripts/prepare-android-branding.py'
       - 'www/**'
       - '.github/workflows/android-apk.yml'
@@ -38,6 +39,14 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Generate Android project
         run: npx cap add android
+      - name: Configure Firebase Cloud Messaging (optional until credentials are supplied)
+        run: |
+          if [ -f firebase/google-services.json ]; then
+            cp firebase/google-services.json android/app/google-services.json
+            echo "Firebase Android configuration found."
+          else
+            echo "::warning::FCM requires firebase/google-services.json for package com.shamsoft.ai."
+          fi
       - name: Prepare transparent ShamSoft logo assets
         run: |
           python -m pip install --upgrade pip pillow
