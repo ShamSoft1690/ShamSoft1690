@@ -32,6 +32,51 @@ async function bodyJson(request, maxLength = 20000) {
   if (raw.length > maxLength) throw new Error("Request too large");
   return raw ? JSON.parse(raw) : {};
 }
+
+function base64Url(value) {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+async function sendPushToUser(env, userId, title, body) {
+  if (!env.FCM_PROJECT_ID || !env.FCM_CLIENT_EMAIL || !env.FCM_PRIVATE_KEY) return;
+  try {
+    const devices = await env.EXEC_DB.prepare("SELECT token FROM push_devices WHERE user_id=?1").bind(userId).all();
+    const tokens = (devices.results || []).map(row => row.token).filter(Boolean);
+    if (!tokens.length) return;
+    const now = Math.floor(Date.now() / 1000);
+    const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claims = base64Url(JSON.stringify({ iss: env.FCM_CLIENT_EMAIL, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+    const unsigned = header + "." + claims;
+    const pem = String(env.FCM_PRIVATE_KEY).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+    const keyBytes = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("pkcs8", keyBytes, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+    const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+    const assertion = unsigned + "." + base64Url(new Uint8Array(signature));
+    const authResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
+    });
+    if (!authResponse.ok) throw new Error("FCM OAuth token request failed: " + authResponse.status);
+    const auth = await authResponse.json();
+    for (const token of tokens) {
+      const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FCM_PROJECT_ID) + "/messages:send", {
+        method: "POST",
+        headers: { authorization: "Bearer " + auth.access_token, "content-type": "application/json" },
+        body: JSON.stringify({ message: { token, notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 220) }, android: { priority: "high" } } })
+      });
+      if (response.status === 404 || response.status === 400) {
+        await env.EXEC_DB.prepare("DELETE FROM push_devices WHERE token=?1").bind(token).run();
+      } else if (!response.ok) {
+        console.warn("FCM send failed", response.status, (await response.text()).slice(0, 300));
+      }
+    }
+  } catch (error) {
+    console.error("FCM delivery unavailable", String(error?.message || error));
+  }
+}
 async function activity(env, userId, event, metadata = null) {
   await env.EXEC_DB.prepare("INSERT INTO activity_log(id,user_id,event,metadata_json,created_at) VALUES(?1,?2,?3,?4,?5)")
     .bind(crypto.randomUUID(), userId, event, metadata ? JSON.stringify(metadata) : null, new Date().toISOString()).run();
@@ -130,6 +175,20 @@ export async function onRequest({ request, env }) {
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
     if (path === "me" && method === "GET") return json({ user });
+    if (path === "push/register" && method === "POST") {
+      const input = await bodyJson(request);
+      const token = String(input.token || "").trim();
+      const platform = String(input.platform || "android").slice(0, 24);
+      if (token.length < 20 || token.length > 4096) return json({ error: "Invalid push registration token." }, 400);
+      await env.EXEC_DB.prepare("INSERT INTO push_devices(user_id,token,platform,updated_at) VALUES(?1,?2,?3,?4) ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,platform=excluded.platform,updated_at=excluded.updated_at").bind(user.id,token,platform,new Date().toISOString()).run();
+      return json({ ok: true });
+    }
+    if (path === "push/unregister" && method === "POST") {
+      const input = await bodyJson(request);
+      const token = String(input.token || "").trim();
+      await env.EXEC_DB.prepare("DELETE FROM push_devices WHERE user_id=?1 AND token=?2").bind(user.id,token).run();
+      return json({ ok: true });
+    }
     if (path === "profile" && method === "PATCH") {
       const input = await bodyJson(request);
       const currentPassword = String(input.current_password || "");
@@ -199,6 +258,10 @@ export async function onRequest({ request, env }) {
       if (!["open","in_progress","done","cancelled"].includes(status)) return json({error:"Invalid task status."},400);
       const result = await env.EXEC_DB.prepare("UPDATE tasks SET status=?1,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(status,new Date().toISOString(),taskMatch[1],user.id).run();
       if (!result.meta?.changes) return json({error:"Task not found."},404);
+      if (status === "done") {
+        const task = await env.EXEC_DB.prepare("SELECT title FROM tasks WHERE id=?1 AND user_id=?2").bind(taskMatch[1],user.id).first();
+        await sendPushToUser(env,user.id,"Task completed",task?.title || "Your task is complete.");
+      }
       return json({ok:true});
     }
     if (taskMatch && method === "DELETE") {
@@ -442,6 +505,7 @@ CORE RULES (follow strictly):
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
       const title = (message || "Image chat").slice(0, 60);
       await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
+      await sendPushToUser(env,user.id,"ShamSoft AI response ready",reply);
       return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources });
     }
     if (path === "activity" && method === "GET") {
