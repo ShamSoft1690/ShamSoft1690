@@ -126,10 +126,24 @@ jobs:
           s, count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.0.{code}"', s, count=1)
           if count != 1:
               raise SystemExit("Could not safely set Android versionName")
-          key = os.environ.get("ANDROID_SIGNING_KEYSTORE_BASE64", "").strip()
-          if key:
-              Path("android/app/shamsoft-signing.keystore").write_bytes(base64.b64decode(key))
-              block = """
+          required = [
+              "ANDROID_SIGNING_KEYSTORE_BASE64",
+              "ANDROID_SIGNING_STORE_PASSWORD",
+              "ANDROID_SIGNING_KEY_ALIAS",
+              "ANDROID_SIGNING_KEY_PASSWORD",
+          ]
+          missing = [name for name in required if not os.environ.get(name, "").strip()]
+          if missing:
+              raise SystemExit("Persistent APK signing is not configured. Missing/empty GitHub Actions secrets: " + ", ".join(missing) + ". Add them under Settings > Secrets and variables > Actions. Secret values are never printed.")
+          key = os.environ["ANDROID_SIGNING_KEYSTORE_BASE64"].strip()
+          try:
+              key_bytes = base64.b64decode(key, validate=True)
+          except Exception as exc:
+              raise SystemExit("ANDROID_SIGNING_KEYSTORE_BASE64 is not valid base64: " + str(exc))
+          if len(key_bytes) < 1024:
+              raise SystemExit("Decoded Android keystore is unexpectedly small; check ANDROID_SIGNING_KEYSTORE_BASE64.")
+          Path("android/app/shamsoft-signing.keystore").write_bytes(key_bytes)
+          block = """
               signingConfigs {
                   debug {
                       storeFile file("shamsoft-signing.keystore")
@@ -139,12 +153,10 @@ jobs:
                   }
               }
               """
-              s, count = re.subn(r'android\s*\{', lambda m: m.group(0) + block, s, count=1)
-              if count != 1:
-                  raise SystemExit("Could not configure persistent Android signing")
-              print("Persistent Android signing key configured.")
-          else:
-              print("::warning::No persistent signing secrets configured. This APK may require uninstalling an older differently-signed build; configure ANDROID_SIGNING_* repository secrets for seamless future updates.")
+          s, count = re.subn(r'android\\s*\\{', lambda m: m.group(0) + block, s, count=1)
+          if count != 1:
+              raise SystemExit("Could not configure persistent Android signing")
+          print("Persistent Android signing secrets are present and keystore decoded successfully.")
           gradle.write_text(s)
           PY
       - name: Build installable debug APK
