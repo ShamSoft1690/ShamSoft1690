@@ -1470,7 +1470,17 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-messages{ba
 html[data-theme="light"] body #appShell #assistant.page.active .chat-compose{background:#fff!important;color:#202b31!important;border-color:#d9e1e4!important}
 html[data-theme="light"] body #appShell #assistant.page.active .chat-title-wrap b{color:#202b31!important}
 html[data-theme="light"] body #appShell #assistant.page.active .chat-title-wrap small{color:#77848b!important}
-</style></head>
+</style><style id="shamsoft-creation-studio">
+.creation-studio-backdrop{position:fixed;inset:0;z-index:5000;background:rgba(3,12,10,.62);display:grid;place-items:center;padding:16px}.creation-studio-backdrop[hidden]{display:none!important}
+.creation-studio{width:min(100%,620px);max-height:min(88dvh,820px);overflow:auto;background:var(--surface,#fff);color:var(--text,#172b29);border:1px solid var(--border,#dce6e2);border-radius:22px;padding:20px;box-shadow:0 24px 80px #0005}
+.creation-studio-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.creation-studio-head small{letter-spacing:.14em;font-size:10px;color:#0b8b7d;font-weight:800}.creation-studio-head h2{margin:4px 0;font-size:23px}.creation-studio-head p,.creation-note{margin:4px 0 14px;color:var(--text-secondary,#71817b);font-size:12px}
+.creation-close{border:0;background:transparent;color:inherit;font-size:28px;width:38px;height:38px;border-radius:12px}.creation-tabs{display:flex;gap:6px;padding:5px;background:var(--bg,#f2f6f4);border-radius:13px;margin:14px 0}.creation-tabs button{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;border-radius:10px;font-weight:700;font-size:13px}.creation-tabs button.active{background:#0b887a;color:#fff}
+.creation-panel label{display:block;font-size:12px;font-weight:750;margin:12px 0 6px}.creation-panel input,.creation-panel textarea{width:100%;border:1px solid var(--border,#dce6e2);background:var(--chat-input-bg,#fff);color:var(--text,#172b29);border-radius:11px;padding:11px;font:inherit;font-size:14px}.creation-panel textarea{resize:vertical;min-height:90px}
+.creation-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.creation-primary,.creation-secondary{border:0;border-radius:11px;padding:11px 15px;font-weight:750;font-size:13px}.creation-primary{background:#0b887a;color:#fff}.creation-secondary{background:var(--bg,#edf3f1);color:var(--text,#172b29);border:1px solid var(--border,#dce6e2)}
+.creation-status{min-height:18px;margin-top:12px;font-size:12px;color:#0b887a}.creation-status.error{color:#c44747}html[data-theme="dark"] .creation-studio{background:#18221f;color:#e8f1ed;border-color:#2a3b34}html[data-theme="dark"] .creation-tabs{background:#101715}
+@media(max-width:560px){.creation-studio{padding:15px;border-radius:18px}.creation-tabs button{font-size:12px}.creation-actions>*{flex:1 1 100%}}
+</style>
+</head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg?v=2" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
   <div class="prelogin-center"><img class="assistant-orb brand-hero-logo" src="/app-icon.svg?v=2" alt="ShamSoft AI logo"><div class="eyebrow">SHAMSOFT AI</div><h1>What is on your mind today?</h1><p>Secure and private conversations · tasks · approvals</p>
@@ -2068,13 +2078,3 @@ function downloadProjectZip(kind){
 }
 </style>
 
-<style id="shamsoft-creation-studio">
-.creation-studio-backdrop{position:fixed;inset:0;z-index:5000;background:rgba(3,12,10,.62);display:grid;place-items:center;padding:16px}.creation-studio-backdrop[hidden]{display:none!important}
-.creation-studio{width:min(100%,620px);max-height:min(88dvh,820px);overflow:auto;background:var(--surface,#fff);color:var(--text,#172b29);border:1px solid var(--border,#dce6e2);border-radius:22px;padding:20px;box-shadow:0 24px 80px #0005}
-.creation-studio-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.creation-studio-head small{letter-spacing:.14em;font-size:10px;color:#0b8b7d;font-weight:800}.creation-studio-head h2{margin:4px 0;font-size:23px}.creation-studio-head p,.creation-note{margin:4px 0 14px;color:var(--text-secondary,#71817b);font-size:12px}
-.creation-close{border:0;background:transparent;color:inherit;font-size:28px;width:38px;height:38px;border-radius:12px}.creation-tabs{display:flex;gap:6px;padding:5px;background:var(--bg,#f2f6f4);border-radius:13px;margin:14px 0}.creation-tabs button{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;border-radius:10px;font-weight:700;font-size:13px}.creation-tabs button.active{background:#0b887a;color:#fff}
-.creation-panel label{display:block;font-size:12px;font-weight:750;margin:12px 0 6px}.creation-panel input,.creation-panel textarea{width:100%;border:1px solid var(--border,#dce6e2);background:var(--chat-input-bg,#fff);color:var(--text,#172b29);border-radius:11px;padding:11px;font:inherit;font-size:14px}.creation-panel textarea{resize:vertical;min-height:90px}
-.creation-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.creation-primary,.creation-secondary{border:0;border-radius:11px;padding:11px 15px;font-weight:750;font-size:13px}.creation-primary{background:#0b887a;color:#fff}.creation-secondary{background:var(--bg,#edf3f1);color:var(--text,#172b29);border:1px solid var(--border,#dce6e2)}
-.creation-status{min-height:18px;margin-top:12px;font-size:12px;color:#0b887a}.creation-status.error{color:#c44747}html[data-theme="dark"] .creation-studio{background:#18221f;color:#e8f1ed;border-color:#2a3b34}html[data-theme="dark"] .creation-tabs{background:#101715}
-@media(max-width:560px){.creation-studio{padding:15px;border-radius:18px}.creation-tabs button{font-size:12px}.creation-actions>*{flex:1 1 100%}}
-</style>
