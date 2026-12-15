@@ -301,13 +301,16 @@ export async function onRequest({ request, env }) {
       return json({ messages: rows.results || [], ai_ready: !!env.AI });
     }
     if (path === "assistant" && method === "POST") {
+      failureStage = "assistant_request_parse";
       const input = await bodyJson(request, 5600000), message = String(input.message || "").trim();
       let chatId = String(input.chat_id || "");
+      failureStage = "conversation_lookup";
       if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
-      else { chatId = crypto.randomUUID(); const created = new Date().toISOString(); await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,'New chat',?3,?3)").bind(chatId,user.id,created).run(); }
+      else { failureStage = "conversation_create"; chatId = crypto.randomUUID(); const created = new Date().toISOString(); await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,'New chat',?3,?3)").bind(chatId,user.id,created).run(); }
       const imageDataUrl = typeof input.image_data_url === "string" ? input.image_data_url : "";
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
+      failureStage = "user_message_save";
       const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
       const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
@@ -566,8 +569,10 @@ CORE RULES (follow strictly):
         reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
       }
 
+      failureStage = "assistant_message_save";
       const assistantId = crypto.randomUUID(), answerTime = new Date().toISOString();
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
+      failureStage = "conversation_update";
       const title = (message || "Image chat").slice(0, 60);
       await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
       await sendPushToUser(env,user.id,"ShamSoft AI response ready",reply);
