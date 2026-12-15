@@ -1137,6 +1137,33 @@ body{min-width:320px;max-width:100vw}
  #appShell #assistant .chat-status-row{display:none!important}
 }
 </style>
+<style id="shamsoft-android-statusbar-safe-inset">
+@media(max-width:900px){
+ html,body{overscroll-behavior:none}
+ #appShell:has(#assistant.page.active)>.main{padding-top:0!important}
+ #appShell #assistant.page.active>.chat-shell{
+  top:28px!important;
+  height:calc(100% - 28px)!important;
+  max-height:calc(100% - 28px)!important;
+  padding-top:0!important;
+ }
+ #appShell #assistant.page.active .chat-header-bar{
+  flex:0 0 58px!important;height:58px!important;min-height:58px!important;
+  padding-top:5px!important;box-sizing:border-box!important;
+  background:rgba(255,255,255,.98)!important;
+ }
+}
+@media(min-width:901px){
+ #appShell #assistant.page.active>.chat-shell{top:0!important;height:100%!important}
+}
+#assistant.page.active .attachment-action{
+ display:flex!important;width:100%!important;align-items:center!important;gap:12px!important;
+ min-height:48px!important;padding:9px 12px!important;border:0!important;
+ background:transparent!important;text-align:left!important;color:#26343a!important;
+ border-radius:11px!important;font:inherit!important;cursor:pointer!important;
+}
+#assistant.page.active .attachment-action:active{background:#edf5f3!important}
+</style>
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><button type="button" class="btn primary prelogin-login" onclick="openLogin()">Log in</button></div>
@@ -1227,8 +1254,8 @@ body{min-width:320px;max-width:100vw}
     <div class="chat-compose">
       <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <div class="chat-attachment-menu" id="attachmentMenu" hidden>
-        <label for="imageInput"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span>Photos & images</span></label>
-        <label for="cameraInput"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>Take a photo</span></label>
+        <button type="button" class="attachment-action" onclick="pickChatImage()"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span>Photos & images</span></button>
+        <button type="button" class="attachment-action" onclick="takeChatPhoto()"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>Take a photo</span></button>
       </div>
       <input id="imageInput" type="file" accept="image/*" hidden onchange="previewImage(event)">
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden onchange="previewImage(event)">
@@ -1435,7 +1462,18 @@ function removeTypingIndicator(){document.querySelectorAll('.assistant-message.t
 function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
 function usePrompt(value){const el=document.getElementById('assistantInput');if(!el)return;el.value=value;el.focus();autoResize(el)}
 
-async function sendAssistant(){const el=document.getElementById('assistantInput'),message=el.value.trim();if(!message&&!selectedImage)return;const send=document.getElementById('assistantSend');if(send.disabled)return;const displayMsg=message||(selectedImage?.name?'Please analyse this image: '+selectedImage.name:'Please analyse this image.');el.value='';appendAssistantMessage('user',displayMsg);send.disabled=true;send.textContent='…';document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='chat-status-pill';removeTypingIndicator();appendAssistantMessage('assistant','',null,{typing:true});try{if(!currentChatId){const chat=await api('conversations',{method:'POST',body:JSON.stringify({})});currentChatId=chat.conversation.id;conversations.unshift(chat.conversation)}let image_data_url=null;if(selectedImage){const file=document.getElementById('imageInput').files?.[0];if(file){if(file.size>4*1024*1024)throw new Error('Image must be 4 MB or smaller.');image_data_url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file)})}}const data=await api('assistant',{method:'POST',body:JSON.stringify({message:message||'Please analyse the attached image.',image_data_url,chat_id:currentChatId})});hideAiLoading();removeTypingIndicator();appendAssistantMessage('assistant',data.reply||'The server returned an empty response. Please try again.',null,{images:data.images||[],sources:data.sources||[],sourceStatus:data.source_status||[]});clearImage();notifyNative('ShamSoft AI response ready',data.reply||'Your answer is ready.');const ready=!!data.ai_ready;document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='chat-status-pill';if(document.getElementById('assistantStatus'))document.getElementById('assistantStatus').textContent=ready?'Online':'Task mode';loadConversations().catch(()=>{});if(data.task){const d=await api('tasks');tasks=(d.tasks||[]).map(t=>({...t,status:({open:'Open',in_progress:'In progress',done:'Done',cancelled:'Cancelled'})[t.status]||'Open',created:t.created_at}));render();log('Assistant created task: '+data.task.title)}if(data.approval){await loadApprovals();go('approvals')}}catch(e){hideAiLoading();removeTypingIndicator();appendAssistantMessage('assistant','Reply nahi aa saka: '+e.message+'. Please try again.');document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='chat-status-pill'}finally{hideAiLoading();send.disabled=false;send.textContent='➤';el.focus()}}
+function friendlyReplyError(error,userMessage){
+ const raw=String(error?.message||'').toLowerCase(),msg=String(userMessage||'').trim();
+ const urduScript=/[\u0600-\u06FF]/.test(msg),hindiScript=/[\u0900-\u097F]/.test(msg);
+ const romanUrdu=/\b(kya|kaise|kyun|hai|hain|hoon|mera|meri|aap|apka|kar|karo|karein|batao|theek|shukriya|nahi|nahin|mein|mujhe|chahiye|please try again)\b/i.test(msg);
+ const network=!navigator.onLine||/network|failed to fetch|load failed|connection|offline|timed out/.test(raw);
+ if(urduScript)return network?'انٹرنیٹ کنکشن کا مسئلہ ہے۔ دوبارہ کوشش کریں۔':'سرور میں مسئلہ ہے۔ دوبارہ کوشش کریں۔';
+ if(hindiScript)return network?'नेटवर्क की समस्या है। कृपया फिर कोशिश करें।':'सर्वर में समस्या है। कृपया फिर कोशिश करें।';
+ if(romanUrdu)return network?'Network ka masla hai. Dobara koshish karein.':'Server error hai. Dobara koshish karein.';
+ if(/4 mb|image must|could not read selected image/.test(raw))return error.message;
+ return network?'Network error. Please try again.':'Server error. Please try again.';
+}
+async function sendAssistant(){const el=document.getElementById('assistantInput'),message=el.value.trim();if(!message&&!selectedImage)return;const send=document.getElementById('assistantSend');if(send.disabled)return;const displayMsg=message||(selectedImage?.name?'Please analyse this image: '+selectedImage.name:'Please analyse this image.');el.value='';appendAssistantMessage('user',displayMsg);send.disabled=true;send.textContent='…';document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='chat-status-pill';removeTypingIndicator();appendAssistantMessage('assistant','',null,{typing:true});try{if(!currentChatId){const chat=await api('conversations',{method:'POST',body:JSON.stringify({})});currentChatId=chat.conversation.id;conversations.unshift(chat.conversation)}let image_data_url=null;if(selectedImage){if(selectedImage.dataUrl)image_data_url=selectedImage.dataUrl;else{const file=document.getElementById('imageInput').files?.[0]||document.getElementById('cameraInput').files?.[0];if(file){if(file.size>4*1024*1024)throw new Error('Image must be 4 MB or smaller.');image_data_url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file)})}}if(!image_data_url)throw new Error('Could not read selected image. Please select it again.')}const data=await api('assistant',{method:'POST',body:JSON.stringify({message:message||'Please analyse the attached image.',image_data_url,chat_id:currentChatId})});hideAiLoading();removeTypingIndicator();appendAssistantMessage('assistant',data.reply||'The server returned an empty response. Please try again.',null,{images:data.images||[],sources:data.sources||[],sourceStatus:data.source_status||[]});clearImage();notifyNative('ShamSoft AI response ready',data.reply||'Your answer is ready.');const ready=!!data.ai_ready;document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='chat-status-pill';if(document.getElementById('assistantStatus'))document.getElementById('assistantStatus').textContent=ready?'Online':'Task mode';loadConversations().catch(()=>{});if(data.task){const d=await api('tasks');tasks=(d.tasks||[]).map(t=>({...t,status:({open:'Open',in_progress:'In progress',done:'Done',cancelled:'Cancelled'})[t.status]||'Open',created:t.created_at}));render();log('Assistant created task: '+data.task.title)}if(data.approval){await loadApprovals();go('approvals')}}catch(e){hideAiLoading();removeTypingIndicator();appendAssistantMessage('assistant',friendlyReplyError(e,message));document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='chat-status-pill'}finally{hideAiLoading();send.disabled=false;send.textContent='➤';el.focus()}}
 async function loadApprovals(){try{const data=await api('approvals');const rows=data.approvals||[];document.getElementById('approvalCount').textContent=rows.filter(x=>x.status==='pending').length;document.getElementById('approvalList').innerHTML=rows.length?rows.map(x=>'<div class="task"><div class="task-body"><b>'+esc(x.summary)+'</b><small>'+esc(x.action_type)+' · '+esc(x.created_at)+'</small></div><span class="tag '+(x.status==='pending'?'wait':x.status==='approved'?'done':'info')+'">'+esc(x.status)+'</span>'+(x.status==='pending'&&currentUser.role==='owner'?'<button class="btn" onclick="decideApproval(\''+x.id+'\',\'approved\')">Approve</button><button class="btn" onclick="decideApproval(\''+x.id+'\',\'rejected\')">Reject</button>':'')+'</div>').join(''):'<div class="empty">No approval requests yet.</div>'}catch(e){document.getElementById('approvalList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 async function createApproval(){const type=document.getElementById('approvalType').value.trim()||'other',summary=document.getElementById('approvalSummary').value.trim();if(!summary)return;try{await api('approvals',{method:'POST',body:JSON.stringify({action_type:type,summary})});document.getElementById('approvalSummary').value='';await loadApprovals()}catch(e){alert(e.message)}}
 async function decideApproval(id,status){try{await api('approvals/'+id,{method:'PATCH',body:JSON.stringify({status})});await loadApprovals()}catch(e){alert(e.message)}}
@@ -1447,7 +1485,47 @@ function addPreset(t){addTask(t);go('tasks')}
 let selectedImage=null,recognition=null,voiceActive=false,voicePaused=false,voiceRunToken=0;
 function toggleAttachmentMenu(){const menu=document.getElementById('attachmentMenu');if(menu)menu.hidden=!menu.hidden}
 document.addEventListener('click',e=>{const menu=document.getElementById('attachmentMenu');if(menu&&!menu.hidden&&!e.target.closest('#attachmentMenu')&&!e.target.closest('#attachmentMenuBtn'))menu.hidden=true});
-function previewImage(e){const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){document.getElementById('voiceStatus').textContent='Please choose an image file.';return}if(selectedImage?.url)URL.revokeObjectURL(selectedImage.url);selectedImage={name:file.name,url:URL.createObjectURL(file)};document.getElementById('previewImg').src=selectedImage.url;document.getElementById('imageName').textContent=file.name;document.getElementById('imagePreview').hidden=false;document.getElementById('voiceStatus').textContent='Image selected for reference. It stays in this browser tab only.'}function clearImage(){if(selectedImage?.url)URL.revokeObjectURL(selectedImage.url);selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('imagePreview').hidden=true}let voiceSessionText='';
+async function setSelectedImage(blob,name,previewUrl){
+ if(!blob||!blob.type?.startsWith('image/'))throw new Error('Please choose an image file.');
+ if(blob.size>4*1024*1024)throw new Error('Image must be 4 MB or smaller.');
+ const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(blob)});
+ if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);
+ const url=previewUrl||URL.createObjectURL(blob);
+ selectedImage={name:name||'Selected image',url,dataUrl};
+ document.getElementById('previewImg').src=url;
+ document.getElementById('imageName').textContent=selectedImage.name;
+ document.getElementById('imagePreview').hidden=false;
+ document.getElementById('voiceStatus').textContent='Image ready to attach.';
+}
+function previewImage(e){const file=e.target.files&&e.target.files[0];if(!file)return;setSelectedImage(file,file.name).catch(error=>{document.getElementById('voiceStatus').textContent=error.message})}
+async function pickChatImage(){
+ const menu=document.getElementById('attachmentMenu');if(menu)menu.hidden=true;
+ try{
+  const camera=window.Capacitor?.Plugins?.Camera;
+  if(camera?.pickImages){
+   const result=await camera.pickImages({limit:1,quality:82,presentationStyle:'popover'});
+   const photo=result?.photos?.[0];if(!photo?.webPath)return;
+   const response=await fetch(photo.webPath);if(!response.ok)throw new Error('Could not open selected photo.');
+   const blob=await response.blob();await setSelectedImage(blob,'Selected photo',photo.webPath);return;
+  }
+  document.getElementById('imageInput').click();
+ }catch(error){document.getElementById('voiceStatus').textContent=error?.message||'Could not open photos. Please try again.'}
+}
+async function takeChatPhoto(){
+ const menu=document.getElementById('attachmentMenu');if(menu)menu.hidden=true;
+ try{
+  const camera=window.Capacitor?.Plugins?.Camera;
+  if(camera?.getPhoto){
+   const photo=await camera.getPhoto({quality:82,allowEditing:false,resultType:'uri',source:'CAMERA'});
+   if(!photo?.webPath)return;
+   const response=await fetch(photo.webPath);if(!response.ok)throw new Error('Could not open captured photo.');
+   const blob=await response.blob();await setSelectedImage(blob,'Camera photo',photo.webPath);return;
+  }
+  document.getElementById('cameraInput').click();
+ }catch(error){document.getElementById('voiceStatus').textContent=error?.message||'Could not open camera. Please try again.'}
+}
+function clearImage(){if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('cameraInput').value='';document.getElementById('imagePreview').hidden=true}
+let voiceSessionText='';
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),mic=document.getElementById('assistantVoiceBtn');
  if(panel)panel.hidden=mode==='off';
@@ -1563,6 +1641,12 @@ document.addEventListener('focusin',e=>{
 });
 document.addEventListener('focusout',()=>setTimeout(updateShamViewport,180));
 window.addEventListener('load',()=>{try{
+ if(window.Capacitor?.isNativePlatform?.()){
+  const statusBar=window.Capacitor?.Plugins?.StatusBar;
+  statusBar?.setOverlaysWebView?.({overlay:false}).catch(()=>{});
+  statusBar?.setBackgroundColor?.({color:'#094b46'}).catch(()=>{});
+ }
+ try{
  if(window.Capacitor?.isNativePlatform?.()){
   document.documentElement.classList.add('capacitor-native');
   const statusBar=window.Capacitor?.Plugins?.StatusBar;
