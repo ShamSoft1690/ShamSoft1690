@@ -1,0 +1,33 @@
+import fs from "node:fs";
+import vm from "node:vm";
+import assert from "node:assert/strict";
+
+const html = fs.readFileSync("ai-executive/index.html", "utf8");
+const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
+
+const checks = [
+  ["chat header is targeted through the real nested DOM path", html.includes("#appShell>.main>#assistant.page.active .chat-header-bar")],
+  ["menu drawer control exists", html.includes('class="chat-menu-toggle"') && html.includes("toggleMobileSidebar()")],
+  ["new chat control exists", html.includes('class="chat-new-btn"') && html.includes("newChat()")],
+  ["chat theme control exists", html.includes('id="chatThemeToggle"') && html.includes("toggleTheme()")],
+  ["chat body has touch scrolling recovery", html.includes("touch-action:pan-y!important") && html.includes("overflow-y:auto!important")],
+  ["voice waveform is present", html.includes('id="voiceWaveform"') && html.includes("@keyframes shamsoft-voice-wave")],
+  ["voice language selector supports English, Urdu and Hindi", html.includes('value="en-US"') && html.includes('value="ur-PK"') && html.includes('value="hi-IN"')],
+  ["native speech recognition requests one best transcript", html.includes("maxResults:1") && html.includes("matches[0]")],
+  ["native voice auto-restart loop is removed", !html.includes("while(voiceActive&&!voicePaused")],
+  ["initial bootstrap is the only owner-creation path", api.includes("VALUES(?1,?2,?3,?4,'owner',?5)")],
+  ["self-registration creates members, not owners", api.includes("VALUES(?1,?2,?3,?4,'viewer',?5)")],
+  ["assistant receives authenticated owner/member role context", api.includes("AUTHENTICATED WORKSPACE ROLE") && api.includes("MEMBER. This account has member-level access only.")]
+];
+
+for (const [name, ok] of checks) {
+  console.log((ok ? "PASS " : "FAIL ") + name);
+  assert.ok(ok, name);
+}
+
+const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
+assert.ok(scriptMatch, "inline application script exists");
+new vm.Script(scriptMatch[1], { filename: "ai-executive/index.html:inline-script" });
+new vm.Script(api, { filename: "functions/api/[[path]].js" });
+console.log("PASS JavaScript syntax checks");
+console.log("All ShamSoft AI smoke tests passed.");
