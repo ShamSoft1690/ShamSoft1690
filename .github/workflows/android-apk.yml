@@ -83,23 +83,18 @@ jobs:
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.CapacitorPlugin;
-          import com.google.firebase.FirebaseApp;
-
           @CapacitorPlugin(name = "PushReadiness")
           public class PushReadinessPlugin extends Plugin {
               @PluginMethod
               public void check(PluginCall call) {
-                  boolean ready = false;
-                  String reason = "firebase_not_configured";
-                  try {
-                      ready = !FirebaseApp.getApps(getContext()).isEmpty();
-                      if (ready) reason = "ready";
-                  } catch (Exception error) {
-                      reason = "firebase_initialization_error";
-                  }
+                  int resourceId = getContext().getResources().getIdentifier(
+                      "google_app_id", "string", getContext().getPackageName()
+                  );
+                  String appId = resourceId == 0 ? "" : getContext().getString(resourceId);
+                  boolean ready = appId != null && !appId.trim().isEmpty();
                   JSObject result = new JSObject();
                   result.put("ready", ready);
-                  result.put("reason", reason);
+                  result.put("reason", ready ? "ready" : "firebase_not_configured");
                   call.resolve(result);
               }
           }
