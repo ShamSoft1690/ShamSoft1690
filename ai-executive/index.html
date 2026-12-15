@@ -1354,3 +1354,4 @@ window.addEventListener('load',()=>{try{
  window.Capacitor?.Plugins?.SplashScreen?.hide?.();
 }catch(e){console.warn('Native startup configuration skipped',e)}});if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=7',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
 </script></body></html>
+<!-- Android build trigger: permanent signing configuration -->
