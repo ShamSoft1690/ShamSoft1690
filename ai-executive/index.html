@@ -1000,7 +1000,35 @@ async function setupOwner(){showAuthError('');try{const data=await api('setup',{
 async function login(){showAuthError('');try{const data=await api('login',{method:'POST',body:JSON.stringify({email:document.getElementById('loginEmail').value,password:document.getElementById('loginPassword').value})});await enterApp(data.user)}catch(e){showAuthError(e.message)}}
 async function logout(){try{await api('logout',{method:'POST'})}catch{}tasks=[];render();authed=false;currentUser=null;currentChatId=null;conversations=[];const shell=document.getElementById('appShell');shell.classList.add('locked');shell.hidden=true;document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=false;document.getElementById('preLoginInput').value='';pendingPrompt=''}
 function applyRoleAccess(user){const owner=user?.role==='owner';['overview','approvals','tools','integrations','activity'].forEach(id=>{const nav=document.querySelector('.nav button[data-page="'+id+'"]');const page=document.getElementById(id);if(nav)nav.hidden=!owner;if(page)page.hidden=!owner;});if(!owner)go('assistant');}
-async function enterApp(user){tasks=[];authed=true;try{const me=await api("me");user=me.user||user}catch{}currentUser=user;applyRoleAccess(user);updateProfileHeader(user);setWelcome();document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=true;const shell=document.getElementById('appShell');shell.hidden=false;shell.classList.remove('locked');document.getElementById('pageSub').textContent='Signed in as '+user.email;document.getElementById('aiStatus').textContent='Opening your chat…';try{await loadConversations();if(pendingPrompt){const prompt=pendingPrompt;pendingPrompt='';await newChat();document.getElementById('assistantInput').value=prompt;go('assistant');await sendAssistant()}else if(conversations.length){await openChat(conversations[0].id)}else{await newChat()}}catch(e){document.getElementById('aiStatus').textContent='Chat setup failed';appendAssistantMessage('assistant','Chat open nahi ho saka: '+e.message+'. Please click New Chat and try again.')}if(user.role==='owner')Promise.allSettled([loadTasks(),loadApprovals(),loadActivity()]).then(()=>{});else loadTasks();}
+let nativePushInitialized=false;
+async function initNativePush(){
+ if(nativePushInitialized)return;
+ const push=window.Capacitor?.Plugins?.PushNotifications;
+ if(!push||!window.Capacitor?.isNativePlatform?.())return;
+ nativePushInitialized=true;
+ try{
+  await push.addListener('registration',async token=>{
+   try{await api('push/register',{method:'POST',body:JSON.stringify({token:token.value,platform:'android'})});console.info('ShamSoft AI push token registered')}
+   catch(error){console.warn('Push token could not be saved',error)}
+  });
+  await push.addListener('registrationError',error=>{
+   console.warn('Firebase push registration failed',error);
+   const status=document.getElementById('aiStatus');
+   if(status)status.textContent='Push setup pending';
+  });
+  await push.addListener('pushNotificationReceived',notification=>{
+   console.info('ShamSoft AI notification received',notification?.title||'');
+  });
+  await push.addListener('pushNotificationActionPerformed',event=>{
+   if(event?.notification?.data?.chat_id){currentChatId=event.notification.data.chat_id;openChat(currentChatId).catch(()=>go('assistant'))}
+  });
+  let permission=await push.checkPermissions();
+  if(permission.receive!=='granted')permission=await push.requestPermissions();
+  if(permission.receive==='granted')await push.register();
+  else console.warn('Push notification permission was not granted');
+ }catch(error){console.warn('Native push initialization failed',error);nativePushInitialized=false}
+}
+async function enterApp(user){tasks=[];authed=true;try{const me=await api("me");user=me.user||user}catch{}currentUser=user;applyRoleAccess(user);updateProfileHeader(user);setWelcome();document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=true;const shell=document.getElementById('appShell');shell.hidden=false;shell.classList.remove('locked');initNativePush();document.getElementById('pageSub').textContent='Signed in as '+user.email;document.getElementById('aiStatus').textContent='Opening your chat…';try{await loadConversations();if(pendingPrompt){const prompt=pendingPrompt;pendingPrompt='';await newChat();document.getElementById('assistantInput').value=prompt;go('assistant');await sendAssistant()}else if(conversations.length){await openChat(conversations[0].id)}else{await newChat()}}catch(e){document.getElementById('aiStatus').textContent='Chat setup failed';appendAssistantMessage('assistant','Chat open nahi ho saka: '+e.message+'. Please click New Chat and try again.')}if(user.role==='owner')Promise.allSettled([loadTasks(),loadApprovals(),loadActivity()]).then(()=>{});else loadTasks();}
 
 let deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;const b=document.getElementById('installAppBtn');if(b)b.hidden=false});window.addEventListener('appinstalled',()=>{const b=document.getElementById('installAppBtn');if(b)b.hidden=true;deferredInstallPrompt=null});async function installApp(){if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installAppBtn').hidden=true}
 async function loadTasks(){const box=document.getElementById('taskTable');if(box)box.innerHTML='<div class="empty">Loading your private tasks…</div>';if(!authed){tasks=[];render();return}try{const data=await api('tasks');tasks=(data.tasks||[]).map(t=>({...t,status:({open:'Open',in_progress:'In progress',done:'Done',cancelled:'Cancelled'})[t.status]||'Open',created:t.created_at}));render()}catch(e){if(box)box.innerHTML='<div class="empty">Tasks could not be loaded: '+esc(e.message)+'</div>';document.getElementById('openCount').textContent='—';document.getElementById('doneCount').textContent='—'}}
