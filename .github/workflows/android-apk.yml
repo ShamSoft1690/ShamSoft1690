@@ -1,6 +1,10 @@
 name: Build ShamSoft AI Android APK
 on:
   workflow_dispatch:
+  push:
+    branches: [ai-executive-v1]
+    paths:
+      - 'ai-executive/index.html'
 permissions:
   contents: read
 jobs:
