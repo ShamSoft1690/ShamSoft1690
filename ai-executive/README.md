@@ -35,6 +35,14 @@ On first visit, the app shows the one-time owner setup screen. Enter the bootstr
 - `GET /api/activity`
 - `GET|POST /api/assistant` (history and AI chat; requires `AI` binding for general AI replies)
 
+## Android voice and notifications
+
+- Android voice prompts use the native Capacitor speech-recognition plugin.
+- Task-complete and answer-ready local notifications are supported while the app is running.
+- Remote notifications after the app is closed use Firebase Cloud Messaging (FCM). Register an Android Firebase app with package name `com.shamsoft.ai`, place its `google-services.json` at `firebase/google-services.json`, and rebuild the APK.
+- For automatic server-side delivery, configure these Cloudflare Pages production secrets: `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, and `FCM_PRIVATE_KEY` (the service-account private key in PEM format). Keep the private key out of GitHub and chat.
+- The backend stores push tokens per signed-in user and sends task-complete and AI-answer-ready notifications only to that user's registered devices.
+
 ## Free-first policy
 
 The D1 database is attached to the Pages project. Cloudflare's published Free allowance currently includes 5 million rows read/day, 100,000 rows written/day, and 5 GB total storage. Workers AI has a 10,000-Neuron daily free allocation. The assistant is coded for `@cf/meta/llama-3.2-1b-instruct`; the Pages `AI` binding must be attached to production before general AI chat becomes active. The daily quota is a hard free limit; usage beyond it is unavailable unless the owner separately approves a paid plan. No paid plan, billing method, or paid API is configured by this project.
