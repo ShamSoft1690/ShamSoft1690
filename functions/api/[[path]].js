@@ -136,7 +136,8 @@ export async function onRequest({ request, env }) {
       const requestedEmail = String(input.email || user.email).trim().toLowerCase();
       const displayName = String(input.display_name || "").trim().slice(0,60);
       const newPassword = String(input.new_password || "");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) return json({error:"Enter a valid email address."},400);
+      const emailParts = requestedEmail.split("@");
+      if (emailParts.length !== 2 || !emailParts[0] || !emailParts[1] || !emailParts[1].includes(".") || emailParts[1].startsWith(".") || emailParts[1].endsWith(".") || requestedEmail.split("").some(ch => ch.charCodeAt(0) <= 32)) return json({error:"Enter a valid email address."},400);
       if (newPassword && (newPassword.length < 12 || newPassword.length > 200)) return json({error:"New password must be at least 12 characters."},400);
       const changesCredentials = requestedEmail !== user.email || !!newPassword;
       const record = await env.EXEC_DB.prepare("SELECT email,password_salt,password_hash FROM app_users WHERE id=?1").bind(user.id).first();
