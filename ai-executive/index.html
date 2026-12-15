@@ -1008,8 +1008,18 @@ async function initNativePush(){
  if(nativePushInitialized)return;
  const push=window.Capacitor?.Plugins?.PushNotifications;
  if(!push||!window.Capacitor?.isNativePlatform?.())return;
+ const local=window.Capacitor?.Plugins?.LocalNotifications;
  nativePushInitialized=true;
  try{
+  if(local){
+   try{
+    await local.createChannel({id:'shamsoft-ai-updates',name:'ShamSoft AI Updates',description:'Updates and reminders from ShamSoft AI',importance:5,visibility:1,vibration:true});
+    await local.addListener('localNotificationActionPerformed',event=>{
+     const chatId=event?.notification?.extra?.chat_id;
+     if(chatId){currentChatId=chatId;openChat(chatId).catch(()=>go('assistant'))}
+    });
+   }catch(error){console.warn('Local notification channel setup skipped',error)}
+  }
   await push.addListener('registration',async token=>{
    try{await api('push/register',{method:'POST',body:JSON.stringify({token:token.value,platform:'android'})});console.info('ShamSoft AI push token registered')}
    catch(error){console.warn('Push token could not be saved',error)}
@@ -1021,6 +1031,16 @@ async function initNativePush(){
   });
   await push.addListener('pushNotificationReceived',notification=>{
    console.info('ShamSoft AI notification received',notification?.title||'');
+   if(local){
+    local.schedule({notifications:[{
+     id:Math.floor(Date.now()%2147483647),
+     title:notification?.title||'ShamSoft AI',
+     body:notification?.body||'You have a new update.',
+     channelId:'shamsoft-ai-updates',
+     extra:notification?.data||{},
+     schedule:{at:new Date(Date.now()+500)}
+    }]}).catch(error=>console.warn('Foreground notification could not be displayed',error));
+   }
   });
   await push.addListener('pushNotificationActionPerformed',event=>{
    if(event?.notification?.data?.chat_id){currentChatId=event.notification.data.chat_id;openChat(currentChatId).catch(()=>go('assistant'))}
