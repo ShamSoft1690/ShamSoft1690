@@ -173,13 +173,20 @@ jobs:
           import android.graphics.Color;
           import android.os.Bundle;
           import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
+                  // Keep the WebView inside the system bars so Android applies the real status-bar inset.
                   WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
-                  getWindow().setStatusBarColor(Color.parseColor("#094b46"));
+                  getWindow().setStatusBarColor(Color.parseColor("#F7F4EE"));
+                  getWindow().setNavigationBarColor(Color.parseColor("#F7F4EE"));
+                  WindowInsetsControllerCompat bars =
+                      WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  bars.setAppearanceLightStatusBars(true);
+                  bars.setAppearanceLightNavigationBars(true);
                   registerPlugin(PushReadinessPlugin.class);
                   registerPlugin(FileDownloadPlugin.class);
                   super.onCreate(savedInstanceState);
