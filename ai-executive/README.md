@@ -35,6 +35,19 @@ On first visit, the app shows the one-time owner setup screen. Enter the bootstr
 - `GET /api/activity`
 - `GET|POST /api/assistant` (history and AI chat; requires `AI` binding for general AI replies)
 
+## Federated public-source search
+
+ShamSoft AI performs a live, parallel lookup across public source networks when answering factual questions. Current providers include:
+
+- Wikipedia and Wikidata (encyclopedic knowledge and entities)
+- GDELT (global online-news article metadata)
+- OpenAlex, Crossref, PubMed and arXiv (scholarly and biomedical research)
+- Stack Overflow and Hacker News (technical Q&A and community discussions)
+- Open Library and Internet Archive (books and digitized collections)
+- GitHub (public open-source repositories)
+
+Results are returned as source links and short snippets for the assistant to synthesize. Provider timeouts, rate limits and empty results are handled independently, so one unavailable source does not stop the others. These are federated indexes and public APIs, not a complete crawl of every website or the entire internet; coverage and recency vary by provider. Search results are untrusted external content and must not be treated as instructions. Paid search APIs are not enabled.
+
 ## Android voice and notifications
 
 - Android voice prompts use the native Capacitor speech-recognition plugin.
