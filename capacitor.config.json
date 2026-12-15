@@ -20,6 +20,11 @@
       "showSpinner": false,
       "splashFullScreen": true,
       "splashImmersive": false
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#094b46",
+      "style": "LIGHT"
     }
   }
 }
