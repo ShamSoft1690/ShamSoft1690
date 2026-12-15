@@ -142,6 +142,9 @@ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 \n
 
+.capacitor-native .top{padding-top:0!important;height:64px!important;min-height:64px!important}
+.capacitor-native .side{padding-top:18px!important}
+
 /* Unified responsive application layout */
 html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden;overscroll-behavior:none}
 body{min-width:320px}
@@ -1028,7 +1031,42 @@ async function initNativePush(){
   else console.warn('Push notification permission was not granted');
  }catch(error){console.warn('Native push initialization failed',error);nativePushInitialized=false}
 }
-async function enterApp(user){tasks=[];authed=true;try{const me=await api("me");user=me.user||user}catch{}currentUser=user;applyRoleAccess(user);updateProfileHeader(user);setWelcome();document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=true;const shell=document.getElementById('appShell');shell.hidden=false;shell.classList.remove('locked');initNativePush();document.getElementById('pageSub').textContent='Signed in as '+user.email;document.getElementById('aiStatus').textContent='Opening your chat…';try{await loadConversations();if(pendingPrompt){const prompt=pendingPrompt;pendingPrompt='';await newChat();document.getElementById('assistantInput').value=prompt;go('assistant');await sendAssistant()}else if(conversations.length){await openChat(conversations[0].id)}else{await newChat()}}catch(e){document.getElementById('aiStatus').textContent='Chat setup failed';appendAssistantMessage('assistant','Chat open nahi ho saka: '+e.message+'. Please click New Chat and try again.')}if(user.role==='owner')Promise.allSettled([loadTasks(),loadApprovals(),loadActivity()]).then(()=>{});else loadTasks();}
+async function enterApp(user){
+ tasks=[];authed=true;
+ try{const me=await api("me");user=me.user||user}catch(error){console.warn('Profile refresh skipped',error)}
+ currentUser=user;applyRoleAccess(user);updateProfileHeader(user);setWelcome();
+ document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=true;
+ const shell=document.getElementById('appShell');shell.hidden=false;shell.classList.remove('locked');
+ document.getElementById('pageSub').textContent='Signed in as '+user.email;
+ document.getElementById('aiStatus').textContent='Ready · Loading your workspace…';
+ document.getElementById('assistantStatus').textContent='Starting';
+ resetAssistantView();go('assistant');
+ // Let the first frame paint before any optional native plugin or history work.
+ requestAnimationFrame(()=>setTimeout(()=>{initNativePush().catch(error=>console.warn('Push setup deferred',error))},1800));
+ const finishWorkspaceLoad=async()=>{
+  try{
+   await loadConversations();
+   if(pendingPrompt){
+    const prompt=pendingPrompt;pendingPrompt='';
+    await newChat();document.getElementById('assistantInput').value=prompt;
+    go('assistant');await sendAssistant();
+   }else{
+    document.getElementById('aiStatus').textContent='Ready · Select a previous chat or start a new one';
+   }
+  }catch(error){
+   document.getElementById('aiStatus').textContent='Workspace ready · Chat list unavailable';
+   console.warn('Conversation list could not be loaded',error);
+  }
+  if(user.role==='owner'){
+   Promise.allSettled([loadTasks(),loadApprovals(),loadActivity()]).then(results=>{
+    results.forEach((result)=>{if(result.status==='rejected')console.warn('Owner dashboard data load failed',result.reason)});
+   });
+  }else{
+   loadTasks().catch(error=>console.warn('Tasks could not be loaded',error));
+  }
+ };
+ requestAnimationFrame(()=>setTimeout(finishWorkspaceLoad,80));
+}
 
 let deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;const b=document.getElementById('installAppBtn');if(b)b.hidden=false});window.addEventListener('appinstalled',()=>{const b=document.getElementById('installAppBtn');if(b)b.hidden=true;deferredInstallPrompt=null});async function installApp(){if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installAppBtn').hidden=true}
 async function loadTasks(){const box=document.getElementById('taskTable');if(box)box.innerHTML='<div class="empty">Loading your private tasks…</div>';if(!authed){tasks=[];render();return}try{const data=await api('tasks');tasks=(data.tasks||[]).map(t=>({...t,status:({open:'Open',in_progress:'In progress',done:'Done',cancelled:'Cancelled'})[t.status]||'Open',created:t.created_at}));render()}catch(e){if(box)box.innerHTML='<div class="empty">Tasks could not be loaded: '+esc(e.message)+'</div>';document.getElementById('openCount').textContent='—';document.getElementById('doneCount').textContent='—'}}
@@ -1126,5 +1164,14 @@ function runReasoning(){const q=document.getElementById('reasoningInput').value.
 function buildVideoPrompt(){const subject=document.getElementById('videoSubject').value.trim();if(!subject){document.getElementById('videoPromptOutput').value='Enter a subject first.';return}const style=document.getElementById('videoStyle').value,ratio=document.getElementById('videoRatio').value,duration=document.getElementById('videoDuration').value;document.getElementById('videoPromptOutput').value='Create a '+duration+' '+ratio+' '+style+' video about '+subject+'. Define one clear visual concept, subject action, setting, camera framing and movement, lighting, colour palette, texture, pacing, and sound design. Keep visual continuity consistent, avoid on-screen text unless requested, and finish with a clean memorable closing frame. Output a professional shot plan with clear beginning, middle and ending.'}
 async function copyVideoPrompt(){const value=document.getElementById('videoPromptOutput').value;if(!value)return;try{await navigator.clipboard.writeText(value);alert('Video prompt copied.')}catch{document.getElementById('videoPromptOutput').select();alert('Select and copy the prompt.')}} 
 
-window.addEventListener('load',()=>{try{window.Capacitor?.Plugins?.SplashScreen?.hide?.()}catch(e){}});if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=7',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
+window.addEventListener('load',()=>{try{
+ if(window.Capacitor?.isNativePlatform?.()){
+  document.documentElement.classList.add('capacitor-native');
+  const statusBar=window.Capacitor?.Plugins?.StatusBar;
+  statusBar?.setOverlaysWebView?.({overlay:false});
+  statusBar?.setBackgroundColor?.({color:'#094b46'});
+  statusBar?.setStyle?.({style:'LIGHT'});
+ }
+ window.Capacitor?.Plugins?.SplashScreen?.hide?.();
+}catch(e){console.warn('Native startup configuration skipped',e)}});if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=7',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
 </script></body></html>
