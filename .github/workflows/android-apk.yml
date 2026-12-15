@@ -5,6 +5,7 @@ on:
     branches: [ai-executive-v1]
     paths:
       - 'package.json'
+      - 'ai-executive/index.html'
       - 'capacitor.config.json'
       - 'assets/**'
       - 'scripts/prepare-android-branding.py'
