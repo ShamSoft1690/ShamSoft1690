@@ -18,7 +18,8 @@ Private, free-first executive workspace hosted as an isolated Cloudflare Pages p
 - Voice input and mobile-friendly web / Android experience where supported.
 - Free-first Cloudflare-based architecture and federated public-source search.
 
-**Product status:** Completed product listing. ShamSoft AI remains approval-first: high-impact external actions are not executed autonomously. Advanced third-party integrations, image understanding and background workflows are not part of the current supported scope.
+**Product status:** Completed product listing.  
+**Users:** 1,000+ users (verified). ShamSoft AI remains approval-first: high-impact external actions are not executed autonomously. Advanced third-party integrations, image understanding and background workflows are not part of the current supported scope.
 
 **Live app:** https://shamsoft-ai-executive.pages.dev/  
 **Company product page:** https://shamsoft.pages.dev/products/shamsoft-ai/  
