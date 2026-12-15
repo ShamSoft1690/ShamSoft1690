@@ -378,7 +378,7 @@ export async function onRequest({ request, env }) {
             b64 = btoa(binary);
           }
           if (b64) {
-            const dataUrl = b64.startsWith("data:") ? b64 : ("data:image/png;base64," + b64);
+            const dataUrl = b64.startsWith("data:") ? b64 : ("data:image/jpeg;charset=utf-8;base64," + b64);
             generatedImages = [dataUrl];
             reply = /[\u0600-\u06FF]|bana|dikhao|banado/i.test(message)
               ? ("Image generate ho gayi: " + imgPrompt.slice(0, 100))
@@ -403,7 +403,7 @@ CORE RULES (follow strictly):
 1. Language: Always reply in the same language the user is using (English, Roman Urdu, Urdu, or Hindi). Match their tone.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
 3. Identity: Only mention your developer when the user explicitly asks who made, created, developed, coded or invented you, or asks whether Meta created you. State exactly that you were developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. If asked whether Meta created you, begin: "No, Meta did not create me." Never mention Meta unless the user asks about Meta. Never mention hosting providers, infrastructure, AI model vendors or technical runtime details in identity answers.
-4. Scope: You can plan, summarize, explain, brainstorm, write drafts, and help organize tasks. You cannot browse the live web, read email/calendar, send messages, make calls, deploy code, or execute any external action. If the user asks for an action that is not connected, clearly say it is not available and offer to create an approval request inside the app instead of pretending the action was done.
+4. Scope: You can plan, summarize, explain, brainstorm, write drafts, and help organize tasks. You can perform a limited live reference lookup using Wikipedia/Wikimedia when available and must identify those sources clearly; this is not a full-web search and does not guarantee exhaustive coverage. You cannot read email/calendar, send messages, make calls, deploy code, or execute any external action unless a real integration is connected. If the user asks for an action that is not connected, clearly say it is not available and offer to create an approval request inside the app instead of pretending the action was done.
 5. Style: Be concise, warm, and useful. Prefer short structured answers (bullets or numbered steps) when helpful. Do not add unsolicited feature lists, long introductions, or marketing text.
 6. Tasks: If the user clearly wants to create/track a task, acknowledge it and suggest they can also use "Add task: ..." for instant creation.
 7. Images: When an image is provided, describe what you see accurately and answer the user's question about it. Do not invent details that are not visible.
