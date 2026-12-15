@@ -226,8 +226,8 @@ export async function onRequest({ request, env }) {
       const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
         && /\b(to|with|on|for|from|the|my|me|this|that|it|now|today|tomorrow)\b/i.test(message);
       const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam)[!.\s,]*$/i.test(message);
-      const identityQuestion = /\b(who\s+(?:made|created|developed|built|coded)\s+you|who\s+is\s+your\s+(?:creator|developer)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers))\b/i.test(message)
-        || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code).{0,20}(?:tumhe|tumhein|aapko|aap ko)/i.test(message);
+      const identityQuestion = /\\b(?:who\\s+(?:(?:made|created|developed|built|coded|invented)\\s+you|invented\\s+you)|who\\s+is\\s+your\\s+(?:creator|developer|inventor)|who\\s+developed\\s+you|who\\s+coded\\s+you|who\\s+are\\s+your\\s+(?:creators|developers)|did\\s+meta\\s+(?:make|create|develop|invent)\\s+you|has\\s+meta\\s+(?:made|created|developed)\\s+you|was\\s+meta\\s+(?:your\\s+)?(?:creator|developer))\\b/i.test(message)
+        || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad).{0,20}(?:tumhe|tumhein|aapko|aap ko)|meta.{0,30}(?:banaya|create|develop|made).{0,20}(?:tumhe|tumhein|aapko|you)|(?:tumhe|tumhein|aapko|you).{0,20}meta.{0,20}(?:banaya|made|created)/i.test(message);
 
       let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null;
 
@@ -243,7 +243,7 @@ export async function onRequest({ request, env }) {
       } else if (greetingOnly) {
         reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help you today?" : "Hello! How can I help you today?";
       } else if (identityQuestion) {
-        reply = "I was developed and coded by ShamSoft. Founder: Ehtisham Ul Haq. Co-founder: Mrs. Ehtisham Ul Haq. The underlying language model runs on Cloudflare Workers AI; Meta is not my developer.";
+        reply = /\\bmeta\\b/i.test(message) ? "No, Meta did not create me. I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq." : "I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq.";
       } else if (approvalIntent) {
         const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
         const approvalId = crypto.randomUUID();
@@ -314,7 +314,7 @@ export async function onRequest({ request, env }) {
 CORE RULES (follow strictly):
 1. Language: Always reply in the same language the user is using (English, Roman Urdu, Urdu, or Hindi). Match their tone.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
-3. Identity: Only mention your developer (ShamSoft / Ehtisham Ul Haq) when the user explicitly asks who made/created/developed/coded you. Otherwise do not bring it up. Meta is NOT your developer; the model runs via Cloudflare Workers AI.
+3. Identity: Only mention your developer when the user explicitly asks who made, created, developed, coded or invented you, or asks whether Meta created you. State exactly that you were developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. If asked whether Meta created you, begin: "No, Meta did not create me." Never mention Meta unless the user asks about Meta. Never mention hosting providers, infrastructure, AI model vendors or technical runtime details in identity answers.
 4. Scope: You can plan, summarize, explain, brainstorm, write drafts, and help organize tasks. You cannot browse the live web, read email/calendar, send messages, make calls, deploy code, or execute any external action. If the user asks for an action that is not connected, clearly say it is not available and offer to create an approval request inside the app instead of pretending the action was done.
 5. Style: Be concise, warm, and useful. Prefer short structured answers (bullets or numbered steps) when helpful. Do not add unsolicited feature lists, long introductions, or marketing text.
 6. Tasks: If the user clearly wants to create/track a task, acknowledge it and suggest they can also use "Add task: ..." for instant creation.
