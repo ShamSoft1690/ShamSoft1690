@@ -7,6 +7,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'assets/**'
+      - 'scripts/prepare-android-branding.py'
       - 'www/**'
       - '.github/workflows/android-apk.yml'
 permissions:
@@ -36,8 +37,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Generate Android project
         run: npx cap add android
-      - name: Generate ShamSoft app icon and splash screen
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --splashBackgroundColor '#ffffff'
+      - name: Prepare transparent ShamSoft logo assets
+        run: |
+          python -m pip install --upgrade pip pillow
+          python scripts/prepare-android-branding.py
+      - name: Generate Android launcher icon and splash resources
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#094b46' --splashBackgroundColor '#094b46'
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build installable debug APK
