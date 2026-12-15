@@ -2046,7 +2046,7 @@ async function startVoiceSegment(resume=false){
    voiceStartPromise=native.start({language,maxResults:1,partialResults:false,popup:false});
    const result=await voiceStartPromise;
    if(token===voiceRunToken){const phrase=Array.isArray(result?.matches)?result.matches[0]:'';appendVoiceText(phrase)}
-   if(token===voiceRunToken){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.'}
+   if(token===voiceRunToken){voiceActive=false;if(voicePaused){voicePanel('paused');if(status)status.textContent='Paused. Resume or stop your voice prompt.'}else{voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.'}}
    return;
   }
   recognition=new SR();recognition.lang=language;recognition.interimResults=true;recognition.continuous=true;
