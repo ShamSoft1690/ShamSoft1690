@@ -1088,6 +1088,10 @@ body{min-width:320px;max-width:100vw}
  #assistant.page.active .chat-send{width:40px!important;height:40px!important;flex-basis:40px!important}
 }
 </style>
+<style id="shamsoft-voice-close-control">
+#assistant.page.active #voiceCloseBtn{width:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;background:transparent!important;color:#66737a!important;font-size:20px!important}
+#assistant.page.active .voice-control-panel button{white-space:nowrap!important}
+</style>
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><button type="button" class="btn primary prelogin-login" onclick="openLogin()">Log in</button></div>
@@ -1173,7 +1177,7 @@ body{min-width:320px;max-width:100vw}
     <div class="voice-control-panel" id="voiceControlPanel" hidden>
       <span class="voice-live-dot"></span><span id="voicePanelLabel">Listening</span>
       <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ Pause</button>
-      <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button>
+      <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button><button type="button" onclick="closeVoicePanel()" id="voiceCloseBtn" aria-label="Close voice controls">×</button>
     </div>
     <div class="chat-compose">
       <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1441,6 +1445,7 @@ async function startVoiceSegment(){
   recognition.start();
  }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent='Voice input issue: '+(error?.message||'Check microphone permission.')}
 }
+function closeVoicePanel(){voicePaused=false;voicePanel('off');const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text added. Review before sending.':''}
 async function pauseVoice(){
  if(!voiceActive){voicePaused=true;voicePanel('paused');return}
  voicePaused=true;
