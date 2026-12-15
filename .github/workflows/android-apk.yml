@@ -72,6 +72,52 @@ jobs:
         run: npx capacitor-assets generate --android --iconBackgroundColor '#094b46' --splashBackgroundColor '#094b46'
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Add safe Firebase readiness bridge for Android
+        run: |
+          mkdir -p android/app/src/main/java/com/shamsoft/ai
+          cat > android/app/src/main/java/com/shamsoft/ai/PushReadinessPlugin.java <<'JAVA'
+          package com.shamsoft.ai;
+
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.firebase.FirebaseApp;
+
+          @CapacitorPlugin(name = "PushReadiness")
+          public class PushReadinessPlugin extends Plugin {
+              @PluginMethod
+              public void check(PluginCall call) {
+                  boolean ready = false;
+                  String reason = "firebase_not_configured";
+                  try {
+                      ready = !FirebaseApp.getApps(getContext()).isEmpty();
+                      if (ready) reason = "ready";
+                  } catch (Exception error) {
+                      reason = "firebase_initialization_error";
+                  }
+                  JSObject result = new JSObject();
+                  result.put("ready", ready);
+                  result.put("reason", reason);
+                  call.resolve(result);
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/shamsoft/ai/MainActivity.java <<'JAVA'
+          package com.shamsoft.ai;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(PushReadinessPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
       - name: Set Android version and optional persistent signing key
         env:
           ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
