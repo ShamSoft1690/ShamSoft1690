@@ -1302,6 +1302,44 @@ html[data-theme="dark"] #appShell td{background:transparent!important;color:var(
  #appShell #assistant .chat-new-btn span{display:none!important}
  #appShell #assistant .chat-theme-toggle{width:38px!important;height:38px!important;min-width:38px!important}
 }
+/* Final theme coverage: chat header, composer/footer and ShamSoft AI branding */
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-shell,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-body,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-messages{background:var(--bg)!important;color:var(--text)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-header-bar,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-header-left,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-title-wrap{background:var(--surface)!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-header-bar{border-bottom:1px solid var(--border)!important;box-shadow:0 2px 12px rgba(0,0,0,.16)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-title-wrap b,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-header-left b,
+html[data-theme="dark"] body #appShell #assistant.page.active #chatHeaderTitle{color:var(--text)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-title-wrap small,
+html[data-theme="dark"] body #appShell #assistant.page.active #chatHeaderSub{color:var(--text-secondary)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose-wrap{background:linear-gradient(180deg,rgba(25,38,34,.72),var(--bg) 35%)!important;border-top:1px solid var(--border)!important;box-shadow:0 -6px 22px rgba(0,0,0,.12)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose{background:var(--chat-input-bg)!important;color:var(--text)!important;border:1px solid var(--border)!important;box-shadow:0 6px 22px rgba(0,0,0,.2)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose .chat-input,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose textarea{background:transparent!important;color:var(--text)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose .chat-input::placeholder,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose textarea::placeholder{color:var(--text-secondary)!important;opacity:1!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose .chat-icon-btn,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-attach-main,
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-mic-btn{background:#293b35!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-send{background:linear-gradient(135deg,#26b6a3,#137f73)!important;color:#fff!important;border:0!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .typing-brand,
+html[data-theme="dark"] body #appShell #assistant.page.active .typing-brand b,
+html[data-theme="dark"] body #appShell #assistant.page.active .typing-brand span,
+html[data-theme="dark"] body #appShell #assistant.page.active .thinking-source,
+html[data-theme="dark"] body #appShell #assistant.page.active .source-status-line{color:var(--text-secondary)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .typing-brand>img{background:#263b35!important;box-shadow:0 3px 14px rgba(26,174,159,.24)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .assistant-message.assistant{background:var(--chat-bot-bg)!important;color:var(--text)!important;border-color:var(--chat-bot-border)!important}
+html[data-theme="dark"] body #appShell #assistant.page.active .assistant-message.user{background:var(--chat-user)!important;color:var(--chat-user-text)!important}
+html[data-theme="light"] body #appShell #assistant.page.active .chat-header-bar,
+html[data-theme="light"] body #appShell #assistant.page.active .chat-compose-wrap{background:#fff!important;color:#202b31!important;border-color:#e5eaed!important}
+html[data-theme="light"] body #appShell #assistant.page.active .chat-body,
+html[data-theme="light"] body #appShell #assistant.page.active .chat-messages{background:#f7f8fa!important;color:#202b31!important}
+html[data-theme="light"] body #appShell #assistant.page.active .chat-compose{background:#fff!important;color:#202b31!important;border-color:#d9e1e4!important}
+html[data-theme="light"] body #appShell #assistant.page.active .chat-title-wrap b{color:#202b31!important}
+html[data-theme="light"] body #appShell #assistant.page.active .chat-title-wrap small{color:#77848b!important}
 </style></head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg?v=2" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
