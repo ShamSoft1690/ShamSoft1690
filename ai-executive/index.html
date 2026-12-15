@@ -1006,10 +1006,32 @@ function applyRoleAccess(user){const owner=user?.role==='owner';['overview','app
 let nativePushInitialized=false;
 async function initNativePush(){
  if(nativePushInitialized)return;
- const push=window.Capacitor?.Plugins?.PushNotifications;
- if(!push||!window.Capacitor?.isNativePlatform?.())return;
- const local=window.Capacitor?.Plugins?.LocalNotifications;
+ if(!window.Capacitor?.isNativePlatform?.())return;
  nativePushInitialized=true;
+ const status=document.getElementById('aiStatus');
+ // Check the Android Firebase runtime before calling the Push Notifications plugin.
+ // FirebaseMessaging.getInstance() throws when the default FirebaseApp is missing.
+ const readiness=window.Capacitor?.Plugins?.PushReadiness;
+ if(!readiness){
+  console.warn('Native push readiness bridge is unavailable; skipping push registration safely');
+  if(status)status.textContent='Push setup pending';
+  return;
+ }
+ try{
+  const health=await readiness.check();
+  if(!health?.ready){
+   console.warn('Firebase is not configured for this Android build; push registration skipped',health?.reason||'');
+   if(status)status.textContent='Push setup pending';
+   return;
+  }
+ }catch(error){
+  console.warn('Firebase readiness check failed; push registration skipped safely',error);
+  if(status)status.textContent='Push setup pending';
+  return;
+ }
+ const push=window.Capacitor?.Plugins?.PushNotifications;
+ if(!push)return;
+ const local=window.Capacitor?.Plugins?.LocalNotifications;
  try{
   if(local){
    try{
@@ -1026,7 +1048,6 @@ async function initNativePush(){
   });
   await push.addListener('registrationError',error=>{
    console.warn('Firebase push registration failed',error);
-   const status=document.getElementById('aiStatus');
    if(status)status.textContent='Push setup pending';
   });
   await push.addListener('pushNotificationReceived',notification=>{
@@ -1049,7 +1070,7 @@ async function initNativePush(){
   if(permission.receive!=='granted')permission=await push.requestPermissions();
   if(permission.receive==='granted')await push.register();
   else console.warn('Push notification permission was not granted');
- }catch(error){console.warn('Native push initialization failed',error);nativePushInitialized=false}
+ }catch(error){console.warn('Native push initialization failed safely',error)}
 }
 async function enterApp(user){
  tasks=[];authed=true;
