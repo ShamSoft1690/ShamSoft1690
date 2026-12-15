@@ -87,7 +87,7 @@ async function createSession(env, userId) {
     .bind(hash, userId, now + 2592000, new Date().toISOString()).run();
   return token;
 }
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url), path = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "");
   const method = request.method.toUpperCase();
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET,POST,PATCH,DELETE,OPTIONS" } });
@@ -589,7 +589,9 @@ CORE RULES (follow strictly):
         // The assistant reply is already safely stored; a title/last-activity refresh must not discard it.
         console.warn("Conversation metadata refresh failed", String(conversationUpdateError?.message || conversationUpdateError));
       }
-      await sendPushToUser(env,user.id,"ShamSoft AI response ready",reply);
+      // Push delivery is optional and must never delay or fail a completed chat response.
+      if (typeof waitUntil === "function") waitUntil(sendPushToUser(env,user.id,"ShamSoft AI response ready",reply));
+      else sendPushToUser(env,user.id,"ShamSoft AI response ready",reply).catch(error => console.warn("Background push delivery failed", String(error?.message || error)));
       return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
     }
     if (path === "activity" && method === "GET") {
@@ -598,7 +600,8 @@ CORE RULES (follow strictly):
     }
     return json({ error: "Not found." }, 404);
   } catch (error) {
-    console.error("ShamSoft AI Executive API failure", { path, method, stage: failureStage, message: String(error?.message || error) });
-    return json({ error: error?.message === "Request too large" ? "Image or request is too large. Please try a smaller image." : "Server error. Please try again." }, error?.message === "Request too large" ? 413 : 500);
+    const errorId = crypto.randomUUID();
+    console.error("ShamSoft AI Executive API failure", { errorId, path, method, stage: failureStage, message: String(error?.message || error), stack: String(error?.stack || "").slice(0, 1600) });
+    return json({ error: error?.message === "Request too large" ? "Image or request is too large. Please try a smaller image." : "Server error. Please try again.", error_id: errorId, stage: failureStage }, error?.message === "Request too large" ? 413 : 500);
   }
 }
