@@ -20,12 +20,12 @@ async function getUser(request, env) {
   const token = cookieValue(request, "__Host-shamsoft_exec");
   if (!token) return null;
   const hash = await sha256(token);
-  const row = await env.EXEC_DB.prepare("SELECT u.id,u.email,u.role,s.expires_at FROM sessions s JOIN app_users u ON u.id=s.user_id WHERE s.id_hash=?1").bind(hash).first();
+  const row = await env.EXEC_DB.prepare("SELECT u.id,u.email,u.role,u.display_name,s.expires_at FROM sessions s JOIN app_users u ON u.id=s.user_id WHERE s.id_hash=?1").bind(hash).first();
   if (!row || row.expires_at < Math.floor(Date.now() / 1000)) {
     if (row) await env.EXEC_DB.prepare("DELETE FROM sessions WHERE id_hash=?1").bind(hash).run();
     return null;
   }
-  return { id: row.id, email: row.email, role: row.role };
+  return { id: row.id, email: row.email, role: row.role, display_name: row.display_name || "" };
 }
 async function bodyJson(request, maxLength = 20000) {
   const raw = await request.text();
@@ -130,6 +130,33 @@ export async function onRequest({ request, env }) {
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
     if (path === "me" && method === "GET") return json({ user });
+    if (path === "profile" && method === "PATCH") {
+      const input = await bodyJson(request);
+      const currentPassword = String(input.current_password || "");
+      const requestedEmail = String(input.email || user.email).trim().toLowerCase();
+      const displayName = String(input.display_name || "").trim().slice(0,60);
+      const newPassword = String(input.new_password || "");
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) return json({error:"Enter a valid email address."},400);
+      if (newPassword && (newPassword.length < 12 || newPassword.length > 200)) return json({error:"New password must be at least 12 characters."},400);
+      const changesCredentials = requestedEmail !== user.email || !!newPassword;
+      const record = await env.EXEC_DB.prepare("SELECT email,password_salt,password_hash FROM app_users WHERE id=?1").bind(user.id).first();
+      if (!record) return json({error:"Account not found."},404);
+      if (changesCredentials) {
+        if (!currentPassword) return json({error:"Enter your current password to change your email or password."},400);
+        const verified = await passwordHash(currentPassword,record.password_salt);
+        if (!safeEqual(verified,record.password_hash)) return json({error:"Current password is incorrect."},403);
+      }
+      if (requestedEmail !== user.email) {
+        const existing = await env.EXEC_DB.prepare("SELECT id FROM app_users WHERE email=?1 AND id<>?2").bind(requestedEmail,user.id).first();
+        if (existing) return json({error:"That email is already linked to another account."},409);
+      }
+      let salt=record.password_salt,hash=record.password_hash;
+      if (newPassword) { salt=randomHex(16); hash=await passwordHash(newPassword,salt); }
+      await env.EXEC_DB.prepare("UPDATE app_users SET email=?1,display_name=?2,password_salt=?3,password_hash=?4 WHERE id=?5")
+        .bind(requestedEmail,displayName,salt,hash,user.id).run();
+      await activity(env,user.id,"Profile updated",{email_changed:requestedEmail!==user.email,password_changed:!!newPassword});
+      return json({ok:true,user:{id:user.id,email:requestedEmail,role:user.role,display_name:displayName}});
+    }
     if (path === "conversations" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 100").bind(user.id).all();
       return json({ conversations: rows.results || [] });
