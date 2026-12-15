@@ -991,7 +991,7 @@ function resetAssistantView(){const box=document.getElementById('assistantMessag
 async function loadAssistant(){try{const data=await api('assistant?chat_id='+encodeURIComponent(currentChatId||''));document.getElementById('aiStatus').textContent=data.ai_ready?'AI service connected':'Task mode active · AI binding pending';document.getElementById('assistantStatus').textContent=data.ai_ready?'Online':'Task mode';const box=document.getElementById('assistantMessages');box.innerHTML='';if(data.messages?.length){hideChatWelcome();data.messages.forEach(m=>appendAssistantMessage(m.role,m.content,m.created_at))}else{resetAssistantView()}renderConversationList()}catch(e){document.getElementById('aiStatus').textContent='Assistant unavailable';appendAssistantMessage('assistant','Chat history load nahi hui: '+e.message)}}
 function showAssistantWelcome(){document.getElementById('assistantMessages').innerHTML=''}
 
-function setWelcome(){const hour=new Date().getHours();const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';const raw=(currentUser?.email||'').split('@')[0].replace(/[._-]+/g,' ').trim();const display=raw?raw.replace(/\b\w/g,c=>c.toUpperCase()):'there';document.getElementById('welcomeGreeting').textContent=greeting+', '+display+'. What is on your mind today?'}
+function setWelcome(){const hour=new Date().getHours();const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';const raw=(currentUser?.display_name||currentUser?.email||'').split('@')[0].replace(/[._-]+/g,' ').trim();const display=raw?raw.replace(/\b\w/g,c=>c.toUpperCase()):'there';document.getElementById('welcomeGreeting').textContent=greeting+', '+display+'. What is on your mind today?'}
 
 
 
