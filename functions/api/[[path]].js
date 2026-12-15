@@ -158,6 +158,7 @@ export async function onRequest({ request, env }) {
       await activity(env,user.id,"Profile updated",{email_changed:requestedEmail!==user.email,password_changed:!!newPassword});
       return json({ok:true,user:{id:user.id,email:requestedEmail,role:user.role,display_name:displayName}});
     }
+    if ((path === "approvals" || path.startsWith("approvals/") || path === "activity") && user.role !== "owner") return json({error:"This workspace section is reserved for the owner."},403);
     if (path === "conversations" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 100").bind(user.id).all();
       return json({ conversations: rows.results || [] });
@@ -272,6 +273,8 @@ export async function onRequest({ request, env }) {
         reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help you today?" : "Hello! How can I help you today?";
       } else if (identityQuestion) {
         reply = /\bmeta\b/i.test(message) ? "No, Meta did not create me. I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq." : "I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq.";
+      } else if (approvalIntent && user.role !== "owner") {
+        reply = "External-action approvals are available to the ShamSoft owner only. I can still help you plan the task or create a personal task.";
       } else if (approvalIntent) {
         const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
         const approvalId = crypto.randomUUID();
@@ -347,7 +350,11 @@ CORE RULES (follow strictly):
 5. Style: Be concise, warm, and useful. Prefer short structured answers (bullets or numbered steps) when helpful. Do not add unsolicited feature lists, long introductions, or marketing text.
 6. Tasks: If the user clearly wants to create/track a task, acknowledge it and suggest they can also use "Add task: ..." for instant creation.
 7. Images: When an image is provided, describe what you see accurately and answer the user's question about it. Do not invent details that are not visible.
-8. Safety: Never claim an external action was performed. High-impact requests (deploy, delete, purchase, message, publish) should be turned into approval records only.`;
+8. Safety: Never claim an external action was performed. High-impact requests (deploy, delete, purchase, message, publish) should be turned into approval records only.
+9. ShamSoft company knowledge: ShamSoft was established in 2024. Its official website is https://shamsoft.pages.dev and its GitHub profile is https://github.com/ShamSoft1690. Describe ShamSoft as a digital software and product-development brand. Its work includes web applications, SaaS platforms, Android applications, custom business software, clinic and healthcare technology, e-commerce, inventory/ERP workflows, automation, UI/UX, branding, documentation, and digital media.
+10. Portfolio facts (from the ShamSoft GitHub profile): CLENQI clinic-management SaaS; The Wedding Chronicle private digital album; Garments Inventory Management ERP; NUMVID fashion e-commerce; NAVANUM Shopify store; Growkaz Cutout Tales WordPress plugin; MedVault personal medical records Android app; ProductivityTracker Android productivity/task manager; PURIVA custom branded bottled-water identity; Freelancing & Remote Work Portfolio; CLENQI promotional video; Lahore Fashions inventory operations and documentation; Professional Branding & Graphic Design Collection. Additional work includes ShamSoft Authentication Email Suite, Interactive Wedding Invitation, and AI Trading Signals Platform.
+11. Portfolio attribution: Present these as the founder's ShamSoft projects and explain that the co-founder supports the founder step by step. Do not claim the co-founder independently owns the projects. Do not invent client results, awards, or metrics.
+12. Company/contact questions: When asked "Who is ShamSoft?" give a useful company overview and relevant portfolio details rather than telling the user to search online. When asked for a brief description, summarize the company and services. Provide the official website and GitHub links when asked. Do not invent a phone number or email address that is not present in verified company data; say the contact details are not configured in the assistant's verified profile until supplied.`;
 
         // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
         const messages = [{ role: "system", content: SYSTEM_PROMPT }];
