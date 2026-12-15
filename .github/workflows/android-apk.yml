@@ -96,16 +96,92 @@ jobs:
               }
           }
           JAVA
+          cat > android/app/src/main/java/com/shamsoft/ai/FileDownloadPlugin.java <<'JAVA'
+          package com.shamsoft.ai;
+
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          @CapacitorPlugin(name = "FileDownload")
+          public class FileDownloadPlugin extends Plugin {
+              @PluginMethod
+              public void save(PluginCall call) {
+                  String fileName = call.getString("fileName");
+                  String mimeType = call.getString("mimeType", "application/octet-stream");
+                  String encoded = call.getString("data");
+                  if (fileName == null || fileName.trim().isEmpty() || encoded == null || encoded.isEmpty()) {
+                      call.reject("A file name and file data are required.");
+                      return;
+                  }
+                  Uri uri = null;
+                  try {
+                      byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          ContentResolver resolver = getContext().getContentResolver();
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                          values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                          values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ShamSoft AI");
+                          values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                          uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                          if (uri == null) throw new IllegalStateException("Android could not create the download file.");
+                          try (OutputStream output = resolver.openOutputStream(uri)) {
+                              if (output == null) throw new IllegalStateException("Could not open the download file.");
+                              output.write(bytes);
+                              output.flush();
+                          }
+                          ContentValues ready = new ContentValues();
+                          ready.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                          resolver.update(uri, ready, null, null);
+                      } else {
+                          File folder = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "ShamSoft AI");
+                          if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Could not create Downloads folder.");
+                          File target = new File(folder, fileName);
+                          try (FileOutputStream output = new FileOutputStream(target)) { output.write(bytes); output.flush(); }
+                          uri = Uri.fromFile(target);
+                      }
+                      JSObject result = new JSObject();
+                      result.put("uri", uri.toString());
+                      result.put("fileName", fileName);
+                      result.put("saved", true);
+                      call.resolve(result);
+                  } catch (Exception error) {
+                      if (uri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          try { getContext().getContentResolver().delete(uri, null, null); } catch (Exception ignored) { }
+                      }
+                      call.reject("Could not save file: " + error.getMessage(), error);
+                  }
+              }
+          }
+          JAVA
           cat > android/app/src/main/java/com/shamsoft/ai/MainActivity.java <<'JAVA'
           package com.shamsoft.ai;
 
+          import android.graphics.Color;
           import android.os.Bundle;
+          import androidx.core.view.WindowCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+                  getWindow().setStatusBarColor(Color.parseColor("#094b46"));
                   registerPlugin(PushReadinessPlugin.class);
+                  registerPlugin(FileDownloadPlugin.class);
                   super.onCreate(savedInstanceState);
               }
           }
