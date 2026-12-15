@@ -243,7 +243,7 @@ export async function onRequest({ request, env }) {
       } else if (greetingOnly) {
         reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help you today?" : "Hello! How can I help you today?";
       } else if (identityQuestion) {
-        reply = /\\bmeta\\b/i.test(message) ? "No, Meta did not create me. I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq." : "I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq.";
+        reply = /\bmeta\b/i.test(message) ? "No, Meta did not create me. I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq." : "I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq.";
       } else if (approvalIntent) {
         const actionType = (message.match(/^(?:please\s+)?(send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)/i)?.[1] || "external_action").toLowerCase();
         const approvalId = crypto.randomUUID();
