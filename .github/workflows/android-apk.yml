@@ -1,17 +1,6 @@
 name: Build ShamSoft AI Android APK
 on:
   workflow_dispatch:
-  push:
-    branches: [ai-executive-v1]
-    paths:
-      - 'package.json'
-      - 'ai-executive/index.html'
-      - 'capacitor.config.json'
-      - 'assets/**'
-      - 'firebase/**'
-      - 'scripts/prepare-android-branding.py'
-      - 'www/**'
-      - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
 jobs:
