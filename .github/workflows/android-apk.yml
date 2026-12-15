@@ -167,6 +167,56 @@ jobs:
               }
           }
           JAVA
+          cat > android/app/src/main/java/com/shamsoft/ai/ResilientWebViewClient.java <<'JAVA'
+          package com.shamsoft.ai;
+
+          import android.graphics.Bitmap;
+          import android.net.http.SslError;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.webkit.SslErrorHandler;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebView;
+          import com.getcapacitor.Bridge;
+          import com.getcapacitor.BridgeWebViewClient;
+          import java.util.HashMap;
+          import java.util.Map;
+
+          public class ResilientWebViewClient extends BridgeWebViewClient {
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private final Map<String, Integer> retries = new HashMap<>();
+              private static final int MAX_RETRIES = 2;
+
+              public ResilientWebViewClient(Bridge bridge) {
+                  super(bridge);
+              }
+
+              @Override
+              public void onPageFinished(WebView view, String url) {
+                  retries.remove(url);
+                  super.onPageFinished(view, url);
+              }
+
+              @Override
+              public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                  super.onReceivedError(view, request, error);
+                  if (request == null || !request.isForMainFrame()) return;
+                  final String failedUrl = request.getUrl().toString();
+                  int attempt = retries.containsKey(failedUrl) ? retries.get(failedUrl) : 0;
+                  if (attempt < MAX_RETRIES) {
+                      retries.put(failedUrl, attempt + 1);
+                      handler.postDelayed(() -> {
+                          if (view != null && view.getUrl() != null) view.loadUrl(failedUrl);
+                      }, 1200L * (attempt + 1));
+                  } else {
+                      String safeUrl = failedUrl.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;");
+                      String page = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='theme-color' content='#094b46'><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1210;color:#e8f0eb;font:16px system-ui;padding:24px}.card{text-align:center;max-width:360px;padding:28px;border:1px solid #31564a;border-radius:20px;background:#12231d}h2{margin:12px 0 6px}p{color:#a9bbb0;line-height:1.5;font-size:14px}button{margin-top:14px;padding:12px 22px;border:0;border-radius:10px;background:#a6d8b5;color:#102319;font-weight:700;font-size:15px}</style></head><body><main class='card'><div style='font-size:32px;color:#a6d8b5;font-weight:800'>SHAMSOFT AI</div><h2>Connection interrupted</h2><p>ShamSoft AI could not connect. Check your internet connection, then try again.</p><button onclick='location.href=&quot;" + safeUrl + "&quot;'>Try again</button></main></body></html>";
+                      view.loadDataWithBaseURL(failedUrl, page, "text/html", "UTF-8", null);
+                  }
+              }
+          }
+          JAVA
           cat > android/app/src/main/java/com/shamsoft/ai/MainActivity.java <<'JAVA'
           package com.shamsoft.ai;
 
@@ -190,6 +240,9 @@ jobs:
                   registerPlugin(PushReadinessPlugin.class);
                   registerPlugin(FileDownloadPlugin.class);
                   super.onCreate(savedInstanceState);
+                  if (getBridge() != null) {
+                      getBridge().setWebViewClient(new ResilientWebViewClient(getBridge()));
+                  }
               }
           }
           JAVA
