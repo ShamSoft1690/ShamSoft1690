@@ -1620,6 +1620,8 @@ id="shamsoft-approved-login-redesign">
     </div>
     <div class="voice-control-panel" id="voiceControlPanel" hidden>
       <span class="voice-live-dot"></span><span id="voicePanelLabel">Listening</span>
+      <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Live voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <label class="voice-language-label" for="voiceLanguage">Language</label><select id="voiceLanguage" aria-label="Voice recognition language"><option value="auto">Auto</option><option value="en-US">English</option><option value="ur-PK">Urdu</option><option value="hi-IN">Hindi</option></select>
       <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ Pause</button>
       <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button><button type="button" onclick="closeVoicePanel()" id="voiceCloseBtn" aria-label="Close voice controls">×</button>
     </div>
@@ -2001,75 +2003,89 @@ async function takeChatPhoto(){
  }catch(error){document.getElementById('voiceStatus').textContent=error?.message||'Could not open camera. Please try again.'}
 }
 function clearImage(){if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('cameraInput').value='';document.getElementById('imagePreview').hidden=true}
-let voiceSessionText='';
+let voiceSessionText='',voiceStartPromise=null,lastVoiceChunk='',lastVoiceResultIndex=-1;
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),mic=document.getElementById('assistantVoiceBtn');
  if(panel)panel.hidden=mode==='off';
- if(label)label.textContent=mode==='paused'?'Paused':mode==='off'?'': 'Listening';
+ if(label)label.textContent=mode==='paused'?'Paused':mode==='off'?'':'Listening';
  if(pause)pause.textContent=mode==='paused'?'▶ Resume':'Ⅱ Pause';
- if(mic){mic.classList.toggle('listening',mode==='listening');mic.setAttribute('aria-label',mode==='listening'?'Recording voice prompt':'Start voice input')}
+ const wave=document.getElementById('voiceWaveform');if(wave)wave.classList.toggle('paused',mode!=='listening');
+ if(mic){mic.classList.toggle('listening',mode==='listening');mic.setAttribute('aria-label',mode==='listening'?'Stop voice recording':'Start voice input')}
 }
 function appendVoiceText(text){
- const value=String(text||'').trim(),input=document.getElementById('assistantInput');
- if(value&&input){voiceSessionText=(voiceSessionText?voiceSessionText+' ':'')+value;input.value=(input.value?input.value+' ':'')+value;autoResize(input)}
+ const value=String(text||'').replace(/\\s+/g,' ').trim(),input=document.getElementById('assistantInput');
+ if(!value||!input||value===lastVoiceChunk)return;
+ lastVoiceChunk=value;
+ voiceSessionText=(voiceSessionText?voiceSessionText+' ':'')+value;
+ input.value=(input.value?input.value+' ':'')+value;
+ autoResize(input);
 }
+function selectedVoiceLanguage(){const selected=document.getElementById('voiceLanguage')?.value||'auto';return selected==='auto'?(navigator.language||'en-US'):selected}
 async function toggleVoice(){
- if(voicePaused){voicePaused=false;return startVoiceSegment()}
- if(voiceActive){return pauseVoice()}
- return startVoiceSegment();
+ if(voiceActive)return stopVoice();
+ if(voicePaused){voicePaused=false;return startVoiceSegment(true)}
+ return startVoiceSegment(false);
 }
-async function runNativeVoiceLoop(native,token){
- const status=document.getElementById('voiceStatus');
- while(voiceActive&&!voicePaused&&token===voiceRunToken){
-  try{
-   const result=await native.start({language:navigator.language||'en-US',maxResults:3,partialResults:false,popup:false});
-   (result?.matches||[]).forEach(appendVoiceText);
-  }catch(error){
-   if(!voiceActive||voicePaused||token!==voiceRunToken)break;
-   if(status)status.textContent='Voice input reconnecting…';
-  }
-  if(!voiceActive||voicePaused||token!==voiceRunToken)break;
-  await new Promise(resolve=>setTimeout(resolve,280));
- }
- if(voicePaused&&token===voiceRunToken){voicePanel('paused');if(status)status.textContent='Paused. Resume or stop your voice prompt.'}
- else if(token===voiceRunToken&&voiceActive){voiceActive=false;voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text added. Review it before sending.':'Voice input stopped.'}
-}
-async function startVoiceSegment(){
+async function startVoiceSegment(resume=false){
  const native=window.Capacitor?.Plugins?.SpeechRecognition,status=document.getElementById('voiceStatus');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!native&&!SR){if(status)status.textContent='Voice input is not supported on this device.';return}
+ if(!resume){voiceSessionText='';lastVoiceChunk='';lastVoiceResultIndex=-1}
+ const token=++voiceRunToken,language=selectedVoiceLanguage();
+ voiceActive=true;voicePaused=false;voicePanel('listening');
+ if(status)status.textContent='Listening. Stop when your voice prompt is complete.';
  try{
-  voiceActive=true;voicePaused=false;voicePanel('listening');
-  if(status)status.textContent='Listening. Pause or stop when you are done.';
   if(native){
    let permission=await native.checkPermissions();
+   if(!voiceActive||token!==voiceRunToken)return;
    if(permission.speechRecognition!=='granted')permission=await native.requestPermissions();
    if(permission.speechRecognition!=='granted')throw new Error('Microphone permission is required.');
+   if(!voiceActive||token!==voiceRunToken)return;
    const available=await native.available();if(!available.available)throw new Error('Speech recognition is unavailable.');
-   const token=++voiceRunToken;
-   await runNativeVoiceLoop(native,token);
+   if(!voiceActive||token!==voiceRunToken)return;
+   voiceStartPromise=native.start({language,maxResults:1,partialResults:false,popup:false});
+   const result=await voiceStartPromise;
+   if(token===voiceRunToken){const phrase=Array.isArray(result?.matches)?result.matches[0]:'';appendVoiceText(phrase)}
+   if(token===voiceRunToken){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.'}
    return;
   }
-  recognition=new SR();recognition.lang=navigator.language||'en-US';recognition.interimResults=true;recognition.continuous=true;
-  recognition.onresult=e=>{let finalText='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' '}if(finalText)appendVoiceText(finalText)};
-  recognition.onerror=e=>{if(status)status.textContent='Voice input issue: '+e.error};
-  recognition.onend=()=>{voiceActive=false;if(voicePaused){voicePanel('paused');if(status)status.textContent='Paused. Resume or stop your voice prompt.'}else{voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text added. Review it before sending.':'Voice input stopped.'}};
+  recognition=new SR();recognition.lang=language;recognition.interimResults=true;recognition.continuous=true;
+  recognition.onresult=e=>{
+   for(let i=Math.max(e.resultIndex,lastVoiceResultIndex+1);i<e.results.length;i++){
+    if(e.results[i].isFinal){appendVoiceText(e.results[i][0]?.transcript||'');lastVoiceResultIndex=i}
+   }
+  };
+  recognition.onerror=e=>{if(token===voiceRunToken&&status)status.textContent='Voice input issue: '+e.error};
+  recognition.onend=()=>{
+   if(token!==voiceRunToken)return;
+   voiceActive=false;
+   if(voicePaused){voicePanel('paused');if(status)status.textContent='Paused. Resume or stop your voice prompt.'}
+   else{voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.'}
+  };
   recognition.start();
- }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent='Voice input issue: '+(error?.message||'Check microphone permission.')}
+ }catch(error){
+  if(token===voiceRunToken){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent='Voice input issue: '+(error?.message||'Check microphone permission.')}
+ }finally{if(token===voiceRunToken)voiceStartPromise=null}
 }
-function closeVoicePanel(){voiceRunToken++;voiceActive=false;voicePaused=false;try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native)native.stop();else recognition?.stop()}catch{}voicePanel('off');const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text added. Review before sending.':''}
-async function pauseVoice(){
- voicePaused=true;voiceRunToken++;
+async function closeVoicePanel(){
+ voiceRunToken++;voiceActive=false;voicePaused=false;
  try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native)await native.stop();else recognition?.stop()}catch{}
+ voicePanel('off');
+ const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text is in the message box. Review before sending.':'Voice recording closed.';
+}
+async function pauseVoice(){
+ if(!voiceActive)return;
+ voicePaused=true;voiceActive=false;
+ try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native)await native.stop();else recognition?.stop();await voiceStartPromise?.catch(()=>{})}catch{}
  voicePanel('paused');
  const status=document.getElementById('voiceStatus');if(status)status.textContent='Paused. Resume or stop your voice prompt.';
 }
 async function stopVoice(){
- voiceRunToken++;voicePaused=false;voiceActive=false;
- try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native)await native.stop();else recognition?.stop()}catch{}
+ if(!voiceActive&&!voicePaused){voicePanel('off');return}
+ voiceActive=false;voicePaused=false;
+ try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native){await native.stop();await voiceStartPromise?.catch(()=>{})}else recognition?.stop()}catch{}
  voicePanel('off');
- const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text added. Review it before sending.':'Voice input stopped.';
- voiceSessionText='';
+ const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.';
 }
 async function notifyNative(title,body){
  try{
@@ -2361,6 +2377,49 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
  #appShell>#assistant.page.active .chat-theme-toggle{width:38px!important;height:38px!important;min-width:38px!important}
 }
 @media(max-width:900px){
+ #appShell>.side{z-index:1002!important;pointer-events:auto!important}
+ #appShell #sidebarBackdrop{z-index:1001!important}
+}
+</style>
+
+
+<style id="shamsoft-android-chat-layout-voice-v2">
+/* Correct DOM path: the assistant section lives inside .main, not directly inside #appShell. */
+#appShell>.main>#assistant.page.active{display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;overflow:hidden!important}
+#appShell>.main>#assistant.page.active>.chat-shell{position:relative!important;inset:auto!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;max-width:none!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%!important;margin:0!important;overflow:hidden!important}
+#appShell>.main>#assistant.page.active .chat-header-bar{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:30!important;flex:0 0 60px!important;width:100%!important;height:60px!important;min-height:60px!important;max-height:60px!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:6px 12px!important;margin:0!important;overflow:visible!important;background:var(--surface)!important;border-bottom:1px solid var(--border)!important}
+#appShell>.main>#assistant.page.active .chat-header-left{display:flex!important;visibility:visible!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;gap:9px!important}
+#appShell>.main>#assistant.page.active .chat-menu-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important}
+#appShell>.main>#assistant.page.active .chat-header-logo{display:block!important;visibility:visible!important;opacity:1!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;object-fit:contain!important;object-position:center!important}
+#appShell>.main>#assistant.page.active .chat-title-wrap{display:block!important;visibility:visible!important;min-width:0!important}
+#appShell>.main>#assistant.page.active .chat-header-actions{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex:0 0 auto!important;margin-left:auto!important}
+#appShell>.main>#assistant.page.active .chat-new-btn,#appShell>.main>#assistant.page.active .chat-theme-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:40px!important;min-height:40px!important}
+#appShell>.main>#assistant.page.active .chat-body{display:flex!important;visibility:visible!important;flex:1 1 0!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+#appShell>.main>#assistant.page.active .chat-messages{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;width:100%!important;min-width:0!important;min-height:0!important;overflow:visible!important}
+#appShell>.main>#assistant.page.active .chat-compose-wrap{display:block!important;visibility:visible!important;position:relative!important;z-index:20!important;flex:0 0 auto!important;width:100%!important}
+#appShell>.main>#assistant.page.active .chat-compose{display:flex!important;visibility:visible!important}
+#appShell>.main>#assistant.page.active .chat-header-logo{border:0!important;background:transparent!important;border-radius:9px!important}
+#appShell>.side.open{transform:translateX(0)!important;visibility:visible!important;opacity:1!important}
+#appShell #sidebarBackdrop.show{display:block!important;visibility:visible!important;opacity:1!important}
+.voice-control-panel{display:flex!important;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 12px;margin:0 0 8px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 5px 18px rgba(30,42,50,.07)}
+.voice-control-panel[hidden]{display:none!important}
+.voice-waveform{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:92px;padding:0 7px;border-radius:9px;background:color-mix(in srgb,var(--primary) 9%,var(--surface));overflow:hidden}
+.voice-waveform i{display:block;width:3px;height:8px;border-radius:4px;background:var(--primary);transform:scaleY(.35);transform-origin:center;animation:shamsoft-voice-wave .72s ease-in-out infinite alternate}
+.voice-waveform i:nth-child(3n){animation-duration:.54s}.voice-waveform i:nth-child(4n){animation-duration:.88s}.voice-waveform i:nth-child(5n){animation-duration:.63s}
+.voice-waveform i:nth-child(2n){animation-delay:-.22s}.voice-waveform i:nth-child(3n){animation-delay:-.4s}
+.voice-waveform.paused i{animation-play-state:paused;transform:scaleY(.45);opacity:.55}
+@keyframes shamsoft-voice-wave{0%{transform:scaleY(.28)}100%{transform:scaleY(1.65)}}
+.voice-language-label{font-size:10px;color:var(--text-secondary)}
+#voiceLanguage{max-width:112px;min-height:32px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+#voicePauseBtn,#voiceStopBtn,#voiceCloseBtn{min-height:34px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:11px}
+#voiceStopBtn{background:var(--primary);border-color:var(--primary);color:white}
+@media(max-width:900px){
+ #appShell>.main>#assistant.page.active .chat-header-bar{flex-basis:60px!important;height:60px!important;min-height:60px!important;padding:5px 8px!important;gap:6px!important}
+ #appShell>.main>#assistant.page.active .chat-header-logo{flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important}
+ #appShell>.main>#assistant.page.active .chat-title-wrap b{display:block!important;max-width:30vw!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ #appShell>.main>#assistant.page.active .chat-new-btn{width:40px!important;height:40px!important;padding:0!important}
+ #appShell>.main>#assistant.page.active .chat-new-btn span{display:none!important}
+ #appShell>.main>#assistant.page.active .chat-theme-toggle{width:38px!important;height:38px!important;min-width:38px!important}
  #appShell>.side{z-index:1002!important;pointer-events:auto!important}
  #appShell #sidebarBackdrop{z-index:1001!important}
 }
