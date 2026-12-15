@@ -332,7 +332,7 @@ export async function onRequest({ request, env, waitUntil }) {
       const identityQuestion = /\b(?:who\s+(?:(?:made|created|developed|built|coded|invented)\s+you|invented\s+you)|who\s+is\s+your\s+(?:creator|developer|inventor)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers)|did\s+meta\s+(?:make|create|develop|invent)\s+you|has\s+meta\s+(?:made|created|developed)\s+you|was\s+meta\s+(?:your\s+)?(?:creator|developer))\b/i.test(message)
         || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad).{0,20}(?:tumhe|tumhein|aapko|aap ko)|meta.{0,30}(?:banaya|create|created|develop|made|invented).{0,20}(?:tumhe|tumhein|aapko|mujhe|aap ko|you)|meta.{0,30}(?:ne\\s+)?(?:tumhe|tumhein|aapko|mujhe|aap ko|you).{0,30}(?:banaya|develop|create|created|made|invented)|meta.{0,40}(?:tumhe|tumhein|aapko|mujhe|aap ko|you).{0,30}(?:banaya|develop|create|created|made|invented)|(?:tumhe|tumhein|aapko|you).{0,20}meta.{0,20}(?:banaya|made|created)/i.test(message);
 
-      let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null, sources = [];
+      let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null, sources = [], sourceStatus = [];
 
       if (taskIntent && taskIntent[1]) {
         const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
@@ -425,7 +425,7 @@ CORE RULES (follow strictly):
 12. Company/contact questions: When asked "Who is ShamSoft?" give a useful company overview and relevant portfolio details rather than telling the user to search online. When asked for a brief description, summarize the company and services. Provide the official website (https://shamsoft.pages.dev) and GitHub profile (https://github.com/ShamSoft1690) when asked. The official contact email is aqsklear@gmail.com. WhatsApp is the only phone contact; provide +923096043029 and the direct link https://wa.me/923096043029 when asked for contact details. Clearly label it WhatsApp only, not a general phone/call line. Do not invent any other email, phone number, postal address, or social profile.`;
 
         // Federated search across independent, public source networks. Results are metadata/snippets with links; this is not an exhaustive crawl of the whole internet.
-        const sourceStatus = [];
+        sourceStatus = [];
         const needsReferenceSearch = /\b(search|research|look\s*up|find\s+(?:sources|references|studies|papers|information)|latest|current|recent|today|news|sources|citations|papers|studies|references|statistics|price|weather|who\s+won)\b/i.test(message) || /تازہ|حالیہ|خبریں|تحقیق|حوالہ|ذرائع|معلومات تلاش|آج کی خبر|ریسرچ/.test(message);
         if (!imageDataUrl && needsReferenceSearch && !/^(?:hi|hello|hey|salam|assalam)/i.test(message)) {
           const q = message.slice(0, 220);
