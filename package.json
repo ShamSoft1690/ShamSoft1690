@@ -6,7 +6,9 @@
   "dependencies": {
     "@capacitor/android": "7.4.3",
     "@capacitor/core": "7.4.3",
-    "@capacitor/splash-screen": "7.0.2"
+    "@capacitor/splash-screen": "7.0.2",
+    "@capacitor/local-notifications": "7.0.2",
+    "@capacitor-community/speech-recognition": "7.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "7.4.3",
