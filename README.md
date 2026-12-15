@@ -34,6 +34,13 @@ Through **ShamSoft**, I focus on turning ideas and operational needs into usable
 
 ## Featured Projects
 
+### ShamSoft AI — Complete AI Agent
+A completed ShamSoft AI product: an all-in-one agent workspace for conversational assistance, research, reasoning, task management, approvals and content creation. Includes document export workflows (Word, PDF, CSV and PowerPoint), HTML and starter-project generation, and web/Android experiences.
+
+**Status:** Completed  
+**Live app:** [ShamSoft AI](https://shamsoft-ai-executive.pages.dev/)  
+**Source:** [ShamSoft AI GitHub project](https://github.com/ShamSoft1690/ShamSoft1690/tree/ai-executive-v1/ai-executive)
+
 ### 1. CLENQI — Clinic Management SaaS
 A clinic operations platform for patient records, doctor and department management, appointment scheduling, reception workflows, fees, receipts, dashboards, and WhatsApp-assisted communication.
 
