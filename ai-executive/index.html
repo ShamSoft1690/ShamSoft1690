@@ -937,6 +937,71 @@ html[data-theme="dark"] .typing-brand>img {
   box-shadow:0 3px 12px rgba(0,0,0,.24)!important;
 }
 
+
+
+/* Correct selectors for the actual mobile menu control and sidebar account panel */
+html[data-theme="light"] body #appShell #mobileMenuBtn,
+html:not([data-theme="dark"]) body #appShell #mobileMenuBtn {
+  background:var(--surface)!important;color:var(--text)!important;
+  border:1px solid var(--border)!important;border-radius:12px!important;
+  box-shadow:0 2px 8px rgba(20,40,48,.07)!important;
+}
+html[data-theme="dark"] body #appShell #mobileMenuBtn {
+  background:#21362e!important;color:var(--text)!important;
+  border:1px solid var(--border)!important;border-radius:12px!important;
+  box-shadow:0 2px 10px rgba(0,0,0,.24)!important;
+}
+html[data-theme="light"] body #appShell .sidebar-account,
+html:not([data-theme="dark"]) body #appShell .sidebar-account {
+  background:var(--surface)!important;color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme="light"] body #appShell .sidebar-account-user,
+html:not([data-theme="dark"]) body #appShell .sidebar-account-user {
+  border-bottom-color:var(--border)!important;
+}
+html[data-theme="light"] body #appShell .sidebar-account-user b,
+html:not([data-theme="dark"]) body #appShell .sidebar-account-user b,
+html[data-theme="light"] body #appShell .sidebar-account-user small,
+html:not([data-theme="dark"]) body #appShell .sidebar-account-user small,
+html[data-theme="light"] body #appShell .sidebar-account>button:not(.sidebar-signout),
+html:not([data-theme="dark"]) body #appShell .sidebar-account>button:not(.sidebar-signout) {
+  color:var(--text)!important;
+}
+html[data-theme="light"] body #appShell .sidebar-account>button:hover,
+html:not([data-theme="dark"]) body #appShell .sidebar-account>button:hover {
+  background:var(--chip-bg)!important;
+}
+html[data-theme="dark"] body #appShell .sidebar-account {
+  background:#18221f!important;color:#e8f1ed!important;
+  border-color:#2a3b34!important;
+}
+html[data-theme="dark"] body #appShell .sidebar-account-user {
+  border-bottom-color:#2a3b34!important;
+}
+html[data-theme="dark"] body #appShell .sidebar-account-user b,
+html[data-theme="dark"] body #appShell .sidebar-account-user small,
+html[data-theme="dark"] body #appShell .sidebar-account>button:not(.sidebar-signout) {
+  color:#e8f1ed!important;
+}
+html[data-theme="dark"] body #appShell .sidebar-account>button:hover {
+  background:#21362e!important;
+}
+html[data-theme="dark"] body #appShell .sidebar-account>.sidebar-signout {
+  color:#ffaaa8!important;
+}
+html[data-theme="dark"] body #appShell .sidebar-account .profile-avatar {
+  background:linear-gradient(145deg,#245e50,#193f36)!important;
+  color:#d6fff0!important;
+}
+html[data-theme="dark"] body #appShell #assistant .chat-header-bar .chat-menu-toggle {
+  background:#21362e!important;color:#e8f1ed!important;border-color:#2a3b34!important;
+}
+html[data-theme="light"] body #appShell #assistant .chat-header-bar .chat-menu-toggle,
+html:not([data-theme="dark"]) body #appShell #assistant .chat-header-bar .chat-menu-toggle {
+  background:#edf3f3!important;color:#26343a!important;border-color:#dce4e7!important;
+}
+
 </style>
 <style>
 /* SINGLE AUTHORITATIVE APP LAYOUT — desktop + mobile */
