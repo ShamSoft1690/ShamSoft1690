@@ -1674,7 +1674,45 @@ id="shamsoft-approved-login-redesign">
 </section></div>
 <script>
 let tasks=[];let currentFilter='all';let authed=false;let currentUser=null;let authConfigured=true;let pendingPrompt='';let currentChatId=null;let conversations=[];
-async function api(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);let res;try{res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers:{'content-type':'application/json',...(options.headers||{})}})}catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}finally{clearTimeout(timer)}let data={};try{data=await res.json()}catch{}if(!res.ok){const error=new Error(data.error||('Request failed ('+res.status+')'));error.stage=data.stage||'';error.errorId=data.error_id||'';throw error}return data}
+let __nativeApiTransport=null;
+async function api(path,options={}){
+ const cap=window.Capacitor;
+ const native=!!cap?.isNativePlatform?.();
+ const headers={'content-type':'application/json',...(options.headers||{})};
+ let status=200,data={};
+ if(native){
+  try{
+   if(!__nativeApiTransport){
+    __nativeApiTransport=typeof cap.registerPlugin==='function'?cap.registerPlugin('ApiTransport'):cap.Plugins?.ApiTransport;
+   }
+   if(__nativeApiTransport?.request){
+    const result=await __nativeApiTransport.request({
+     url:new URL('/api/'+String(path).replace(/^\\//,''),location.origin).toString(),
+     method:String(options.method||'GET').toUpperCase(),
+     headers,
+     body:typeof options.body==='string'?options.body:null,
+     timeout:30000
+    });
+    status=Number(result?.status||0);
+    try{data=JSON.parse(result?.body||'{}')}catch{data={error:'The server returned an unreadable response.'}}
+   }else{
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+    try{const res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers});status=res.status;try{data=await res.json()}catch{data={}}}
+    catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
+    finally{clearTimeout(timer)}
+   }
+  }catch(e){if(e?.message)throw e;throw new Error('Android secure network request failed. Please retry.')}
+ }else{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  let res;
+  try{res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers})}
+  catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
+  finally{clearTimeout(timer)}
+  status=res.status;try{data=await res.json()}catch{data={}}
+ }
+ if(status<200||status>=300){const error=new Error(data.error||('Request failed ('+status+')'));error.stage=data.stage||'';error.errorId=data.error_id||'';throw error}
+ return data;
+}
 let activeTheme='light';
 function applyTheme(theme){activeTheme=theme==='dark'?'dark':'light';document.documentElement.dataset.theme=activeTheme;const dark=activeTheme==='dark';const icon=document.getElementById('themeIcon'),label=document.getElementById('themeLabel'),btn=document.getElementById('themeToggle');if(icon)icon.textContent=dark?'☀':'☾';if(label)label.textContent=dark?'Light mode':'Dark mode';if(btn)btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');const chatIcon=document.getElementById('chatThemeIcon'),chatBtn=document.getElementById('chatThemeToggle');if(chatIcon)chatIcon.textContent=dark?'☀':'☾';if(chatBtn)chatBtn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');try{localStorage.setItem('shamsoft-ai-theme',activeTheme)}catch{}}
 function toggleTheme(){applyTheme(activeTheme==='dark'?'light':'dark')}
