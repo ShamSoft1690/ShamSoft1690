@@ -2608,3 +2608,38 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
   else start();
 })();
 </script>
+
+
+<script id="shamsoft-android-header-final-stabilizer">
+(function(){
+  function fix(){
+    var page=document.getElementById("assistant");
+    var bar=page&&page.querySelector(".chat-header-bar");
+    if(!bar||window.innerWidth>900)return;
+    var left=bar.querySelector(".chat-header-left");
+    var actions=bar.querySelector(".chat-header-actions");
+    var menu=bar.querySelector(".chat-menu-toggle");
+    var logo=bar.querySelector(".chat-header-logo");
+    var title=bar.querySelector(".chat-title-wrap");
+    if(!left||!actions||!menu||!logo||!title)return;
+    left.append(menu,logo,title);
+    bar.append(left,actions);
+    function set(el,styles){
+      Object.keys(styles).forEach(function(k){el.style.setProperty(k,styles[k],"important");});
+    }
+    set(bar,{display:"flex",position:"relative",top:"auto",inset:"auto",width:"100%",height:"62px",minHeight:"62px",maxHeight:"62px",flex:"0 0 62px",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"5px 10px",margin:"0",overflow:"visible",boxSizing:"border-box",transform:"none"});
+    set(left,{display:"flex",position:"static",flex:"1 1 auto",width:"auto",minWidth:"0",height:"100%",alignItems:"center",justifyContent:"flex-start",gap:"8px",visibility:"visible",opacity:"1",transform:"none"});
+    set(menu,{display:"inline-flex",position:"static",flex:"0 0 38px",width:"38px",minWidth:"38px",height:"40px",alignItems:"center",justifyContent:"center",visibility:"visible",opacity:"1",transform:"none"});
+    set(logo,{display:"block",position:"static",flex:"0 0 32px",width:"32px",minWidth:"32px",maxWidth:"32px",height:"32px",minHeight:"32px",maxHeight:"32px",objectFit:"contain",visibility:"visible",opacity:"1",transform:"none"});
+    set(title,{display:"flex",position:"static",flex:"1 1 auto",width:"auto",minWidth:"0",maxWidth:"none",flexDirection:"column",overflow:"hidden",visibility:"visible",opacity:"1",transform:"none"});
+    set(actions,{display:"flex",position:"static",flex:"0 0 auto",width:"auto",minWidth:"0",height:"100%",alignItems:"center",justifyContent:"flex-end",gap:"6px",marginLeft:"auto",visibility:"visible",opacity:"1",transform:"none"});
+    var nc=actions.querySelector(".chat-new-btn"),theme=actions.querySelector(".chat-theme-toggle");
+    set(nc,{display:"inline-flex",position:"static",flex:"0 0 auto",width:"auto",minWidth:"40px",height:"40px",alignItems:"center",justifyContent:"center",visibility:"visible",opacity:"1",transform:"none"});
+    set(theme,{display:"inline-flex",position:"static",flex:"0 0 40px",width:"40px",minWidth:"40px",height:"40px",alignItems:"center",justifyContent:"center",visibility:"visible",opacity:"1",transform:"none"});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fix,{once:true});else fix();
+  window.addEventListener("resize",fix,{passive:true});
+  window.addEventListener("orientationchange",fix,{passive:true});
+  document.addEventListener("click",function(e){if(e.target&&e.target.closest("#assistant"))requestAnimationFrame(fix);},true);
+})();
+</script>
