@@ -282,15 +282,22 @@ export async function onRequest({ request, env }) {
         await activity(env,user.id,"Assistant requested approval",{approval_id:approvalId,action_type:actionType});
         createdApproval = {id:approvalId,status:"pending"};
         reply = "Main ne aapki request Approval Center mein bhej di hai. Abhi WhatsApp, call ya koi external service connected nahi hai, is liye main message/call send nahi kar sakta. Approval record yahan review ho sakta hai; approve karne se external action automatically execute nahi hoga.";
-      } else if (env.AI && typeof env.AI.run === "function" && /^(?:please\s+)?(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\b/i.test(message)) {
+      } else if (env.AI && typeof env.AI.run === "function" && /^(?:please\s+)?(?:(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\b|(?:image|tasveer|photo)\s*(?:bana(?:o|do)?|generate\s*karo)|tasveer\s*bana(?:o|do)?)/i.test(message)) {
         failureStage = "image_generation";
-        const imgPrompt = message.replace(/^(?:please\s+)?(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\s*(?:of|for|showing)?\s*/i, "").trim() || message;
+        const imgPrompt = message.replace(/^(?:please\s+)?(?:(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\s*(?:of|for|showing)?\s*|(?:image|tasveer|photo)\s*(?:bana(?:o|do)?|generate\s*karo)\s*|tasveer\s*bana(?:o|do)?\s*)/i, "").trim() || message;
         try {
           const imgResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: imgPrompt.slice(0, 2048) });
           let b64 = null;
           if (typeof imgResult === "string") b64 = imgResult;
           else if (imgResult?.image) b64 = imgResult.image;
+          else if (imgResult?.result?.image) b64 = imgResult.result.image;
           else if (imgResult?.result) b64 = typeof imgResult.result === "string" ? imgResult.result : null;
+          else if (imgResult instanceof Uint8Array || imgResult instanceof ArrayBuffer) {
+            const bytes = imgResult instanceof Uint8Array ? imgResult : new Uint8Array(imgResult);
+            let binary = "";
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            b64 = btoa(binary);
+          }
           else if (imgResult instanceof ReadableStream) {
             const reader = imgResult.getReader();
             const chunks = [];
@@ -318,22 +325,9 @@ export async function onRequest({ request, env }) {
           }
           modelUsed = "@cf/black-forest-labs/flux-1-schnell";
         } catch (imgErr) {
-          // Fallback: ask text model to craft a production-ready image prompt
-          try {
-            const pr = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", {
-              messages: [
-                { role: "system", content: "You write concise, high-quality image generation prompts. Output only the improved prompt, nothing else." },
-                { role: "user", content: "Improve this image request into a detailed visual prompt: " + imgPrompt }
-              ],
-              max_tokens: 200,
-              temperature: 0.4
-            });
-            const improved = String(pr?.response || pr?.result?.response || imgPrompt).trim();
-            reply = "Image generation model is not fully available on this deployment yet. Here is a ready-to-use visual prompt you can paste into any image tool:\n\n" + improved;
-          } catch {
-            reply = "Image generation is not available right now. Describe what you want and I can write a detailed image prompt for you.";
-          }
-          modelUsed = "prompt-fallback";
+          console.error("ShamSoft AI image generation failed", String(imgErr?.message || imgErr));
+          reply = "Image generation failed on the AI service: " + String(imgErr?.message || imgErr).slice(0, 220) + ". Please retry shortly.";
+          modelUsed = "@cf/black-forest-labs/flux-1-schnell (error)";
         }
       } else if (env.AI && typeof env.AI.run === "function") {
         failureStage = "assistant_inference";
