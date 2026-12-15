@@ -1044,6 +1044,50 @@ body{min-width:320px;max-width:100vw}
 #assistant.page.active .thinking-source,.source-strip,.source-status-line{display:none!important}
 @media(max-width:600px){#authGate .auth-card{border-radius:22px!important}#assistant.page.active .chat-header-bar{min-height:62px!important}}
 </style>
+<style id="shamsoft-chatgpt-mobile-refresh">
+/* ChatGPT-inspired chat layout: compact top bar, clear bubbles and composer */
+#assistant.page.active .chat-header-bar{position:sticky!important;top:0!important;z-index:15!important;min-height:58px!important;padding:7px 12px!important;background:rgba(255,255,255,.96)!important;border-bottom:1px solid #e5e7eb!important;box-shadow:0 1px 4px rgba(0,0,0,.025)!important;backdrop-filter:blur(18px)!important}
+#assistant.page.active .chat-header-left{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
+#assistant.page.active .chat-menu-toggle{width:40px!important;height:40px!important;border-radius:12px!important;background:transparent!important;color:#303b42!important;font-size:22px!important}
+#assistant.page.active .chat-title-wrap{max-width:calc(100vw - 150px)!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+#assistant.page.active .chat-title-wrap b{font-size:14px!important;font-weight:650!important;color:#202b31!important}
+#assistant.page.active .chat-title-wrap small{font-size:11px!important;color:#7b858b!important}
+#assistant.page.active .chat-new-btn{width:40px!important;height:40px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border:1px solid #e5e7eb!important;border-radius:12px!important;background:#fff!important;color:#26343a!important}
+#assistant.page.active .chat-new-btn svg,#assistant.page.active .chat-attach-main svg{width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important}
+#assistant.page.active .chat-new-btn span{display:none!important}
+#assistant.page.active .chat-body{background:#fff!important}
+#assistant.page.active .chat-messages{gap:20px!important;padding:18px 0 22px!important}
+#assistant.page.active .assistant-message{max-width:min(86%,720px)!important;padding:13px 16px!important;border-radius:20px!important;font-size:15px!important;line-height:1.58!important;box-shadow:none!important;overflow-wrap:anywhere!important}
+#assistant.page.active .assistant-message.user{align-self:flex-end!important;background:#e9f5f2!important;color:#172f2d!important;border:1px solid #d6ebe5!important;border-bottom-right-radius:7px!important}
+#assistant.page.active .assistant-message.assistant{align-self:flex-start!important;background:#f4f5f6!important;color:#202b31!important;border:1px solid #eceff1!important;border-bottom-left-radius:7px!important}
+#assistant.page.active .chat-compose-wrap{background:linear-gradient(180deg,rgba(255,255,255,.82),#fff 26%)!important;padding:9px 12px max(12px,env(safe-area-inset-bottom))!important}
+#assistant.page.active .chat-compose{align-items:center!important;gap:8px!important;padding:7px 8px!important;border:1px solid #d9dfe2!important;border-radius:27px!important;background:#fff!important;box-shadow:0 2px 12px rgba(20,30,35,.07)!important}
+#assistant.page.active .chat-attach-main{width:40px!important;height:40px!important;border-radius:50%!important;background:#f0f2f3!important;color:#26343a!important;font-size:0!important}
+#assistant.page.active .chat-mic-btn{width:40px!important;height:40px!important;border-radius:50%!important;background:#f0f2f3!important;color:#26343a!important}
+#assistant.page.active .chat-send{width:42px!important;height:42px!important;flex:0 0 42px!important;border-radius:50%!important;background:#159f91!important;color:#fff!important;box-shadow:none!important}
+#assistant.page.active .chat-status-row{justify-content:center!important;padding:3px 8px 0!important;margin:0!important;min-height:14px!important}
+#assistant.page.active #aiStatus{display:none!important}
+#assistant.page.active #voiceStatus{font-size:10px!important;color:#8b949a!important;text-align:center!important}
+#assistant.page.active .voice-control-panel{display:flex!important;align-items:center!important;gap:9px!important;max-width:100%!important;margin:0 0 9px!important;padding:10px 12px!important;border:1px solid #e4e7eb!important;border-radius:17px!important;background:#f8f9fa!important;color:#26343a!important}
+#assistant.page.active .voice-control-panel[hidden]{display:none!important}
+#assistant.page.active .voice-live-dot{flex:0 0 9px!important}
+#assistant.page.active #voicePanelLabel{font-size:13px!important;font-weight:600!important;flex:1!important}
+#assistant.page.active .voice-control-panel button{margin:0!important;min-height:36px!important;padding:8px 12px!important;border-radius:18px!important;background:#e9edef!important;color:#25343a!important;font-size:12px!important}
+#assistant.page.active .voice-control-panel button+button{background:#ffe9e7!important;color:#b52f2a!important}
+#appShell>.side{background:#fff!important;border-right:1px solid #e8ecee!important}
+#appShell>.side>.new-chat-btn{border:1px solid #e3e7e9!important;border-radius:13px!important;background:#fff!important;color:#26343a!important}
+#appShell>.side>#chatHistory button.active{background:#eaf4f1!important;color:#126f66!important;border-radius:11px!important}
+@media(max-width:600px){
+ #assistant.page.active .chat-header-bar{min-height:56px!important;padding:6px 9px!important}
+ #assistant.page.active .chat-title-wrap{max-width:calc(100vw - 138px)!important}
+ #assistant.page.active .chat-body{padding:10px 12px 8px!important}
+ #assistant.page.active .assistant-message{max-width:90%!important;padding:12px 14px!important;font-size:14.5px!important}
+ #assistant.page.active .chat-compose-wrap{padding-left:9px!important;padding-right:9px!important}
+ #assistant.page.active .chat-compose{gap:6px!important;padding:6px!important}
+ #assistant.page.active .chat-attach-main,#assistant.page.active .chat-mic-btn{width:38px!important;height:38px!important;flex-basis:38px!important}
+ #assistant.page.active .chat-send{width:40px!important;height:40px!important;flex-basis:40px!important}
+}
+</style>
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><button type="button" class="btn primary prelogin-login" onclick="openLogin()">Log in</button></div>
@@ -1095,13 +1139,12 @@ body{min-width:320px;max-width:100vw}
   <div class="chat-header-bar">
     <div class="chat-header-left">
       <button type="button" class="chat-icon-btn chat-menu-toggle" onclick="toggleMobileSidebar()" aria-label="Open recent chats" title="Recent chats">☰</button>
-      <img src="/favicon.svg" alt="" class="chat-header-logo">
       <div class="chat-title-wrap">
         <b id="chatHeaderTitle">ShamSoft AI</b>
-        <small id="chatHeaderSub">Assistant</small>
+        <small id="chatHeaderSub">New chat</small>
       </div>
     </div>
-    <button type="button" class="chat-new-btn" onclick="newChat()" title="New chat" aria-label="New chat">＋ <span>New chat</span></button>
+    <button type="button" class="chat-new-btn" onclick="newChat()" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button>
   </div>
 
   <div class="chat-body" id="chatBody">
@@ -1133,7 +1176,7 @@ body{min-width:320px;max-width:100vw}
       <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button>
     </div>
     <div class="chat-compose">
-      <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments">＋</button>
+      <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <div class="chat-attachment-menu" id="attachmentMenu" hidden>
         <label for="imageInput"><span class="attach-menu-icon">▧</span><span>Photos & images</span></label>
         <label for="cameraInput"><span class="attach-menu-icon">◉</span><span>Take a photo</span></label>
@@ -1320,10 +1363,11 @@ let deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',eve
 async function loadTasks(){const box=document.getElementById('taskTable');if(box)box.innerHTML='<div class="empty">Loading your private tasks…</div>';if(!authed){tasks=[];render();return}try{const data=await api('tasks');tasks=(data.tasks||[]).map(t=>({...t,status:({open:'Open',in_progress:'In progress',done:'Done',cancelled:'Cancelled'})[t.status]||'Open',created:t.created_at}));render()}catch(e){if(box)box.innerHTML='<div class="empty">Tasks could not be loaded: '+esc(e.message)+'</div>';document.getElementById('openCount').textContent='—';document.getElementById('doneCount').textContent='—'}}
 async function loadConversations(){const data=await api('conversations');conversations=data.conversations||[];renderConversationList()}
 function renderConversationList(){const box=document.getElementById('chatHistory');if(!box)return;box.innerHTML=conversations.length?conversations.map(c=>'<button class="'+(c.id===currentChatId?'active':'')+'" title="'+esc(c.title)+'" onclick="openChat(\''+c.id+'\')">'+esc(c.title||'New chat')+'</button>').join(''):'<div class="empty">Your previous chats will appear here.</div>'}
-async function newChat(){if(!authed)return;const data=await api('conversations',{method:'POST',body:JSON.stringify({})});currentChatId=data.conversation.id;conversations.unshift(data.conversation);resetAssistantView();renderConversationList();go('assistant');document.getElementById('assistantInput').focus()}
-async function openChat(id){if(!authed)return;currentChatId=id;renderConversationList();go('assistant');await loadAssistant()}
+function syncChatHeader(title){const heading=document.getElementById('chatHeaderTitle'),sub=document.getElementById('chatHeaderSub');if(heading)heading.textContent=title||'ShamSoft AI';if(sub)sub.textContent=title?'Current chat':'New chat'}
+async function newChat(){if(!authed)return;const data=await api('conversations',{method:'POST',body:JSON.stringify({})});currentChatId=data.conversation.id;conversations.unshift(data.conversation);syncChatHeader('New chat');resetAssistantView();renderConversationList();go('assistant');toggleMobileSidebar(false);document.getElementById('assistantInput').focus()}
+async function openChat(id){if(!authed)return;currentChatId=id;const item=conversations.find(c=>String(c.id)===String(id));syncChatHeader(item?.title||'Current chat');renderConversationList();go('assistant');toggleMobileSidebar(false);await loadAssistant()}
 function resetAssistantView(){const box=document.getElementById('assistantMessages');if(box)box.innerHTML='';showChatWelcome();const el=document.getElementById('assistantInput');if(el){el.value='';el.style.height='auto'}clearImage()}
-async function loadAssistant(){try{const data=await api('assistant?chat_id='+encodeURIComponent(currentChatId||''));document.getElementById('aiStatus').textContent=data.ai_ready?'AI service connected':'Task mode active · AI binding pending';document.getElementById('assistantStatus').textContent=data.ai_ready?'Online':'Task mode';const box=document.getElementById('assistantMessages');box.innerHTML='';if(data.messages?.length){hideChatWelcome();data.messages.forEach(m=>appendAssistantMessage(m.role,m.content,m.created_at))}else{resetAssistantView()}renderConversationList()}catch(e){document.getElementById('aiStatus').textContent='Assistant unavailable';appendAssistantMessage('assistant','Chat history load nahi hui: '+e.message)}}
+async function loadAssistant(){try{const data=await api('assistant?chat_id='+encodeURIComponent(currentChatId||''));const item=conversations.find(c=>String(c.id)===String(currentChatId));syncChatHeader(item?.title||'Current chat');document.getElementById('aiStatus').textContent=data.ai_ready?'AI service connected':'Task mode active · AI binding pending';document.getElementById('assistantStatus').textContent=data.ai_ready?'Online':'Task mode';const box=document.getElementById('assistantMessages');box.innerHTML='';if(data.messages?.length){hideChatWelcome();data.messages.forEach(m=>appendAssistantMessage(m.role,m.content,m.created_at))}else{resetAssistantView()}renderConversationList()}catch(e){document.getElementById('aiStatus').textContent='Assistant unavailable';appendAssistantMessage('assistant','Chat history load nahi hui: '+e.message)}}
 function showAssistantWelcome(){document.getElementById('assistantMessages').innerHTML=''}
 
 function setWelcome(){const hour=new Date().getHours();const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';const raw=(currentUser?.display_name||currentUser?.email||'').split('@')[0].replace(/[._-]+/g,' ').trim();const display=raw?raw.replace(/\b\w/g,c=>c.toUpperCase()):'there';document.getElementById('welcomeGreeting').textContent=greeting+', '+display+'. What is on your mind today?'}
