@@ -63,7 +63,7 @@ jobs:
           fi
       - name: Prepare transparent ShamSoft logo assets
         run: |
-          python -m pip install --upgrade pip pillow
+          python -m pip install --upgrade pip pillow cairosvg
           python scripts/prepare-android-branding.py
       - name: Generate Android launcher icon and splash resources
         run: npx capacitor-assets generate --android --iconBackgroundColor '#094b46' --splashBackgroundColor '#094b46'
