@@ -1,0 +1,14 @@
+{
+  "appId": "com.shamsoft.ai",
+  "appName": "ShamSoft AI",
+  "webDir": "www",
+  "server": {
+    "url": "https://shamsoft-ai-executive.pages.dev",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}
