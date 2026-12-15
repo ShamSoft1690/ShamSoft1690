@@ -667,6 +667,85 @@ body{min-width:320px}
   .assistant-message { max-width: 92%; }
 }
 
+/* Chat experience refinement */
+#aiLoadingOverlay{display:none!important}
+.assistant-message{animation:chatMessageEnter .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes chatMessageEnter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.typing-brand{display:flex;align-items:center;gap:10px;min-width:185px}
+.typing-brand>img{width:34px;height:34px;object-fit:contain;border-radius:11px;padding:3px;background:#e8f6f2;box-shadow:0 3px 12px rgba(26,174,159,.16);animation:typingLogoPulse 1.8s ease-in-out infinite}
+.typing-brand>div{display:flex;flex-direction:column;gap:1px}
+.typing-brand b{font-size:12px;font-weight:700;color:var(--text)}
+.typing-brand>div>span{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-secondary)}
+.typing-dots{display:inline-flex;gap:3px;align-items:center}
+.typing-dots i,.typing-dots span{width:5px;height:5px;border-radius:50%;background:var(--primary);display:block;animation:typingDot 1s ease-in-out infinite}
+.typing-dots i:nth-child(2),.typing-dots span:nth-child(2){animation-delay:.14s}
+.typing-dots i:nth-child(3),.typing-dots span:nth-child(3){animation-delay:.28s}
+@keyframes typingDot{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+@keyframes typingLogoPulse{0%,100%{transform:scale(1);box-shadow:0 3px 12px rgba(26,174,159,.12)}50%{transform:scale(1.06);box-shadow:0 4px 18px rgba(26,174,159,.26)}}
+.chat-compose{display:flex!important;align-items:center!important;gap:7px!important;width:100%!important;min-width:0!important;padding:7px 8px!important;border-radius:22px!important}
+.chat-compose .chat-icon-btn{width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;padding:0!important}
+.chat-input{display:block!important;flex:1 1 auto!important;width:0!important;min-width:0!important;max-width:none!important;min-height:44px!important;max-height:22dvh!important;align-self:center!important;padding:11px 5px!important;overflow-y:auto!important}
+.chat-send{display:grid!important;place-items:center!important;flex:0 0 46px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;margin:0!important;padding:0!important;align-self:center!important;border-radius:15px!important;font-size:19px!important;line-height:1!important;touch-action:manipulation!important;position:relative!important;z-index:2!important}
+.chat-send:active{transform:scale(.94)}
+.chat-send:disabled{opacity:.55!important}
+.chat-compose-wrap{width:100%;min-width:0;padding:8px 14px max(12px,env(safe-area-inset-bottom))!important}
+.chat-shell{max-width:900px!important}
+.chat-header-bar{padding:13px 20px!important}
+.chat-body{padding:18px clamp(12px,3vw,28px) 12px!important}
+.chat-messages{gap:15px!important}
+.assistant-message{padding:13px 16px!important;border-radius:18px!important;max-width:min(82%,720px)!important}
+.assistant-message.assistant{border-bottom-left-radius:6px!important}
+.assistant-message.user{border-bottom-right-radius:6px!important}
+.chat-welcome-orb{animation:softFloat 4s ease-in-out infinite,typingLogoPulse 3s ease-in-out infinite}
+.theme-toggle,.profile-trigger{display:inline-flex!important;align-items:center;justify-content:center;gap:7px!important;min-height:38px!important;padding:6px 11px!important;white-space:nowrap}
+.theme-toggle span:first-child{font-size:17px;line-height:1}
+.profile-trigger{max-width:210px;min-width:42px!important}
+.profile-trigger-label{max-width:140px;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.profile-avatar{width:30px!important;height:30px!important;min-width:30px;border-radius:50%;font-size:11px;display:grid;place-items:center;background:linear-gradient(145deg,#d8f3ea,#a9ded0);color:#126c60;font-weight:800}
+.brand-avatar{display:none!important}
+.profile-modal-backdrop{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(15,25,30,.46);backdrop-filter:blur(5px)}
+.profile-modal-backdrop[hidden]{display:none!important}
+.profile-modal{width:min(480px,100%);max-height:min(88dvh,780px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.2);animation:chatMessageEnter .22s ease both}
+.profile-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.profile-modal-head h2{font-size:23px;margin:4px 0;color:var(--text)}
+.profile-modal-head p,.profile-help{font-size:12px;color:var(--text-secondary);margin:0}
+.profile-modal label{display:block;font-size:11px;font-weight:650;color:var(--text-secondary);margin:12px 0 6px}
+.profile-modal .field{width:100%;min-height:43px}
+.profile-divider{height:1px;background:var(--border);margin:18px 0}
+.profile-modal h3{font-size:14px;margin:0 0 5px}
+.profile-error{min-height:18px;color:#c44545;font-size:11px;margin-top:12px}
+.profile-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:10px}
+html[data-theme="dark"]{color-scheme:dark;--bg:#101715;--surface:#18221f;--primary:#35b8a6;--accent:#f17b61;--text:#e8f1ed;--text-secondary:#a1b2aa;--border:#2a3b34;--shadow:0 12px 34px rgba(0,0,0,.24);--chat-user:#168f83;--chat-user-text:#fff;--chat-bot-bg:#1b2823;--chat-bot-border:#30443a;--chat-input-bg:#1b2823;--chip-bg:#21362e;--chip-border:#355a4a;--chip-text:#b8e6cf}
+html[data-theme="dark"] body,html[data-theme="dark"] #assistant.page.active,html[data-theme="dark"] .chat-shell{background:var(--bg)!important;color:var(--text)!important}
+html[data-theme="dark"] .side,html[data-theme="dark"] .top,html[data-theme="dark"] .chat-header-bar,html[data-theme="dark"] .card,html[data-theme="dark"] .stat,html[data-theme="dark"] .auth-card,html[data-theme="dark"] .profile-modal{background:var(--surface)!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] .chat-compose-wrap{background:linear-gradient(to top,var(--bg) 72%,transparent)!important}
+html[data-theme="dark"] .chat-compose,html[data-theme="dark"] .chat-attach-preview,html[data-theme="dark"] .field,html[data-theme="dark"] .profile-modal .field{background:#202d28!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] .chat-input,html[data-theme="dark"] .chat-header-left b,html[data-theme="dark"] .chat-welcome h2,html[data-theme="dark"] .assistant-message.assistant,html[data-theme="dark"] .profile-modal h2,html[data-theme="dark"] .profile-modal h3{color:var(--text)!important}
+html[data-theme="dark"] .assistant-message.assistant{background:var(--chat-bot-bg)!important;border-color:var(--chat-bot-border)!important}
+html[data-theme="dark"] .chip,html[data-theme="dark"] .quick button,html[data-theme="dark"] .task{background:#202d28!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] .nav button{color:var(--text-secondary)!important}
+html[data-theme="dark"] .nav button.active,html[data-theme="dark"] .nav button:hover{background:#263c33!important;color:var(--text)!important}
+html[data-theme="dark"] .btn{background:#202d28!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .new-chat-btn,html[data-theme="dark"] .chat-send{background:linear-gradient(135deg,#24a997,#147f73)!important;color:#fff!important;border-color:transparent!important}
+html[data-theme="dark"] .profile-avatar{background:linear-gradient(145deg,#245e50,#193f36)!important;color:#d6fff0!important}
+@media(max-width:900px){
+ .top-actions{gap:5px!important}
+ .theme-toggle{width:38px!important;min-width:38px!important;padding:5px!important}
+ .theme-toggle #themeLabel{display:none}
+ .profile-trigger{padding:3px!important;min-width:38px!important;width:38px!important;height:38px!important}
+ .profile-trigger-label{display:none}
+ .signout-btn{padding:7px 9px!important;font-size:10px!important}
+ .chat-compose-wrap{padding-left:9px!important;padding-right:9px!important}
+ .chat-compose{gap:4px!important;padding:6px!important}
+ .chat-compose .chat-icon-btn{width:36px!important;height:40px!important;min-width:36px!important;flex-basis:36px!important;font-size:16px!important}
+ .chat-send{width:44px!important;min-width:44px!important;flex-basis:44px!important;height:44px!important;min-height:44px!important;border-radius:14px!important}
+ .assistant-message{max-width:94%!important}
+ .chat-body{padding:10px 9px 6px!important}
+ .profile-modal{padding:18px}
+}
+@media(max-width:380px){.chat-compose .chat-icon-btn{width:32px!important;min-width:32px!important;flex-basis:32px!important}.chat-send{width:42px!important;min-width:42px!important;flex-basis:42px!important;height:42px!important;min-height:42px!important}}
+@media(prefers-reduced-motion:reduce){.assistant-message,.typing-brand>img,.typing-dots i,.chat-welcome-orb{animation:none!important;transition:none!important}}
+
 </style>
 <style>
 /* SINGLE AUTHORITATIVE APP LAYOUT — desktop + mobile */
@@ -749,8 +828,7 @@ body{min-width:320px;max-width:100vw}
 }
 </style>
 </head>
-<body><div id="aiLoadingOverlay" aria-live="polite" aria-busy="true"><div class="loader-card"><img class="loader-logo" src="/favicon.svg" alt="ShamSoft"><div class="loader-text">ShamSoft AI is thinking…</div></div></div>
-<div id="preLoginGate" class="prelogin-gate">
+<body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><img src="/favicon.svg" alt="ShamSoft logo"><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><button type="button" class="btn primary prelogin-login" onclick="openLogin()">Log in</button></div>
   <div class="prelogin-center"><div class="assistant-orb">✦</div><div class="eyebrow">SHAMSOFT AI</div><h1>What is on your mind today?</h1><p>Secure and private conversations · tasks · approvals</p>
     <div class="prelogin-compose"><textarea id="preLoginInput" rows="2" placeholder="Message ShamSoft AI…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();continueToLogin()}"></textarea><button class="btn primary" onclick="continueToLogin()">➤</button></div>
@@ -761,7 +839,23 @@ body{min-width:320px;max-width:100vw}
 <button class="new-chat-btn" onclick="newChat()">＋ New Chat</button><div class="nav-label">Recent chats</div><div id="chatHistory" class="chat-history"><div class="empty">Loading chats…</div></div><div><div class="nav-label">Workspace</div><nav class="nav">
 <button data-page="overview"><i>◫</i> Overview</button><button class="active" data-page="assistant"><i>✦</i> AI Assistant</button><button data-page="tasks"><i>✓</i> Tasks</button><button data-page="approvals"><i>◇</i> Approvals</button><button data-page="tools"><i>⚙</i> Tools</button><button data-page="integrations"><i>⌘</i> Integrations</button><button data-page="activity"><i>◷</i> Activity</button></nav></div>
 </aside><div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
-<main class="main"><header class="top"><div style="display:flex;align-items:center;gap:10px"><button id="mobileMenuBtn" type="button" aria-label="Open navigation" onclick="toggleMobileSidebar()">☰</button><div><div class="eyebrow">SHAMSOFT / AI WORKSPACE</div><h1 id="pageTitle">What would you like to get done?</h1><p id="pageSub">Your ShamSoft AI workspace is ready.</p></div></div><div class="top-actions"><button class="btn" id="installAppBtn" hidden onclick="installApp()">Install app</button><button class="btn" onclick="logout()">Sign out</button><img class="avatar brand-avatar" src="/favicon.svg" alt="ShamSoft logo"></div></header>
+<div class="profile-modal-backdrop" id="profileModal" hidden onclick="if(event.target===this)closeProfile()">
+  <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="profile-modal-head"><div><span class="eyebrow">ACCOUNT SETTINGS</span><h2 id="profileTitle">Your profile</h2><p>Manage your account details and security.</p></div><button class="chat-icon-btn" type="button" onclick="closeProfile()" aria-label="Close">✕</button></div>
+    <form id="profileForm" onsubmit="saveProfile(event)">
+      <label for="profileName">Display name</label><input class="field" id="profileName" maxlength="60" autocomplete="name" placeholder="Your name">
+      <label for="profileEmail">Email address</label><input class="field" id="profileEmail" type="email" autocomplete="email" required>
+      <div class="profile-divider"></div><h3>Change password</h3><p class="profile-help">Leave the new password fields blank if you do not want to change it.</p>
+      <label for="profileCurrentPassword">Current password</label><input class="field" id="profileCurrentPassword" type="password" autocomplete="current-password" placeholder="Required for email or password changes">
+      <label for="profileNewPassword">New password</label><input class="field" id="profileNewPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters">
+      <label for="profileConfirmPassword">Confirm new password</label><input class="field" id="profileConfirmPassword" type="password" autocomplete="new-password" minlength="12" placeholder="Repeat new password">
+      <div id="profileError" class="profile-error" role="alert"></div>
+      <div class="profile-modal-actions"><button class="btn" type="button" onclick="closeProfile()">Cancel</button><button class="btn primary" id="profileSaveBtn" type="submit">Save changes</button></div>
+    </form>
+  </section>
+</div>
+
+<main class="main"><header class="top"><div style="display:flex;align-items:center;gap:10px"><button id="mobileMenuBtn" type="button" aria-label="Open navigation" onclick="toggleMobileSidebar()">☰</button><div><div class="eyebrow">SHAMSOFT / AI WORKSPACE</div><h1 id="pageTitle">What would you like to get done?</h1><p id="pageSub">Your ShamSoft AI workspace is ready.</p></div></div><div class="top-actions"><button class="btn theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Switch theme"><span id="themeIcon">☾</span><span id="themeLabel">Dark mode</span></button><button class="btn" id="installAppBtn" hidden onclick="installApp()">Install app</button><button class="btn profile-trigger" id="profileTrigger" type="button" onclick="openProfile()" aria-label="Open profile"><span class="avatar profile-avatar" id="profileAvatar">U</span><span class="profile-trigger-label" id="profileTriggerLabel">Profile</span></button><button class="btn signout-btn" onclick="logout()">Sign out</button></div></header>
 <section class="page" id="overview">
 <div class="grid">
 <div class="stat"><div class="stat-top">Open tasks <span class="stat-icon">◷</span></div><strong id="openCount">0</strong><small>Tasks being tracked</small></div>
@@ -865,6 +959,14 @@ body{min-width:320px;max-width:100vw}
 <script>
 let tasks=[];let currentFilter='all';let authed=false;let currentUser=null;let authConfigured=true;let pendingPrompt='';let currentChatId=null;let conversations=[];
 async function api(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);let res;try{res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers:{'content-type':'application/json',...(options.headers||{})}})}catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}finally{clearTimeout(timer)}let data={};try{data=await res.json()}catch{}if(!res.ok)throw new Error(data.error||('Request failed ('+res.status+')'));return data}
+let activeTheme='light';
+function applyTheme(theme){activeTheme=theme==='dark'?'dark':'light';document.documentElement.dataset.theme=activeTheme;const dark=activeTheme==='dark';const icon=document.getElementById('themeIcon'),label=document.getElementById('themeLabel'),btn=document.getElementById('themeToggle');if(icon)icon.textContent=dark?'☀':'☾';if(label)label.textContent=dark?'Light mode':'Dark mode';if(btn)btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');try{localStorage.setItem('shamsoft-ai-theme',activeTheme)}catch{}}
+function toggleTheme(){applyTheme(activeTheme==='dark'?'light':'dark')}
+function initTheme(){let saved='light';try{saved=localStorage.getItem('shamsoft-ai-theme')||'light'}catch{}applyTheme(saved)}
+function updateProfileHeader(user){const name=(user?.display_name||user?.email||'User').trim();const initials=(name.includes('@')?name.split('@')[0]:name).split(/[\\s._-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'U';const av=document.getElementById('profileAvatar'),lab=document.getElementById('profileTriggerLabel');if(av)av.textContent=initials;if(lab)lab.textContent=user?.display_name||user?.email||'Profile'}
+async function openProfile(){try{const data=await api('me');currentUser=data.user;updateProfileHeader(currentUser);document.getElementById('profileName').value=currentUser.display_name||'';document.getElementById('profileEmail').value=currentUser.email||'';document.getElementById('profileCurrentPassword').value='';document.getElementById('profileNewPassword').value='';document.getElementById('profileConfirmPassword').value='';document.getElementById('profileError').textContent='';document.getElementById('profileModal').hidden=false;document.getElementById('profileName').focus()}catch(e){alert(e.message)}}
+function closeProfile(){const m=document.getElementById('profileModal');if(m)m.hidden=true}
+async function saveProfile(event){event.preventDefault();const err=document.getElementById('profileError'),btn=document.getElementById('profileSaveBtn'),current=document.getElementById('profileCurrentPassword').value,next=document.getElementById('profileNewPassword').value,confirm=document.getElementById('profileConfirmPassword').value;if(next!==confirm){err.textContent='New passwords do not match.';return}if(next&&next.length<12){err.textContent='New password must be at least 12 characters.';return}btn.disabled=true;btn.textContent='Saving…';err.textContent='';try{const data=await api('profile',{method:'PATCH',body:JSON.stringify({display_name:document.getElementById('profileName').value,email:document.getElementById('profileEmail').value,current_password:current,new_password:next})});currentUser=data.user;updateProfileHeader(currentUser);document.getElementById('pageSub').textContent='Signed in as '+currentUser.email;setWelcome();closeProfile();alert('Profile updated successfully.')}catch(e){err.textContent=e.message}finally{btn.disabled=false;btn.textContent='Save changes'}}
 function showAuthError(msg){document.getElementById('authError').textContent=msg||''}
 function authMode(setup){document.getElementById('setupPanel').hidden=!setup;document.getElementById('loginPanel').hidden=setup;document.getElementById('registerPanel').hidden=true;document.getElementById('authHint').textContent=setup?'One-time owner setup. Keep the setup code private.':'Sign in or create a separate private user workspace.'}
 function showRegister(){showAuthError('');document.getElementById('loginPanel').hidden=true;document.getElementById('setupPanel').hidden=true;document.getElementById('registerPanel').hidden=false;document.getElementById('registerEmail').focus()}
@@ -877,7 +979,7 @@ function backToPrompt(){document.getElementById('authGate').hidden=true;document
 async function setupOwner(){showAuthError('');try{const data=await api('setup',{method:'POST',body:JSON.stringify({bootstrap:document.getElementById('bootstrapCode').value,email:document.getElementById('setupEmail').value,password:document.getElementById('setupPassword').value})});await enterApp(data.user)}catch(e){showAuthError(e.message)}}
 async function login(){showAuthError('');try{const data=await api('login',{method:'POST',body:JSON.stringify({email:document.getElementById('loginEmail').value,password:document.getElementById('loginPassword').value})});await enterApp(data.user)}catch(e){showAuthError(e.message)}}
 async function logout(){try{await api('logout',{method:'POST'})}catch{}tasks=[];render();authed=false;currentUser=null;currentChatId=null;conversations=[];const shell=document.getElementById('appShell');shell.classList.add('locked');shell.hidden=true;document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=false;document.getElementById('preLoginInput').value='';pendingPrompt=''}
-async function enterApp(user){tasks=[];authed=true;currentUser=user;setWelcome();document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=true;const shell=document.getElementById('appShell');shell.hidden=false;shell.classList.remove('locked');document.getElementById('pageSub').textContent='Signed in as '+user.email;document.getElementById('aiStatus').textContent='Opening your chat…';try{await loadConversations();if(pendingPrompt){const prompt=pendingPrompt;pendingPrompt='';await newChat();document.getElementById('assistantInput').value=prompt;go('assistant');await sendAssistant()}else if(conversations.length){await openChat(conversations[0].id)}else{await newChat()}}catch(e){document.getElementById('aiStatus').textContent='Chat setup failed';appendAssistantMessage('assistant','Chat open nahi ho saka: '+e.message+'. Please click New Chat and try again.')}Promise.allSettled([loadTasks(),loadApprovals(),loadActivity()]).then(()=>{});}
+async function enterApp(user){tasks=[];authed=true;try{const me=await api("me");user=me.user||user}catch{}currentUser=user;updateProfileHeader(user);setWelcome();document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=true;const shell=document.getElementById('appShell');shell.hidden=false;shell.classList.remove('locked');document.getElementById('pageSub').textContent='Signed in as '+user.email;document.getElementById('aiStatus').textContent='Opening your chat…';try{await loadConversations();if(pendingPrompt){const prompt=pendingPrompt;pendingPrompt='';await newChat();document.getElementById('assistantInput').value=prompt;go('assistant');await sendAssistant()}else if(conversations.length){await openChat(conversations[0].id)}else{await newChat()}}catch(e){document.getElementById('aiStatus').textContent='Chat setup failed';appendAssistantMessage('assistant','Chat open nahi ho saka: '+e.message+'. Please click New Chat and try again.')}Promise.allSettled([loadTasks(),loadApprovals(),loadActivity()]).then(()=>{});}
 
 let deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;const b=document.getElementById('installAppBtn');if(b)b.hidden=false});window.addEventListener('appinstalled',()=>{const b=document.getElementById('installAppBtn');if(b)b.hidden=true;deferredInstallPrompt=null});async function installApp(){if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installAppBtn').hidden=true}
 async function loadTasks(){const box=document.getElementById('taskTable');if(box)box.innerHTML='<div class="empty">Loading your private tasks…</div>';if(!authed){tasks=[];render();return}try{const data=await api('tasks');tasks=(data.tasks||[]).map(t=>({...t,status:({open:'Open',in_progress:'In progress',done:'Done',cancelled:'Cancelled'})[t.status]||'Open',created:t.created_at}));render()}catch(e){if(box)box.innerHTML='<div class="empty">Tasks could not be loaded: '+esc(e.message)+'</div>';document.getElementById('openCount').textContent='—';document.getElementById('doneCount').textContent='—'}}
@@ -896,12 +998,11 @@ function setWelcome(){const hour=new Date().getHours();const greeting=hour<12?'G
 
 
 
-function showAiLoading(msg){const o=document.getElementById('aiLoadingOverlay');if(!o)return;const t=o.querySelector('.loader-text');if(t&&msg)t.textContent=msg;o.classList.add('show')}
-function hideAiLoading(){const o=document.getElementById('aiLoadingOverlay');if(o)o.classList.remove('show')}
+function showAiLoading(){} function hideAiLoading(){}
 function formatAssistantText(text){const e=esc(String(text||''));return e.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>').replace(/(^|<br>)(\d+\.\s)/g,'$1<span class="list-num">$2</span>').replace(/(^|<br>)([•\-]\s)/g,'$1<span class="list-bullet">$2</span>')}
 function hideChatWelcome(){const w=document.getElementById('chatWelcome');if(w)w.hidden=true}
 function showChatWelcome(){const w=document.getElementById('chatWelcome');if(w)w.hidden=false}
-function appendAssistantMessage(role,content,created,opts){opts=opts||{};const box=document.getElementById('assistantMessages');if(!box)return null;if(role==='user'||role==='assistant')hideChatWelcome();const el=document.createElement('div');el.className='assistant-message '+(role==='user'?'user':'assistant')+(opts.typing?' typing':'');if(opts.typing){el.innerHTML='<span class="typing-dots"><span></span><span></span><span></span></span>';}else if(role==='assistant'){el.innerHTML=formatAssistantText(content);if(opts.images&&opts.images.length){const g=document.createElement('div');g.className='msg-images';opts.images.forEach(src=>{const img=document.createElement('img');img.src=src;img.alt='Generated';g.appendChild(img)});el.appendChild(g)}}else{el.textContent=content;if(opts.images&&opts.images.length){const g=document.createElement('div');g.className='msg-images';opts.images.forEach(src=>{const img=document.createElement('img');img.src=src;img.alt='Attached';g.appendChild(img)});el.appendChild(g)}}const time=document.createElement('small');time.textContent=created?new Date(created).toLocaleString():(opts.typing?'Thinking…':'Just now');el.appendChild(time);box.appendChild(el);const body=document.getElementById('chatBody');if(body)body.scrollTop=body.scrollHeight;else box.scrollTop=box.scrollHeight;return el}
+function appendAssistantMessage(role,content,created,opts){opts=opts||{};const box=document.getElementById('assistantMessages');if(!box)return null;if(role==='user'||role==='assistant')hideChatWelcome();const el=document.createElement('div');el.className='assistant-message '+(role==='user'?'user':'assistant')+(opts.typing?' typing':'');if(opts.typing){el.innerHTML='<div class="typing-brand"><img src="/favicon.svg" alt="ShamSoft"><div><b>ShamSoft AI</b><span>is thinking<span class="typing-dots"><i></i><i></i><i></i></span></span></div></div>';}else if(role==='assistant'){el.innerHTML=formatAssistantText(content);if(opts.images&&opts.images.length){const g=document.createElement('div');g.className='msg-images';opts.images.forEach(src=>{const img=document.createElement('img');img.src=src;img.alt='Generated';g.appendChild(img)});el.appendChild(g)}}else{el.textContent=content;if(opts.images&&opts.images.length){const g=document.createElement('div');g.className='msg-images';opts.images.forEach(src=>{const img=document.createElement('img');img.src=src;img.alt='Attached';g.appendChild(img)});el.appendChild(g)}}const time=document.createElement('small');time.textContent=created?new Date(created).toLocaleString():(opts.typing?'Thinking…':'Just now');el.appendChild(time);box.appendChild(el);const body=document.getElementById('chatBody');if(body)body.scrollTop=body.scrollHeight;else box.scrollTop=box.scrollHeight;return el}
 function removeTypingIndicator(){document.querySelectorAll('.assistant-message.typing').forEach(n=>n.remove())}
 function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
 function usePrompt(value){const el=document.getElementById('assistantInput');if(!el)return;el.value=value;el.focus();autoResize(el)}
@@ -933,5 +1034,5 @@ function runReasoning(){const q=document.getElementById('reasoningInput').value.
 function buildVideoPrompt(){const subject=document.getElementById('videoSubject').value.trim();if(!subject){document.getElementById('videoPromptOutput').value='Enter a subject first.';return}const style=document.getElementById('videoStyle').value,ratio=document.getElementById('videoRatio').value,duration=document.getElementById('videoDuration').value;document.getElementById('videoPromptOutput').value='Create a '+duration+' '+ratio+' '+style+' video about '+subject+'. Define one clear visual concept, subject action, setting, camera framing and movement, lighting, colour palette, texture, pacing, and sound design. Keep visual continuity consistent, avoid on-screen text unless requested, and finish with a clean memorable closing frame. Output a professional shot plan with clear beginning, middle and ending.'}
 async function copyVideoPrompt(){const value=document.getElementById('videoPromptOutput').value;if(!value)return;try{await navigator.clipboard.writeText(value);alert('Video prompt copied.')}catch{document.getElementById('videoPromptOutput').select();alert('Select and copy the prompt.')}} 
 
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=5',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));render();bootAuth();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=5',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
 </script></body></html>
