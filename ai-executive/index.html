@@ -1563,6 +1563,7 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-title-wrap 
       <div class="chat-attachment-menu" id="attachmentMenu" hidden>
         <button type="button" class="attachment-action" onclick="pickChatImage()"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span>Photos & images</span></button>
         <button type="button" class="attachment-action" onclick="takeChatPhoto()"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>Take a photo</span></button>
+<button type="button" class="attachment-action" onclick="openCreationStudio()"><span class="attach-menu-icon">✦</span><span>Creation Studio</span></button>
       </div>
       <input id="imageInput" type="file" accept="image/*" hidden onchange="previewImage(event)">
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden onchange="previewImage(event)">
@@ -1612,6 +1613,16 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-title-wrap 
 <section class="page" id="activity"><div class="section-head"><h2>Activity log</h2><span>Server-recorded workspace events</span></div><div class="card" id="activityList"><div class="empty">No activity recorded yet.</div></div></section>
 <div class="footnote">SHAMSOFT AI EXECUTIVE · PHASE 1 FOUNDATION · FREE-FIRST BUILD · NO PAID SERVICES ENABLED</div>
 </main></div>
+
+<div id="creationStudioModal" class="creation-studio-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="creationStudioTitle">
+<section class="creation-studio">
+<header class="creation-studio-head"><div><small>SHAMSOFT AI</small><h2 id="creationStudioTitle">Creation Studio</h2><p>Create images, documents and downloadable projects.</p></div><button type="button" class="creation-close" onclick="closeCreationStudio()">×</button></header>
+<nav class="creation-tabs"><button type="button" class="active" data-creation-tab="image" onclick="switchCreationTab('image')">Image</button><button type="button" data-creation-tab="document" onclick="switchCreationTab('document')">Word / PDF</button><button type="button" data-creation-tab="project" onclick="switchCreationTab('project')">ZIP / App</button></nav>
+<div class="creation-panel" data-creation-panel="image"><label>Describe the image you want</label><textarea id="creationImagePrompt" rows="4" placeholder="Describe your image..."></textarea><p class="creation-note">Uses the connected ShamSoft AI image model; availability depends on AI service configuration.</p><button type="button" class="creation-primary" onclick="createStudioImage()">Generate image</button></div>
+<div class="creation-panel" data-creation-panel="document" hidden><label>Document title</label><input id="creationDocTitle" value="My document" maxlength="120"><label>Document content</label><textarea id="creationDocBody" rows="9" placeholder="Write or paste your document content..."></textarea><div class="creation-actions"><button type="button" class="creation-primary" onclick="downloadStudioDocx()">Download Word (.docx)</button><button type="button" class="creation-secondary" onclick="printStudioPdf()">Print / Save as PDF</button></div><p class="creation-note">Word exports as a real DOCX file. PDF uses the device print dialog; choose Save as PDF.</p></div>
+<div class="creation-panel" data-creation-panel="project" hidden><label>Project name</label><input id="creationProjectName" value="My Mobile App" maxlength="60"><label>Package ID</label><input id="creationPackageId" value="com.example.myapp" maxlength="120"><label>What should the app do?</label><textarea id="creationProjectDescription" rows="4" placeholder="Describe app features and screens..."></textarea><div class="creation-actions"><button type="button" class="creation-primary" onclick="downloadProjectZip('web')">Download project ZIP</button><button type="button" class="creation-secondary" onclick="downloadProjectZip('android')">Android starter ZIP</button></div><p class="creation-note">Exports editable source files and a Capacitor-ready starter. APK compilation and device testing are separate steps.</p></div>
+<div id="creationStudioStatus" class="creation-status" aria-live="polite"></div>
+</section></div>
 <script>
 let tasks=[];let currentFilter='all';let authed=false;let currentUser=null;let authConfigured=true;let pendingPrompt='';let currentChatId=null;let conversations=[];
 async function api(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);let res;try{res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers:{'content-type':'application/json',...(options.headers||{})}})}catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}finally{clearTimeout(timer)}let data={};try{data=await res.json()}catch{}if(!res.ok){const error=new Error(data.error||('Request failed ('+res.status+')'));error.stage=data.stage||'';error.errorId=data.error_id||'';throw error}return data}
@@ -1960,6 +1971,46 @@ window.addEventListener('load',()=>{
  }catch(e){console.warn('Native startup configuration skipped',e)}
 });
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=7',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
+
+function openCreationStudio(){const m=document.getElementById('creationStudioModal');if(m){m.hidden=false;switchCreationTab('image');document.getElementById('attachmentMenu').hidden=true;}}
+function closeCreationStudio(){const m=document.getElementById('creationStudioModal');if(m)m.hidden=true;}
+function switchCreationTab(tab){document.querySelectorAll('[data-creation-tab]').forEach(b=>b.classList.toggle('active',b.dataset.creationTab===tab));document.querySelectorAll('[data-creation-panel]').forEach(p=>p.hidden=p.dataset.creationPanel!==tab);studioStatus('');}
+function studioStatus(msg,error=false){const e=document.getElementById('creationStudioStatus');if(e){e.textContent=msg;e.classList.toggle('error',!!error);}}
+function createStudioImage(){const p=document.getElementById('creationImagePrompt').value.trim();if(!p){studioStatus('Describe the image first.',true);return;}closeCreationStudio();document.getElementById('assistantInput').value='Create an image of '+p;go('assistant');sendAssistant();}
+function studioEsc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
+function studioCrc32(b){let c=0xffffffff;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;}
+function studioZip(files){
+ const enc=new TextEncoder(),local=[],central=[];let offset=0;
+ const u16=n=>new Uint8Array([n&255,(n>>>8)&255]),u32=n=>new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]);
+ const join=a=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length;}return o;};
+ for(const f of files){const n=enc.encode(f.name),d=enc.encode(f.content),c=studioCrc32(d);const l=join([u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(c),u32(d.length),u32(d.length),u16(n.length),u16(0),n,d]);local.push(l);central.push(join([u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(c),u32(d.length),u32(d.length),u16(n.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),n]));offset+=l.length;}
+ const cd=join(central),end=join([u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cd.length),u32(offset),u16(0)]);return new Blob([...local,cd,end],{type:'application/zip'});
+}
+function studioDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+function downloadStudioDocx(){
+ const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}
+ const paras=body.replace(/\r/g,'').split('\n').map(x=>'<w:p><w:r><w:t xml:space="preserve">'+studioEsc(x)+'</w:t></w:r></w:p>').join('');
+ const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>'+studioEsc(title)+'</w:t></w:r></w:p>'+paras+'<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>';
+ const files=[
+ {name:'[Content_Types].xml',content:'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+ {name:'_rels/.rels',content:'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+ {name:'word/document.xml',content:doc},
+ {name:'word/styles.xml',content:'<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style></w:styles>'}
+ ];
+ studioDownload(studioZip(files),(title.replace(/[^a-z0-9-_]+/gi,'_').slice(0,60)||'document')+'.docx');studioStatus('Word DOCX created. Download started.');
+}
+function printStudioPdf(){const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}const w=window.open('','_blank');if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
+function downloadProjectZip(kind){
+ const raw=document.getElementById('creationProjectName').value.trim()||'My Mobile App',name=raw.replace(/[^a-z0-9-_ ]/gi,'').trim().slice(0,50)||'My App',pkg=document.getElementById('creationPackageId').value.trim()||'com.example.myapp',desc=document.getElementById('creationProjectDescription').value.trim()||'A starter application generated with ShamSoft AI.';
+ if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*){1,5}$/.test(pkg)){studioStatus('Invalid package ID. Example: com.company.myapp',true);return;}
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b776d"><link rel="manifest" href="manifest.webmanifest"><title>'+studioEsc(name)+'</title><link rel="stylesheet" href="style.css"></head><body><main><h1>'+studioEsc(name)+'</h1><p>'+studioEsc(desc)+'</p><button id="hello">Get started</button><p id="status" aria-live="polite"></p></main><script src="app.js"><\/script></body></html>';
+ const css='*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.5 system-ui,sans-serif;background:#f4f8f7;color:#172b29;display:grid;place-items:center;padding:24px}main{width:min(100%,620px);padding:32px;border-radius:24px;background:white;box-shadow:0 16px 50px #153d3518}button{border:0;border-radius:12px;padding:12px 20px;background:#0b776d;color:white;font-weight:700}';
+ const js="document.getElementById('hello').addEventListener('click',()=>{document.getElementById('status').textContent='Your app starter is running.'});";
+ const manifest=JSON.stringify({name:name,short_name:name.slice(0,12),start_url:'.',display:'standalone',background_color:'#f4f8f7',theme_color:'#0b776d'},null,2);
+ const files=[{name:'index.html',content:html},{name:'style.css',content:css},{name:'app.js',content:js},{name:'manifest.webmanifest',content:manifest},{name:'README.md',content:'# '+name+'\n\n'+desc+'\n\nPackage ID: '+pkg+'\nGenerated by ShamSoft AI Creation Studio.\n\nOpen index.html in a browser or serve this folder with a static web server.'}];
+ if(kind==='android'){files.push({name:'capacitor.config.json',content:JSON.stringify({appId:pkg,appName:name,webDir:'.',server:{androidScheme:'https'}},null,2)},{name:'ANDROID-BUILD.md',content:'# Android starter project\n\nThis is editable Capacitor-ready source, not a compiled APK.\n\nInstall Node.js and Android Studio. Install Capacitor packages, run npx cap add android and npx cap sync android, then open android in Android Studio, configure signing, build and test the APK. Review permissions and privacy before publishing.'},{name:'package.json',content:JSON.stringify({name:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-'),version:'1.0.0',private:true,scripts:{android:'npx cap open android',sync:'npx cap sync android'},dependencies:{'@capacitor/core':'^7.0.0','@capacitor/android':'^7.0.0'},devDependencies:{'@capacitor/cli':'^7.0.0'}},null,2)});}
+ studioDownload(studioZip(files),(name.toLowerCase().replace(/[^a-z0-9-_]+/g,'-')||'project')+(kind==='android'?'-android-starter.zip':'-project.zip'));studioStatus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' created. APK not compiled.');
+}
 </script></body></html>
 <!-- Android build trigger: permanent signing configuration -->
 
@@ -2015,4 +2066,15 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
     touch-action:manipulation!important;
   }
 }
+</style>
+
+<style id="shamsoft-creation-studio">
+.creation-studio-backdrop{position:fixed;inset:0;z-index:5000;background:rgba(3,12,10,.62);display:grid;place-items:center;padding:16px}.creation-studio-backdrop[hidden]{display:none!important}
+.creation-studio{width:min(100%,620px);max-height:min(88dvh,820px);overflow:auto;background:var(--surface,#fff);color:var(--text,#172b29);border:1px solid var(--border,#dce6e2);border-radius:22px;padding:20px;box-shadow:0 24px 80px #0005}
+.creation-studio-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.creation-studio-head small{letter-spacing:.14em;font-size:10px;color:#0b8b7d;font-weight:800}.creation-studio-head h2{margin:4px 0;font-size:23px}.creation-studio-head p,.creation-note{margin:4px 0 14px;color:var(--text-secondary,#71817b);font-size:12px}
+.creation-close{border:0;background:transparent;color:inherit;font-size:28px;width:38px;height:38px;border-radius:12px}.creation-tabs{display:flex;gap:6px;padding:5px;background:var(--bg,#f2f6f4);border-radius:13px;margin:14px 0}.creation-tabs button{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;border-radius:10px;font-weight:700;font-size:13px}.creation-tabs button.active{background:#0b887a;color:#fff}
+.creation-panel label{display:block;font-size:12px;font-weight:750;margin:12px 0 6px}.creation-panel input,.creation-panel textarea{width:100%;border:1px solid var(--border,#dce6e2);background:var(--chat-input-bg,#fff);color:var(--text,#172b29);border-radius:11px;padding:11px;font:inherit;font-size:14px}.creation-panel textarea{resize:vertical;min-height:90px}
+.creation-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.creation-primary,.creation-secondary{border:0;border-radius:11px;padding:11px 15px;font-weight:750;font-size:13px}.creation-primary{background:#0b887a;color:#fff}.creation-secondary{background:var(--bg,#edf3f1);color:var(--text,#172b29);border:1px solid var(--border,#dce6e2)}
+.creation-status{min-height:18px;margin-top:12px;font-size:12px;color:#0b887a}.creation-status.error{color:#c44747}html[data-theme="dark"] .creation-studio{background:#18221f;color:#e8f1ed;border-color:#2a3b34}html[data-theme="dark"] .creation-tabs{background:#101715}
+@media(max-width:560px){.creation-studio{padding:15px;border-radius:18px}.creation-tabs button{font-size:12px}.creation-actions>*{flex:1 1 100%}}
 </style>
