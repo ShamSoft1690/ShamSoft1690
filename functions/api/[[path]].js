@@ -413,29 +413,82 @@ CORE RULES (follow strictly):
 11. Portfolio attribution: Present these as projects developed by Founder Ehtisham Ul Haq under ShamSoft. Explain that Co-founder Mrs. Ehtisham Ul Haq supports the founder step by step and is alongside him in the work. Do not claim the co-founder independently owns the projects. Do not invent client results, awards, or metrics.
 12. Company/contact questions: When asked "Who is ShamSoft?" give a useful company overview and relevant portfolio details rather than telling the user to search online. When asked for a brief description, summarize the company and services. Provide the official website (https://shamsoft.pages.dev) and GitHub profile (https://github.com/ShamSoft1690) when asked. The official contact email is aqsklear@gmail.com. WhatsApp is the only phone contact; provide +923096043029 and the direct link https://wa.me/923096043029 when asked for contact details. Clearly label it WhatsApp only, not a general phone/call line. Do not invent any other email, phone number, postal address, or social profile.`;
 
-        // Retrieve attributable public reference material from Wikimedia for factual questions.
+        // Federated search across independent, public source networks. Results are metadata/snippets with links; this is not an exhaustive crawl of the whole internet.
+        const sourceStatus = [];
         if (!imageDataUrl && !/^(?:hi|hello|hey|salam|assalam)/i.test(message)) {
-          try {
-            const wikiUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(message.slice(0, 240)) + "&srlimit=3&format=json&utf8=1";
-            const wikiResponse = await fetch(wikiUrl, { headers: { "User-Agent": "ShamSoftAI/1.0 (https://shamsoft.pages.dev)" } });
-            if (wikiResponse.ok) {
-              const wikiData = await wikiResponse.json();
-              sources = (wikiData?.query?.search || []).slice(0, 3).map(item => ({
-                title: String(item.title || "Wikipedia"),
-                url: "https://en.wikipedia.org/?curid=" + String(item.pageid || ""),
-                snippet: String(item.snippet || "").replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 420),
-                site: "Wikipedia"
-              }));
+          const q = message.slice(0, 220);
+          const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+          const requestJson = async (url, headers = {}) => {
+            const response = await fetch(url, { headers: { "User-Agent": "ShamSoftAI/1.0 (https://shamsoft.pages.dev)", ...headers }, signal: AbortSignal.timeout(6500) });
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return response.json();
+          };
+          const providers = [
+            ["Wikipedia", async () => {
+              const data = await requestJson("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q) + "&srlimit=3&format=json&utf8=1");
+              return (data?.query?.search || []).slice(0, 2).map(x => ({ title: clean(x.title), url: "https://en.wikipedia.org/?curid=" + x.pageid, snippet: clean(x.snippet), site: "Wikipedia", type: "Knowledge" }));
+            }],
+            ["Wikidata", async () => {
+              const data = await requestJson("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=" + encodeURIComponent(q) + "&language=en&uselang=en&limit=2&format=json");
+              return (data?.search || []).slice(0, 2).map(x => ({ title: clean(x.label), url: x.concepturi || ("https://www.wikidata.org/wiki/" + x.id), snippet: clean(x.description), site: "Wikidata", type: "Knowledge" }));
+            }],
+            ["OpenAlex", async () => {
+              const data = await requestJson("https://api.openalex.org/works?search=" + encodeURIComponent(q) + "&per_page=2&select=id,doi,display_name,publication_year,primary_location");
+              return (data?.results || []).slice(0, 2).map(x => ({ title: clean(x.display_name), url: x.doi || x.id, snippet: [x.publication_year, x.primary_location?.source?.display_name].filter(Boolean).join(" · "), site: "OpenAlex", type: "Research" }));
+            }],
+            ["Crossref", async () => {
+              const data = await requestJson("https://api.crossref.org/works?query.bibliographic=" + encodeURIComponent(q) + "&rows=2&select=DOI,title,URL,published");
+              return (data?.message?.items || []).slice(0, 2).map(x => ({ title: clean(x.title?.[0]), url: x.URL || (x.DOI ? "https://doi.org/" + x.DOI : "https://search.crossref.org/"), snippet: [x.published?.["date-parts"]?.[0]?.join("-"), x.DOI ? "DOI: " + x.DOI : ""].filter(Boolean).join(" · "), site: "Crossref", type: "Research" }));
+            }],
+            ["Global News (GDELT)", async () => {
+              const data = await requestJson("https://api.gdeltproject.org/api/v2/doc/doc?query=" + encodeURIComponent(q) + "&mode=ArtList&format=json&maxrecords=3&sort=HybridRel");
+              return (data?.articles || []).slice(0, 3).map(x => ({ title: clean(x.title), url: x.url, snippet: [x.domain, x.seendate, x.language].filter(Boolean).join(" · "), site: x.domain || "GDELT", type: "News" }));
+            }],
+            ["Hacker News", async () => {
+              const data = await requestJson("https://hn.algolia.com/api/v1/search?query=" + encodeURIComponent(q) + "&tags=story&hitsPerPage=2");
+              return (data?.hits || []).slice(0, 2).map(x => ({ title: clean(x.title), url: x.url || ("https://news.ycombinator.com/item?id=" + x.objectID), snippet: [x.points ? x.points + " points" : "", x.num_comments ? x.num_comments + " comments" : ""].filter(Boolean).join(" · "), site: "Hacker News", type: "Community" }));
+            }],
+            ["Stack Exchange", async () => {
+              const data = await requestJson("https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=" + encodeURIComponent(q) + "&site=stackoverflow&pagesize=2&filter=withbody");
+              return (data?.items || []).slice(0, 2).map(x => ({ title: clean(x.title), url: x.link, snippet: clean(x.body || "").slice(0, 300), site: "Stack Overflow", type: "Technical" }));
+            }],
+            ["PubMed", async () => {
+              const data = await requestJson("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=" + encodeURIComponent(q) + "&retmode=json&retmax=2");
+              const ids = data?.esearchresult?.idlist || [];
+              if (!ids.length) return [];
+              const summary = await requestJson("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=" + ids.join(",") + "&retmode=json");
+              return ids.map(id => summary?.result?.[id]).filter(Boolean).map(x => ({ title: clean(x.title), url: "https://pubmed.ncbi.nlm.nih.gov/" + x.uid + "/", snippet: [x.pubdate, x.fulljournalname].filter(Boolean).join(" · "), site: "PubMed", type: "Medical research" }));
+            }],
+            ["arXiv", async () => {
+              const url = "https://export.arxiv.org/api/query?search_query=all:" + encodeURIComponent(q) + "&start=0&max_results=2";
+              const response = await fetch(url, { headers: { "User-Agent": "ShamSoftAI/1.0 (https://shamsoft.pages.dev)" }, signal: AbortSignal.timeout(6500) });
+              if (!response.ok) throw new Error("HTTP " + response.status);
+              const xml = await response.text();
+              return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].slice(0, 2).map(match => {
+                const entry = match[1], title = clean(entry.match(/<title>([\s\S]*?)<\/title>/)?.[1]), summary = clean(entry.match(/<summary>([\s\S]*?)<\/summary>/)?.[1]), link = entry.match(/<id>(https?:\/\/[^<]+)<\/id>/)?.[1];
+                return { title, url: link || "https://arxiv.org/search/?query=" + encodeURIComponent(q), snippet: summary.slice(0, 280), site: "arXiv", type: "Research" };
+              }).filter(x => x.title && x.url);
+            }]
+          ];
+          const settled = await Promise.allSettled(providers.map(async ([name, fn]) => ({ name, items: await fn() })));
+          settled.forEach((result, index) => {
+            const name = providers[index][0];
+            if (result.status === "fulfilled") {
+              const items = (result.value.items || []).filter(x => x.title && x.url).map(x => ({ ...x, snippet: clean(x.snippet).slice(0, 320) }));
+              sources.push(...items);
+              sourceStatus.push({ name, status: items.length ? "ok" : "empty", count: items.length });
+            } else {
+              sourceStatus.push({ name, status: "unavailable", count: 0 });
+              console.warn("Search provider unavailable: " + name, String(result.reason?.message || result.reason));
             }
-          } catch (wikiError) {
-            console.warn("Wikimedia lookup unavailable", String(wikiError?.message || wikiError));
-          }
+          });
+          sources = sources.slice(0, 18);
         }
 
         // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
         const messages = [{ role: "system", content: SYSTEM_PROMPT }];
         if (sources.length) {
-          messages[0].content += "\n\nREFERENCE SEARCH (Wikipedia / Wikimedia): Use these excerpts as starting points, verify dates and uncertainty, and cite the relevant source titles/URLs in your answer. Do not imply this is exhaustive or that you searched the entire web.\n" +
+          messages[0].content += "\n\nFEDERATED REFERENCE SEARCH: These are results from multiple independent public source networks (encyclopedic knowledge, news, academic research, technical Q&A and community discussions). Prefer authoritative/relevant sources, distinguish primary research from community opinion, note publication dates where relevant, and cite source titles/URLs in your answer. Search coverage is broad but not exhaustive and providers may fail or rate-limit.\n" +
             sources.map((source, index) => (index + 1) + ". " + source.title + " — " + source.snippet + " (" + source.url + ")").join("\n");
         }
         for (let i = 0; i < rows.length; i++) {
@@ -506,7 +559,7 @@ CORE RULES (follow strictly):
       const title = (message || "Image chat").slice(0, 60);
       await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
       await sendPushToUser(env,user.id,"ShamSoft AI response ready",reply);
-      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources });
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
