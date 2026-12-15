@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "737410059756",
+    "project_id": "shamsoft-ai",
+    "storage_bucket": "shamsoft-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:737410059756:android:630dcc45a794ea63c744c9",
+        "android_client_info": {
+          "package_name": "com.shamsoft.ai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLcIoQStue-7YO78hih7i7zc1ZxuVaEvQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
