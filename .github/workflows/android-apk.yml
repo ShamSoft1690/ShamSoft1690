@@ -115,7 +115,7 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           python - <<'PY'
-          import os, re, base64
+          import os, re, base64, json
           from pathlib import Path
           gradle = Path("android/app/build.gradle")
           s = gradle.read_text()
@@ -147,9 +147,9 @@ jobs:
               signingConfigs {
                   debug {
                       storeFile file("shamsoft-signing.keystore")
-                      storePassword System.getenv("ANDROID_SIGNING_STORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_SIGNING_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_SIGNING_KEY_PASSWORD")
+                      storePassword ${json.dumps(os.environ["ANDROID_SIGNING_STORE_PASSWORD"])}
+                      keyAlias ${json.dumps(os.environ["ANDROID_SIGNING_KEY_ALIAS"])}
+                      keyPassword ${json.dumps(os.environ["ANDROID_SIGNING_KEY_PASSWORD"])}
                   }
               }
               """
@@ -160,10 +160,6 @@ jobs:
           gradle.write_text(s)
           PY
       - name: Build installable debug APK
-        env:
-          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleDebug --no-daemon
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
