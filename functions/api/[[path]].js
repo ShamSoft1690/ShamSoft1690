@@ -459,6 +459,18 @@ CORE RULES (follow strictly):
               const summary = await requestJson("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=" + ids.join(",") + "&retmode=json");
               return ids.map(id => summary?.result?.[id]).filter(Boolean).map(x => ({ title: clean(x.title), url: "https://pubmed.ncbi.nlm.nih.gov/" + x.uid + "/", snippet: [x.pubdate, x.fulljournalname].filter(Boolean).join(" · "), site: "PubMed", type: "Medical research" }));
             }],
+            ["Open Library", async () => {
+              const data = await requestJson("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&limit=2&fields=title,author_name,first_publish_year,key");
+              return (data?.docs || []).slice(0, 2).map(x => ({ title: clean(x.title), url: "https://openlibrary.org" + x.key, snippet: [x.author_name?.slice(0, 3)?.join(", "), x.first_publish_year].filter(Boolean).join(" · "), site: "Open Library", type: "Books" }));
+            }],
+            ["Internet Archive", async () => {
+              const data = await requestJson("https://archive.org/advancedsearch.php?q=" + encodeURIComponent(q) + "&fl[]=identifier,title,description&rows=2&page=1&output=json");
+              return (data?.response?.docs || []).slice(0, 2).map(x => ({ title: clean(x.title), url: "https://archive.org/details/" + encodeURIComponent(x.identifier), snippet: clean(x.description).slice(0, 280), site: "Internet Archive", type: "Digital archive" }));
+            }],
+            ["GitHub", async () => {
+              const data = await requestJson("https://api.github.com/search/repositories?q=" + encodeURIComponent(q) + "&sort=stars&order=desc&per_page=2", { Accept: "application/vnd.github+json" });
+              return (data?.items || []).slice(0, 2).map(x => ({ title: clean(x.full_name), url: x.html_url, snippet: clean(x.description), site: "GitHub", type: "Open-source code" }));
+            }],
             ["arXiv", async () => {
               const url = "https://export.arxiv.org/api/query?search_query=all:" + encodeURIComponent(q) + "&start=0&max_results=2";
               const response = await fetch(url, { headers: { "User-Agent": "ShamSoftAI/1.0 (https://shamsoft.pages.dev)" }, signal: AbortSignal.timeout(6500) });
