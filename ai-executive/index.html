@@ -2325,88 +2325,123 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
 }
 </style>
 
-<!-- Android build trigger: resilient WebView retry and branded connection recovery are configured in the native build workflow. -->
+<!-- Consolidated Android chat header/layout fix -->
+<style id="shamsoft-android-chat-header-consolidated">
+/* Native WebView owns the status-bar inset. Never add a second top offset here. */
+.capacitor-native .chat-shell{box-sizing:border-box!important;padding-top:0!important}
 
-<style id="shamsoft-header-logo-final-fix">
-/* Use the same bundled app icon in both the workspace header and chat header. */
-#appShell .top-header-logo,#appShell #assistant .chat-header-logo{display:block!important;object-fit:contain!important;object-position:center!important;aspect-ratio:1/1!important;flex:0 0 auto!important;max-width:none!important;max-height:none!important;background:transparent!important;border:0!important;overflow:visible!important}
-#appShell #assistant .chat-header-logo{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;border-radius:10px!important;padding:0!important;box-shadow:0 2px 9px rgba(20,150,130,.18)!important}
-#appShell #assistant .chat-header-left{gap:9px!important}
-@media(max-width:600px){#appShell #assistant .chat-header-logo{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important}}
-</style>
-
-
-<style id="shamsoft-chat-header-scroll-recovery">
-/* Restore the actual chat toolbar; the workspace toolbar remains intentionally hidden in chat mode. */
-#appShell>#assistant.page.active{display:flex!important;flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:hidden!important;padding:0!important}
-#appShell>#assistant.page.active>.chat-shell{
-  position:relative!important;inset:auto!important;top:auto!important;
-  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
-  width:100%!important;max-width:920px!important;height:100%!important;
-  min-height:0!important;max-height:100%!important;margin:0 auto!important;
-  overflow:hidden!important;transform:none!important;
+/* The assistant section is a direct child of .main. Keep the chat shell in normal flex flow. */
+#appShell>.main>#assistant.page.active{
+  position:relative!important;display:flex!important;flex:1 1 0!important;
+  flex-direction:column!important;width:100%!important;height:0!important;
+  min-width:0!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
 }
-#appShell>#assistant.page.active .chat-header-bar{
-  display:flex!important;visibility:visible!important;opacity:1!important;
-  position:relative!important;z-index:20!important;flex:0 0 60px!important;
-  width:100%!important;height:60px!important;min-height:60px!important;max-height:60px!important;
-  align-items:center!important;justify-content:space-between!important;gap:10px!important;
-  padding:7px 12px!important;margin:0!important;overflow:visible!important;
-  background:var(--surface,#fff)!important;border-bottom:1px solid var(--border,#e5e9e7)!important;
+#appShell>.main>#assistant.page.active>.chat-shell{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex:1 1 0!important;flex-direction:column!important;width:100%!important;
+  height:100%!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:100%!important;margin:0!important;
+  padding:0!important;box-sizing:border-box!important;overflow:hidden!important;
+  transform:none!important;
 }
-#appShell>#assistant.page.active .chat-header-left{display:flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;visibility:visible!important}
-#appShell>#assistant.page.active .chat-header-left .chat-menu-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;flex:0 0 40px!important;width:40px!important;height:40px!important;align-items:center!important;justify-content:center!important}
-#appShell>#assistant.page.active .chat-header-logo{display:block!important;visibility:visible!important;opacity:1!important;width:34px!important;height:34px!important;min-width:34px!important;object-fit:contain!important}
-#appShell>#assistant.page.active .chat-header-actions{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex:0 0 auto!important;margin-left:auto!important}
-#appShell>#assistant.page.active .chat-new-btn,
-#appShell>#assistant.page.active .chat-theme-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:40px!important;min-height:40px!important}
-#appShell>#assistant.page.active .chat-body{
-  display:flex!important;visibility:visible!important;flex:1 1 0!important;
-  width:100%!important;height:0!important;min-height:0!important;max-height:none!important;
-  flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+
+/* Stable toolbar: menu + brand on the left, New Chat + theme on the right. */
+#appShell>.main>#assistant.page.active .chat-header-bar{
+  position:relative!important;display:flex!important;flex:0 0 62px!important;
+  width:100%!important;height:62px!important;min-height:62px!important;
+  max-height:62px!important;box-sizing:border-box!important;
+  align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;padding:6px 12px!important;margin:0!important;
+  overflow:visible!important;z-index:30!important;
+  background:var(--surface,#fff)!important;
+  border-bottom:1px solid var(--border,#e5e9e7)!important;
+}
+#appShell>.main>#assistant.page.active .chat-header-left{
+  display:flex!important;flex:1 1 auto!important;min-width:0!important;
+  align-items:center!important;gap:8px!important;visibility:visible!important;
+}
+#appShell>.main>#assistant.page.active .chat-menu-toggle{
+  display:inline-flex!important;flex:0 0 38px!important;width:38px!important;
+  min-width:38px!important;height:40px!important;align-items:center!important;
+  justify-content:center!important;visibility:visible!important;opacity:1!important;
+  color:var(--text,#26333a)!important;font-size:21px!important;
+}
+#appShell>.main>#assistant.page.active .chat-header-logo{
+  display:block!important;flex:0 0 34px!important;width:34px!important;
+  min-width:34px!important;height:34px!important;min-height:34px!important;
+  max-width:34px!important;max-height:34px!important;object-fit:contain!important;
+  object-position:center!important;visibility:visible!important;opacity:1!important;
+  padding:0!important;border:0!important;border-radius:9px!important;background:transparent!important;
+}
+#appShell>.main>#assistant.page.active .chat-title-wrap{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  min-width:0!important;max-width:none!important;overflow:hidden!important;
+  visibility:visible!important;gap:1px!important;
+}
+#appShell>.main>#assistant.page.active .chat-title-wrap b{
+  display:block!important;max-width:100%!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:var(--text,#26333a)!important;font-size:14px!important;font-weight:700!important;
+}
+#appShell>.main>#assistant.page.active .chat-title-wrap small{
+  display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  white-space:nowrap!important;color:var(--text-secondary,#7b858b)!important;font-size:10px!important;
+}
+#appShell>.main>#assistant.page.active .chat-header-actions{
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;
+  justify-content:flex-end!important;gap:7px!important;margin-left:auto!important;
+  min-width:0!important;visibility:visible!important;opacity:1!important;
+}
+#appShell>.main>#assistant.page.active .chat-new-btn{
+  display:inline-flex!important;flex:0 0 auto!important;width:auto!important;
+  min-width:40px!important;height:40px!important;min-height:40px!important;
+  align-items:center!important;justify-content:center!important;gap:6px!important;
+  padding:0 11px!important;border:1px solid var(--border,#e1e7ea)!important;
+  border-radius:12px!important;background:var(--surface,#fff)!important;
+  color:var(--text,#26333a)!important;font-size:12px!important;font-weight:650!important;
+  white-space:nowrap!important;visibility:visible!important;opacity:1!important;
+  pointer-events:auto!important;touch-action:manipulation!important;
+}
+#appShell>.main>#assistant.page.active .chat-new-btn svg{
+  display:block!important;flex:0 0 19px!important;width:19px!important;height:19px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:2!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#appShell>.main>#assistant.page.active .chat-new-btn span{display:inline!important}
+#appShell>.main>#assistant.page.active .chat-theme-toggle{
+  display:inline-flex!important;flex:0 0 40px!important;width:40px!important;
+  min-width:40px!important;height:40px!important;min-height:40px!important;
+  align-items:center!important;justify-content:center!important;
+  border:1px solid var(--border,#e1e7ea)!important;border-radius:12px!important;
+  background:var(--surface,#fff)!important;color:var(--text,#26333a)!important;
+  font-size:19px!important;line-height:1!important;visibility:visible!important;
+  opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;
+}
+
+/* Keep the conversation and composer below the fixed-height toolbar. */
+#appShell>.main>#assistant.page.active .chat-body{
+  position:relative!important;display:flex!important;flex:1 1 0!important;
+  width:100%!important;height:0!important;min-width:0!important;min-height:0!important;
+  max-height:none!important;flex-direction:column!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
   touch-action:pan-y!important;
 }
-#appShell>#assistant.page.active .chat-messages{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;width:100%!important;min-height:0!important;overflow:visible!important}
-#appShell>#assistant.page.active .chat-compose-wrap{display:block!important;visibility:visible!important;flex:0 0 auto!important;width:100%!important;position:relative!important;z-index:10!important}
-#appShell>#assistant.page.active .chat-compose{display:flex!important;visibility:visible!important}
-#appShell>.side.open{transform:translateX(0)!important;visibility:visible!important;opacity:1!important}
-#appShell #sidebarBackdrop.show{display:block!important;visibility:visible!important;opacity:1!important}
-@media(max-width:600px){
- #appShell>#assistant.page.active .chat-header-bar{padding:6px 8px!important;gap:6px!important}
- #appShell>#assistant.page.active .chat-header-left{gap:6px!important}
- #appShell>#assistant.page.active .chat-header-logo{width:30px!important;height:30px!important;min-width:30px!important}
- #appShell>#assistant.page.active .chat-title-wrap{min-width:0!important}
- #appShell>#assistant.page.active .chat-title-wrap b{display:block!important;max-width:30vw!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
- #appShell>#assistant.page.active .chat-new-btn{width:40px!important;height:40px!important;padding:0!important}
- #appShell>#assistant.page.active .chat-new-btn span{display:none!important}
- #appShell>#assistant.page.active .chat-theme-toggle{width:38px!important;height:38px!important;min-width:38px!important}
+#appShell>.main>#assistant.page.active .chat-messages{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:100%!important;min-width:0!important;min-height:0!important;overflow:visible!important;
 }
-@media(max-width:900px){
- #appShell>.side{z-index:1002!important;pointer-events:auto!important}
- #appShell #sidebarBackdrop{z-index:1001!important}
+#appShell>.main>#assistant.page.active .chat-compose-wrap{
+  display:block!important;position:relative!important;flex:0 0 auto!important;
+  width:100%!important;min-width:0!important;z-index:20!important;
+  padding-bottom:max(10px,env(safe-area-inset-bottom))!important;
 }
-</style>
-
-
-<style id="shamsoft-android-chat-layout-voice-v2">
-/* Correct DOM path: the assistant section lives inside .main, not directly inside #appShell. */
-#appShell>.main>#assistant.page.active{display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;overflow:hidden!important}
-#appShell>.main>#assistant.page.active>.chat-shell{position:relative!important;inset:auto!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;max-width:none!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%!important;margin:0!important;overflow:hidden!important}
-#appShell>.main>#assistant.page.active .chat-header-bar{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:30!important;flex:0 0 60px!important;width:100%!important;height:60px!important;min-height:60px!important;max-height:60px!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:6px 12px!important;margin:0!important;overflow:visible!important;background:var(--surface)!important;border-bottom:1px solid var(--border)!important}
-#appShell>.main>#assistant.page.active .chat-header-left{display:flex!important;visibility:visible!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;gap:9px!important}
-#appShell>.main>#assistant.page.active .chat-menu-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important}
-#appShell>.main>#assistant.page.active .chat-header-logo{display:block!important;visibility:visible!important;opacity:1!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;object-fit:contain!important;object-position:center!important}
-#appShell>.main>#assistant.page.active .chat-title-wrap{display:block!important;visibility:visible!important;min-width:0!important}
-#appShell>.main>#assistant.page.active .chat-header-actions{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex:0 0 auto!important;margin-left:auto!important}
-#appShell>.main>#assistant.page.active .chat-new-btn,#appShell>.main>#assistant.page.active .chat-theme-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:40px!important;min-height:40px!important}
-#appShell>.main>#assistant.page.active .chat-body{display:flex!important;visibility:visible!important;flex:1 1 0!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
-#appShell>.main>#assistant.page.active .chat-messages{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;width:100%!important;min-width:0!important;min-height:0!important;overflow:visible!important}
-#appShell>.main>#assistant.page.active .chat-compose-wrap{display:block!important;visibility:visible!important;position:relative!important;z-index:20!important;flex:0 0 auto!important;width:100%!important}
 #appShell>.main>#assistant.page.active .chat-compose{display:flex!important;visibility:visible!important}
-#appShell>.main>#assistant.page.active .chat-header-logo{border:0!important;background:transparent!important;border-radius:9px!important}
 #appShell>.side.open{transform:translateX(0)!important;visibility:visible!important;opacity:1!important}
 #appShell #sidebarBackdrop.show{display:block!important;visibility:visible!important;opacity:1!important}
+
+/* Preserve voice controls and mobile touch targets. */
 .voice-control-panel{display:flex!important;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 12px;margin:0 0 8px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 5px 18px rgba(30,42,50,.07)}
 .voice-control-panel[hidden]{display:none!important}
 .voice-waveform{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:92px;padding:0 7px;border-radius:9px;background:color-mix(in srgb,var(--primary) 9%,var(--surface));overflow:hidden}
@@ -2419,37 +2454,26 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
 #voiceLanguage{max-width:112px;min-height:32px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
 #voicePauseBtn,#voiceStopBtn,#voiceCloseBtn{min-height:34px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:11px}
 #voiceStopBtn{background:var(--primary);border-color:var(--primary);color:white}
-@media(max-width:900px){
- #appShell>.main>#assistant.page.active .chat-header-bar{flex-basis:60px!important;height:60px!important;min-height:60px!important;padding:5px 8px!important;gap:6px!important}
+
+@media(max-width:600px){
+ #appShell>.main>#assistant.page.active .chat-header-bar{padding:5px 8px!important;gap:6px!important}
+ #appShell>.main>#assistant.page.active .chat-header-left{gap:6px!important}
  #appShell>.main>#assistant.page.active .chat-header-logo{flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important}
- #appShell>.main>#assistant.page.active .chat-title-wrap b{display:block!important;max-width:30vw!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
- #appShell>.main>#assistant.page.active .chat-new-btn{width:40px!important;height:40px!important;padding:0!important}
- #appShell>.main>#assistant.page.active .chat-new-btn span{display:none!important}
- #appShell>.main>#assistant.page.active .chat-theme-toggle{width:38px!important;height:38px!important;min-width:38px!important}
- #appShell>.side{z-index:1002!important;pointer-events:auto!important}
- #appShell #sidebarBackdrop{z-index:1001!important}
-}
-</style>
-
-
-<style id="shamsoft-android-header-final-visibility">
-/* Final Android WebView header sizing: preserve all three controls and the brand mark. */
-@media(max-width:900px){
-  #appShell .main #assistant.page.active .chat-shell{display:flex!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}
-  #appShell .main #assistant.page.active .chat-header-bar{display:flex!important;flex:0 0 62px!important;height:62px!important;min-height:62px!important;max-height:62px!important;width:100%!important;box-sizing:border-box!important;align-items:center!important;justify-content:space-between!important;padding:6px 10px!important;gap:8px!important;overflow:visible!important;position:relative!important;z-index:50!important}
-  #appShell .main #assistant.page.active .chat-header-left{display:flex!important;flex:1 1 auto!important;align-items:center!important;min-width:0!important;gap:7px!important}
-  #appShell .main #assistant.page.active .chat-menu-toggle{display:inline-flex!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important}
-  #appShell .main #assistant.page.active .chat-header-logo{display:block!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;object-fit:contain!important;visibility:visible!important;opacity:1!important}
-  #appShell .main #assistant.page.active .chat-title-wrap{display:block!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
-  #appShell .main #assistant.page.active .chat-header-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;margin-left:auto!important;visibility:visible!important;opacity:1!important}
-  #appShell .main #assistant.page.active .chat-new-btn,#appShell .main #assistant.page.active .chat-theme-toggle{display:inline-flex!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important}
-  #appShell .main #assistant.page.active .chat-new-btn svg{width:20px!important;height:20px!important;display:block!important;stroke:currentColor!important;stroke-width:2!important;fill:none!important}
-  #appShell .main #assistant.page.active .chat-body{flex:1 1 0!important;min-height:0!important;height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+ #appShell>.main>#assistant.page.active .chat-title-wrap b{font-size:13px!important}
+ #appShell>.main>#assistant.page.active .chat-title-wrap small{font-size:9px!important}
+ #appShell>.main>#assistant.page.active .chat-new-btn{padding:0 9px!important}
 }
 @media(max-width:380px){
-  #appShell .main #assistant.page.active .chat-header-bar{gap:5px!important;padding-left:6px!important;padding-right:6px!important}
-  #appShell .main #assistant.page.active .chat-header-logo{flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important}
-  #appShell .main #assistant.page.active .chat-menu-toggle{flex-basis:34px!important;width:34px!important;min-width:34px!important}
-  #appShell .main #assistant.page.active .chat-new-btn,#appShell .main #assistant.page.active .chat-theme-toggle{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ #appShell>.main>#assistant.page.active .chat-header-bar{gap:5px!important;padding-left:6px!important;padding-right:6px!important}
+ #appShell>.main>#assistant.page.active .chat-menu-toggle{flex-basis:34px!important;width:34px!important;min-width:34px!important}
+ #appShell>.main>#assistant.page.active .chat-header-logo{flex-basis:28px!important;width:28px!important;height:28px!important;min-width:28px!important}
+ #appShell>.main>#assistant.page.active .chat-title-wrap small{display:none!important}
+ #appShell>.main>#assistant.page.active .chat-new-btn{width:38px!important;min-width:38px!important;padding:0!important}
+ #appShell>.main>#assistant.page.active .chat-new-btn span{display:none!important}
+ #appShell>.main>#assistant.page.active .chat-theme-toggle{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+}
+@media(max-width:900px){
+ #appShell>.side{z-index:1002!important;pointer-events:auto!important}
+ #appShell #sidebarBackdrop{z-index:1001!important}
 }
 </style>
