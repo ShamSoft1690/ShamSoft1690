@@ -14,7 +14,7 @@ function cookieValue(request, name) {
   const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
   return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
 }
-function setCookie(token) { return "__Host-shamsoft_exec=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800"; }
+function setCookie(token) { return "__Host-shamsoft_exec=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000"; }
 function clearCookie() { return "__Host-shamsoft_exec=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"; }
 async function getUser(request, env) {
   const token = cookieValue(request, "__Host-shamsoft_exec");
@@ -84,7 +84,7 @@ async function activity(env, userId, event, metadata = null) {
 async function createSession(env, userId) {
   const token = randomHex(32), hash = await sha256(token), now = Math.floor(Date.now() / 1000);
   await env.EXEC_DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at,created_at) VALUES(?1,?2,?3,?4)")
-    .bind(hash, userId, now + 604800, new Date().toISOString()).run();
+    .bind(hash, userId, now + 2592000, new Date().toISOString()).run();
   return token;
 }
 export async function onRequest({ request, env }) {
