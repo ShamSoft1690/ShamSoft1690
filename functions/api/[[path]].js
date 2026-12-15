@@ -574,7 +574,12 @@ CORE RULES (follow strictly):
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
       failureStage = "conversation_update";
       const title = (message || "Image chat").slice(0, 60);
-      await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
+      try {
+        await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
+      } catch (conversationUpdateError) {
+        // The assistant reply is already safely stored; a title/last-activity refresh must not discard it.
+        console.warn("Conversation metadata refresh failed", String(conversationUpdateError?.message || conversationUpdateError));
+      }
       await sendPushToUser(env,user.id,"ShamSoft AI response ready",reply);
       return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
     }
