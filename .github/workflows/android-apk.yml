@@ -44,6 +44,23 @@ jobs:
           if [ -f firebase/google-services.json ]; then
             cp firebase/google-services.json android/app/google-services.json
             echo "Firebase Android configuration found."
+            python - <<'PY'
+          from pathlib import Path
+          root = Path("android")
+          top = root / "build.gradle"
+          app = root / "app" / "build.gradle"
+          if top.exists():
+              s = top.read_text()
+              marker = "com.google.gms:google-services"
+              if marker not in s:
+                  s = s.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+                  top.write_text(s)
+          if app.exists():
+              s = app.read_text()
+              if "com.google.gms.google-services" not in s:
+                  s += "\napply plugin: 'com.google.gms.google-services'\n"
+                  app.write_text(s)
+          PY
           else
             echo "::warning::FCM requires firebase/google-services.json for package com.shamsoft.ai."
           fi
@@ -55,6 +72,47 @@ jobs:
         run: npx capacitor-assets generate --android --iconBackgroundColor '#094b46' --splashBackgroundColor '#094b46'
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Set Android version and optional persistent signing key
+        env:
+          ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python - <<'PY'
+          import os, re, base64
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          s = gradle.read_text()
+          code = int(os.environ["BUILD_NUMBER"])
+          s, count = re.subn(r'versionCode\\s+\\d+', f'versionCode {code}', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set Android versionCode")
+          s, count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely set Android versionName")
+          key = os.environ.get("ANDROID_SIGNING_KEYSTORE_BASE64", "").strip()
+          if key:
+              Path("android/app/shamsoft-signing.keystore").write_bytes(base64.b64decode(key))
+              block = """
+              signingConfigs {
+                  debug {
+                      storeFile file("shamsoft-signing.keystore")
+                      storePassword System.getenv("ANDROID_SIGNING_STORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_SIGNING_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_SIGNING_KEY_PASSWORD")
+                  }
+              }
+              """
+              s, count = re.subn(r'android\\s*\\{', lambda m: m.group(0) + block, s, count=1)
+              if count != 1:
+                  raise SystemExit("Could not configure persistent Android signing")
+              print("Persistent Android signing key configured.")
+          else:
+              print("::warning::No persistent signing secrets configured. This APK may require uninstalling an older differently-signed build; configure ANDROID_SIGNING_* repository secrets for seamless future updates.")
+          gradle.write_text(s)
+          PY
       - name: Build installable debug APK
         run: cd android && ./gradlew assembleDebug --no-daemon
       - name: Upload APK artifact
