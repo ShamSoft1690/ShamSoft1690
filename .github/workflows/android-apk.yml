@@ -5,6 +5,7 @@ on:
     branches: [ai-executive-v1]
     paths:
       - 'ai-executive/index.html'
+      - 'functions/api/**'
       - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
