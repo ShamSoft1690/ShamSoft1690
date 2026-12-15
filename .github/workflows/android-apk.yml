@@ -276,7 +276,9 @@ jobs:
                           CookieManager cookies = CookieManager.getInstance();
                           String cookie = cookies.getCookie(target);
                           if (cookie != null && !cookie.isEmpty()) connection.setRequestProperty("Cookie", cookie);
-                          for (String key : suppliedHeaders.keys()) {
+                          java.util.Iterator<String> headerKeys = suppliedHeaders.keys();
+                          while (headerKeys.hasNext()) {
+                              String key = headerKeys.next();
                               if ("content-type".equalsIgnoreCase(key) || "accept".equalsIgnoreCase(key)) {
                                   String value = suppliedHeaders.getString(key);
                                   if (value != null) connection.setRequestProperty(key, value);
