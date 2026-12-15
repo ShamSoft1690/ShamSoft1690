@@ -38,6 +38,7 @@ Through **ShamSoft**, I focus on turning ideas and operational needs into usable
 A completed ShamSoft AI product: an all-in-one agent workspace for conversational assistance, research, reasoning, task management, approvals and content creation. Includes document export workflows (Word, PDF, CSV and PowerPoint), HTML and starter-project generation, and web/Android experiences.
 
 **Status:** Completed  
+**Users:** 1,000+ users (verified)  
 **Live app:** [ShamSoft AI](https://shamsoft-ai-executive.pages.dev/)  
 **Source:** [ShamSoft AI GitHub project](https://github.com/ShamSoft1690/ShamSoft1690/tree/ai-executive-v1/ai-executive)
 
