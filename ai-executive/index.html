@@ -2477,3 +2477,134 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
  #appShell #sidebarBackdrop{z-index:1001!important}
 }
 </style>
+
+<script id="shamsoft-header-runtime-layout-v2">
+(function () {
+  "use strict";
+  function important(el, values) {
+    if (!el) return;
+    Object.keys(values).forEach(function (key) {
+      el.style.setProperty(key, values[key], "important");
+    });
+  }
+  function applyHeaderLayout() {
+    var shell = document.getElementById("appShell");
+    var page = document.getElementById("assistant");
+    if (!shell || !page) return;
+    var bar = page.querySelector(".chat-header-bar");
+    if (!bar) return;
+    var left = bar.querySelector(".chat-header-left");
+    var menu = bar.querySelector(".chat-menu-toggle");
+    var logo = bar.querySelector(".chat-header-logo");
+    var title = bar.querySelector(".chat-title-wrap");
+    var titleText = document.getElementById("chatHeaderTitle");
+    var subtitle = document.getElementById("chatHeaderSub");
+    var actions = bar.querySelector(".chat-header-actions");
+    var newChat = bar.querySelector(".chat-new-btn");
+    var newChatText = newChat && newChat.querySelector("span");
+    var newChatIcon = newChat && newChat.querySelector("svg");
+    var theme = bar.querySelector(".chat-theme-toggle");
+    var narrow = window.innerWidth <= 380;
+
+    important(bar, {
+      "box-sizing":"border-box","position":"relative","display":"flex",
+      "flex":"0 0 62px","width":"100%","height":"62px","min-height":"62px",
+      "max-height":"62px","align-items":"center","justify-content":"space-between",
+      "gap":"7px","padding":"5px 8px","margin":"0","overflow":"visible",
+      "z-index":"30","background":"var(--surface, #ffffff)",
+      "border-bottom":"1px solid var(--border, #e5e9e7)"
+    });
+    important(left, {
+      "box-sizing":"border-box","display":"flex","flex":"1 1 auto","min-width":"0",
+      "width":"auto","height":"100%","align-items":"center","justify-content":"flex-start",
+      "gap":"7px","overflow":"visible","visibility":"visible","opacity":"1"
+    });
+    important(menu, {
+      "box-sizing":"border-box","display":"inline-flex","flex":"0 0 38px",
+      "width":"38px","min-width":"38px","height":"40px","min-height":"40px",
+      "align-items":"center","justify-content":"center","visibility":"visible",
+      "opacity":"1","position":"static","transform":"none","font-size":"21px",
+      "color":"var(--text, #26333a)","background":"var(--chip-bg, #edf3f3)",
+      "border":"1px solid var(--border, #dce4e7)","border-radius":"12px",
+      "padding":"0","margin":"0","pointer-events":"auto"
+    });
+    important(logo, {
+      "box-sizing":"border-box","display":"block","flex":"0 0 32px",
+      "width":"32px","min-width":"32px","max-width":"32px","height":"32px",
+      "min-height":"32px","max-height":"32px","object-fit":"contain",
+      "object-position":"center","visibility":"visible","opacity":"1",
+      "padding":"0","margin":"0","border":"0","border-radius":"8px",
+      "background":"transparent"
+    });
+    important(title, {
+      "box-sizing":"border-box","display":"flex","flex":"1 1 auto",
+      "flex-direction":"column","min-width":"0","max-width":"none","width":"auto",
+      "height":"auto","gap":"1px","overflow":"hidden","visibility":"visible",
+      "opacity":"1","background":"transparent","padding":"0","margin":"0"
+    });
+    important(titleText, {
+      "display":"block","visibility":"visible","opacity":"1","max-width":"100%",
+      "overflow":"hidden","text-overflow":"ellipsis","white-space":"nowrap",
+      "font-size":"14px","line-height":"18px","font-weight":"700",
+      "color":"var(--text, #26333a)","margin":"0"
+    });
+    important(subtitle, {
+      "display":narrow ? "none" : "block","visibility":"visible","opacity":"1",
+      "max-width":"100%","overflow":"hidden","text-overflow":"ellipsis",
+      "white-space":"nowrap","font-size":"10px","line-height":"13px",
+      "color":"var(--text-secondary, #7b858b)","margin":"0"
+    });
+    important(actions, {
+      "box-sizing":"border-box","display":"flex","flex":"0 0 auto",
+      "width":"auto","min-width":"0","height":"100%","align-items":"center",
+      "justify-content":"flex-end","gap":"6px","margin":"0 0 0 auto",
+      "padding":"0","visibility":"visible","opacity":"1","overflow":"visible"
+    });
+    important(newChat, {
+      "box-sizing":"border-box","display":"inline-flex",
+      "flex":narrow ? "0 0 40px" : "0 0 auto",
+      "width":narrow ? "40px" : "auto","min-width":"40px","height":"40px",
+      "min-height":"40px","align-items":"center","justify-content":"center",
+      "gap":"6px","padding":narrow ? "0" : "0 10px","margin":"0",
+      "position":"static","transform":"none","visibility":"visible","opacity":"1",
+      "pointer-events":"auto","touch-action":"manipulation","white-space":"nowrap",
+      "font-size":"12px","font-weight":"650","color":"var(--text, #26333a)",
+      "background":"var(--surface, #ffffff)",
+      "border":"1px solid var(--border, #e1e7ea)","border-radius":"12px"
+    });
+    important(newChatIcon, {
+      "display":"block","flex":"0 0 19px","width":"19px","height":"19px",
+      "fill":"none","stroke":"currentColor","stroke-width":"2",
+      "stroke-linecap":"round","stroke-linejoin":"round"
+    });
+    important(newChatText, {"display":narrow ? "none" : "inline","visibility":"visible"});
+    important(theme, {
+      "box-sizing":"border-box","display":"inline-flex","flex":"0 0 40px",
+      "width":"40px","min-width":"40px","height":"40px","min-height":"40px",
+      "align-items":"center","justify-content":"center","padding":"0","margin":"0",
+      "position":"static","transform":"none","visibility":"visible","opacity":"1",
+      "pointer-events":"auto","touch-action":"manipulation","font-size":"19px",
+      "line-height":"1","color":"var(--text, #26333a)",
+      "background":"var(--surface, #ffffff)",
+      "border":"1px solid var(--border, #e1e7ea)","border-radius":"12px"
+    });
+  }
+  function start() {
+    applyHeaderLayout();
+    var shell = document.getElementById("appShell");
+    if (shell && window.MutationObserver) {
+      var observer = new MutationObserver(function () { applyHeaderLayout(); });
+      observer.observe(shell, {subtree:true, attributes:true, attributeFilter:["class","hidden"]});
+    }
+    window.addEventListener("resize", applyHeaderLayout, {passive:true});
+    window.addEventListener("orientationchange", applyHeaderLayout, {passive:true});
+    document.addEventListener("click", function (event) {
+      if (event.target && (event.target.closest(".chat-header-bar") || event.target.closest("[data-page='assistant']"))) {
+        requestAnimationFrame(applyHeaderLayout);
+      }
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});
+  else start();
+})();
+</script>
