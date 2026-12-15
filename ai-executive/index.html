@@ -2192,3 +2192,26 @@ function downloadProjectZip(kind){
 </style>
 
 \n<style id="shamsoft-final-statusbar-and-download-fix">\n/* Android uses native window insets; do not add a second hard-coded 28px offset. */\n@media(max-width:900px){#appShell:has(#assistant.page.active)>.main{padding-top:0!important}#appShell #assistant.page.active>.chat-shell{top:0!important;height:100%!important;max-height:100%!important;padding-top:0!important}#appShell #assistant.page.active .chat-header-bar{margin-top:0!important;flex:0 0 58px!important;height:58px!important;min-height:58px!important;padding-top:5px!important}}\n.msg-downloads a[aria-busy="true"]{opacity:.75;pointer-events:none}\n</style>\n
+<style id="shamsoft-attachment-menu-dark-theme-fix">
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu{
+ background:#18221f!important;color:#e8f1ed!important;border:1px solid #34483f!important;
+ box-shadow:0 14px 40px rgba(0,0,0,.48)!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attachment-action,
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu button.attachment-action{
+ background:transparent!important;color:#e8f1ed!important;border-color:transparent!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attachment-action span:not(.attach-menu-icon){
+ color:#e8f1ed!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attachment-action:hover,
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attachment-action:active{
+ background:#263b33!important;color:#fff!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-menu-icon{
+ background:#24483e!important;color:#55c8b2!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-menu-icon svg{
+ stroke:currentColor!important;
+}
+</style>
