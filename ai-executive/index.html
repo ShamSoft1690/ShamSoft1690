@@ -769,6 +769,42 @@ html[data-theme="dark"] .profile-avatar{background:linear-gradient(145deg,#245e5
 @media(max-width:380px){.chat-compose .chat-icon-btn{width:32px!important;min-width:32px!important;flex-basis:32px!important}.chat-send{width:42px!important;min-width:42px!important;flex-basis:42px!important;height:42px!important;min-height:42px!important}}
 @media(prefers-reduced-motion:reduce){.assistant-message,.typing-brand>img,.typing-dots i,.chat-welcome-orb{animation:none!important;transition:none!important}}
 
+
+/* Native insets + animated premium sign-in experience */
+.capacitor-native .top{height:calc(64px + max(env(safe-area-inset-top),24px));min-height:calc(64px + max(env(safe-area-inset-top),24px));padding-top:max(env(safe-area-inset-top),24px)}
+.capacitor-native .main{padding-top:0}
+.capacitor-native .assistant-home{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.prelogin-gate,.auth-gate{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 18% 18%,rgba(26,174,159,.20),transparent 36%),radial-gradient(ellipse at 85% 78%,rgba(76,115,214,.18),transparent 34%),linear-gradient(135deg,#071a20 0%,#0b2529 48%,#101c31 100%);color:#f4fbfa}
+.prelogin-gate::before,.auth-gate::before{content:"";position:absolute;z-index:-1;width:72vw;height:72vw;min-width:420px;min-height:420px;left:-22%;top:-30%;border-radius:50%;background:conic-gradient(from 0deg,rgba(25,190,168,.30),rgba(75,118,225,.18),rgba(25,190,168,.05),rgba(25,190,168,.30));filter:blur(65px);animation:shamsoftAura 18s linear infinite;pointer-events:none}
+.prelogin-gate::after,.auth-gate::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.16;background-image:radial-gradient(rgba(210,248,239,.8) .7px,transparent .7px);background-size:28px 28px;mask-image:linear-gradient(135deg,#000,transparent 80%);pointer-events:none}
+.prelogin-header{position:relative;z-index:1;padding:22px clamp(18px,5vw,64px);border-bottom:1px solid rgba(221,248,242,.12);background:rgba(4,18,23,.25);backdrop-filter:blur(18px)}
+.prelogin-brand b{color:#f2fbf8;letter-spacing:.16em}.prelogin-brand small{color:#9bbdb8}
+.prelogin-center{position:relative;z-index:1;width:min(720px,calc(100% - 32px));margin:auto;padding:clamp(30px,7vh,76px) clamp(18px,5vw,46px);text-align:center;border:1px solid rgba(225,250,245,.16);border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035));box-shadow:0 30px 100px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.14);backdrop-filter:blur(22px)}
+.prelogin-center .assistant-orb{width:78px;height:78px;margin:0 auto 24px;border:1px solid rgba(255,255,255,.32);border-radius:25px;background:linear-gradient(145deg,#31d5bd,#087b83 60%,#3157a5);box-shadow:0 0 0 10px rgba(35,196,174,.08),0 0 60px rgba(30,208,184,.34);animation:shamsoftFloat 5s ease-in-out infinite}
+.prelogin-center .eyebrow{color:#65e1cd;letter-spacing:.24em}
+.prelogin-center h1{max-width:620px;margin:12px auto;color:#f5fbfa;font-size:clamp(30px,6vw,54px);line-height:1.08;letter-spacing:-.045em}
+.prelogin-center p,.prelogin-foot{color:#b3cbc8}
+.prelogin-compose{display:flex;align-items:center;gap:12px;margin:28px auto 14px;padding:10px 12px 10px 18px;max-width:590px;border:1px solid rgba(221,248,242,.25);border-radius:18px;background:rgba(4,17,23,.55);box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.prelogin-compose textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:transparent;color:#f5fbfa;font:inherit}
+.prelogin-compose textarea::placeholder{color:#9bb5b3}
+.prelogin-compose .btn.primary,.prelogin-login{border:0;background:linear-gradient(135deg,#20bda8,#087e82);color:#fff;box-shadow:0 8px 25px rgba(18,181,161,.24)}
+.prelogin-login{padding:10px 18px}
+.prelogin-foot{font-size:12px}
+.auth-gate{padding:28px 18px}
+.auth-card{position:relative;z-index:1;width:min(460px,100%);padding:clamp(24px,5vw,36px);border:1px solid rgba(225,250,245,.18);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.06));box-shadow:0 28px 90px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.15);backdrop-filter:blur(24px);color:#f5fbfa}
+.auth-card .brand b,.auth-card h1{color:#f5fbfa}.auth-card .brand small,.auth-card p,.auth-card label,.auth-switch{color:#b3cbc8}
+.auth-card .eyebrow{color:#65e1cd}
+.auth-card .field{border:1px solid rgba(225,250,245,.18);border-radius:12px;background:rgba(3,18,23,.45);color:#f5fbfa;padding:13px 14px}
+.auth-card .field::placeholder{color:#88a6a3}
+.auth-card .btn{min-height:44px;border-radius:12px}
+.auth-card .btn.primary{background:linear-gradient(135deg,#20bda8,#087e82);border-color:transparent;color:#fff}
+.auth-card .btn:not(.primary){background:rgba(255,255,255,.08);border-color:rgba(225,250,245,.16);color:#e8f5f2}
+.auth-card .auth-error{color:#ffb8b8}
+@keyframes shamsoftAura{0%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(18vw,20vh,0) rotate(180deg)}100%{transform:translate3d(0,0,0) rotate(360deg)}}
+@keyframes shamsoftFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media(max-width:600px){.prelogin-header{padding:14px 16px}.prelogin-center{border-radius:22px;padding:34px 18px}.prelogin-center .assistant-orb{width:64px;height:64px;border-radius:20px}.prelogin-compose{margin-top:22px}.auth-card{border-radius:22px}}
+@media(prefers-reduced-motion:reduce){.prelogin-gate::before,.prelogin-center .assistant-orb{animation:none}}
+
 </style>
 <style>
 /* SINGLE AUTHORITATIVE APP LAYOUT — desktop + mobile */
