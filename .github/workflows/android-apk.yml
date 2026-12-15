@@ -5,6 +5,7 @@ on:
     branches: [ai-executive-v1]
     paths:
       - 'ai-executive/index.html'
+      - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
 jobs:
@@ -143,15 +144,15 @@ jobs:
           if len(key_bytes) < 1024:
               raise SystemExit("Decoded Android keystore is unexpectedly small; check ANDROID_SIGNING_KEYSTORE_BASE64.")
           Path("android/app/shamsoft-signing.keystore").write_bytes(key_bytes)
-          block = """
-              signingConfigs {
-                  debug {
+          block = f"""
+              signingConfigs {{
+                  debug {{
                       storeFile file("shamsoft-signing.keystore")
-                      storePassword ${json.dumps(os.environ["ANDROID_SIGNING_STORE_PASSWORD"])}
-                      keyAlias ${json.dumps(os.environ["ANDROID_SIGNING_KEY_ALIAS"])}
-                      keyPassword ${json.dumps(os.environ["ANDROID_SIGNING_KEY_PASSWORD"])}
-                  }
-              }
+                      storePassword {json.dumps(os.environ["ANDROID_SIGNING_STORE_PASSWORD"])}
+                      keyAlias {json.dumps(os.environ["ANDROID_SIGNING_KEY_ALIAS"])}
+                      keyPassword {json.dumps(os.environ["ANDROID_SIGNING_KEY_PASSWORD"])}
+                  }}
+              }}
               """
           s, count = re.subn(r'android\s*\{', lambda m: m.group(0) + block, s, count=1)
           if count != 1:
