@@ -1248,38 +1248,60 @@ function addPreset(t){addTask(t);go('tasks')}
 let selectedImage=null,recognition=null,voiceActive=false,voicePaused=false;
 function toggleAttachmentMenu(){const menu=document.getElementById('attachmentMenu');if(menu)menu.hidden=!menu.hidden}
 document.addEventListener('click',e=>{const menu=document.getElementById('attachmentMenu');if(menu&&!menu.hidden&&!e.target.closest('#attachmentMenu')&&!e.target.closest('#attachmentMenuBtn'))menu.hidden=true});
-function previewImage(e){const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){document.getElementById('voiceStatus').textContent='Please choose an image file.';return}if(selectedImage?.url)URL.revokeObjectURL(selectedImage.url);selectedImage={name:file.name,url:URL.createObjectURL(file)};document.getElementById('previewImg').src=selectedImage.url;document.getElementById('imageName').textContent=file.name;document.getElementById('imagePreview').hidden=false;document.getElementById('voiceStatus').textContent='Image selected for reference. It stays in this browser tab only.'}function clearImage(){if(selectedImage?.url)URL.revokeObjectURL(selectedImage.url);selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('imagePreview').hidden=true}async function toggleVoice(){
- const native=window.Capacitor?.Plugins?.SpeechRecognition;
- if(native){
-  if(voiceActive){try{await native.stop()}catch{}return}
-  const input=document.getElementById('assistantInput')||document.getElementById('askInput');
-  const status=document.getElementById('voiceStatus');
-  try{
+function previewImage(e){const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){document.getElementById('voiceStatus').textContent='Please choose an image file.';return}if(selectedImage?.url)URL.revokeObjectURL(selectedImage.url);selectedImage={name:file.name,url:URL.createObjectURL(file)};document.getElementById('previewImg').src=selectedImage.url;document.getElementById('imageName').textContent=file.name;document.getElementById('imagePreview').hidden=false;document.getElementById('voiceStatus').textContent='Image selected for reference. It stays in this browser tab only.'}function clearImage(){if(selectedImage?.url)URL.revokeObjectURL(selectedImage.url);selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('imagePreview').hidden=true}let voiceSessionText='';
+function voicePanel(mode){
+ const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),mic=document.getElementById('assistantVoiceBtn');
+ if(panel)panel.hidden=mode==='off';
+ if(label)label.textContent=mode==='paused'?'Paused':mode==='off'?'': 'Listening';
+ if(pause)pause.textContent=mode==='paused'?'▶ Resume':'Ⅱ Pause';
+ if(mic){mic.classList.toggle('listening',mode==='listening');mic.setAttribute('aria-label',mode==='listening'?'Recording voice prompt':'Start voice input')}
+}
+function appendVoiceText(text){
+ const value=String(text||'').trim(),input=document.getElementById('assistantInput');
+ if(value&&input){voiceSessionText=(voiceSessionText?voiceSessionText+' ':'')+value;input.value=(input.value?input.value+' ':'')+value;autoResize(input)}
+}
+async function toggleVoice(){
+ if(voicePaused){voicePaused=false;return startVoiceSegment()}
+ if(voiceActive){return pauseVoice()}
+ return startVoiceSegment();
+}
+async function startVoiceSegment(){
+ const native=window.Capacitor?.Plugins?.SpeechRecognition,status=document.getElementById('voiceStatus');
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!native&&!SR){if(status)status.textContent='Voice input is not supported on this device.';return}
+ try{
+  voiceActive=true;voicePaused=false;voicePanel('listening');
+  if(status)status.textContent='Listening. Pause or stop when you are done.';
+  if(native){
    let permission=await native.checkPermissions();
    if(permission.speechRecognition!=='granted')permission=await native.requestPermissions();
-   if(permission.speechRecognition!=='granted'){if(status)status.textContent='Microphone permission is required for voice prompts.';return}
-   const available=await native.available();
-   if(!available.available)throw new Error('Speech recognition service is unavailable on this device.');
-   voiceActive=true;
-   ['voiceBtn','assistantVoiceBtn'].forEach(id=>{const button=document.getElementById(id);if(button)button.textContent='Listening…'});
-   if(status)status.textContent='Listening… speak your instruction.';
-   const result=await native.start({language:navigator.language||'en-US',maxResults:1,partialResults:false,popup:true});
-   const transcript=result?.matches?.[0]||'';
-   if(transcript&&input){input.value=(input.value?input.value+' ':'')+transcript;autoResize(input);if(status)status.textContent='Voice converted to text. Review and send your prompt.'}
-   else if(status)status.textContent='No speech detected. Please try again.';
-  }catch(error){if(status)status.textContent='Voice recognition issue: '+(error?.message||'Please check microphone permission.')}
-  finally{voiceActive=false;['voiceBtn','assistantVoiceBtn'].forEach(id=>{const button=document.getElementById(id);if(button)button.textContent='Voice'})}
-  return;
- }
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){document.getElementById('voiceStatus').textContent='Voice input is not supported in this browser. Install or update the ShamSoft AI Android app for native voice input.';return}
- if(voiceActive){recognition?.stop();return}
- recognition=new SR();recognition.lang=navigator.language||'en-US';recognition.interimResults=false;recognition.continuous=false;
- recognition.onstart=()=>{voiceActive=true;['voiceBtn','assistantVoiceBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.textContent='Stop voice'});document.getElementById('voiceStatus').textContent='Listening… speak your instruction.'};
- recognition.onresult=e=>{const transcript=e.results[0][0].transcript;const input=document.getElementById('assistantInput')||document.getElementById('askInput');input.value=(input.value?input.value+' ':'')+transcript;autoResize(input);document.getElementById('voiceStatus').textContent='Voice converted to text. Review it before sending.'};
- recognition.onerror=e=>{document.getElementById('voiceStatus').textContent='Voice recognition issue: '+e.error+'. Check microphone permission.'};
- recognition.onend=()=>{voiceActive=false;['voiceBtn','assistantVoiceBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.textContent='Voice'})};
- try{recognition.start()}catch(err){document.getElementById('voiceStatus').textContent='Could not start microphone. Check browser permission.'}
+   if(permission.speechRecognition!=='granted')throw new Error('Microphone permission is required.');
+   const available=await native.available();if(!available.available)throw new Error('Speech recognition is unavailable.');
+   const result=await native.start({language:navigator.language||'en-US',maxResults:3,partialResults:false,popup:false});
+   (result?.matches||[]).forEach(appendVoiceText);
+   voiceActive=false;
+   if(voicePaused){voicePanel('paused');if(status)status.textContent='Paused. Resume or stop your voice prompt.'}
+   else{voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text added. Review it before sending.':'No speech detected.'}
+   return;
+  }
+  recognition=new SR();recognition.lang=navigator.language||'en-US';recognition.interimResults=true;recognition.continuous=true;
+  recognition.onresult=e=>{let finalText='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' '}if(finalText)appendVoiceText(finalText)};
+  recognition.onerror=e=>{if(status)status.textContent='Voice input issue: '+e.error};
+  recognition.onend=()=>{voiceActive=false;if(voicePaused){voicePanel('paused');if(status)status.textContent='Paused. Resume or stop your voice prompt.'}else{voicePanel('off');if(status)status.textContent=voiceSessionText?'Voice text added. Review it before sending.':'Voice input stopped.'}};
+  recognition.start();
+ }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent='Voice input issue: '+(error?.message||'Check microphone permission.')}
+}
+async function pauseVoice(){
+ if(!voiceActive){voicePaused=true;voicePanel('paused');return}
+ voicePaused=true;
+ try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native)await native.stop();else recognition?.stop()}catch{}
+}
+async function stopVoice(){
+ voicePaused=false;
+ try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native&&voiceActive)await native.stop();else recognition?.stop()}catch{}
+ voiceActive=false;voicePaused=false;voicePanel('off');
+ const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text added. Review it before sending.':'Voice input stopped.';
+ voiceSessionText='';
 }
 async function notifyNative(title,body){
  try{
