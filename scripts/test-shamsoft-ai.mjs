@@ -28,6 +28,6 @@ for (const [name, ok] of checks) {
 const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
 assert.ok(scriptMatch, "inline application script exists");
 new vm.Script(scriptMatch[1], { filename: "ai-executive/index.html:inline-script" });
-new vm.Script(api, { filename: "functions/api/[[path]].js" });
+new vm.Script(api.replace("export async function onRequest", "async function onRequest"), { filename: "functions/api/[[path]].js" });
 console.log("PASS JavaScript syntax checks");
 console.log("All ShamSoft AI smoke tests passed.");
