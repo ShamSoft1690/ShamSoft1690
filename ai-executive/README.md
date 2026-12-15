@@ -2,6 +2,28 @@
 
 Private, free-first executive workspace hosted as an isolated Cloudflare Pages project.
 
+
+## Product overview — Complete AI Agent
+
+**ShamSoft AI** is presented as ShamSoft's complete AI agent workspace: one place for conversational assistance, research, reasoning, task organisation, approvals and content creation.
+
+### Product capabilities
+
+- AI chat assistant with saved conversations.
+- Research and structured reasoning workflows.
+- Task creation, status tracking and completion.
+- Owner-controlled approvals and activity history.
+- Document drafting and export workflows for Word, PDF, CSV and PowerPoint.
+- HTML and starter-project generation, including Android-ready source packages.
+- Voice input and mobile-friendly web / Android experience where supported.
+- Free-first Cloudflare-based architecture and federated public-source search.
+
+**Product status:** Completed product listing. ShamSoft AI remains approval-first: high-impact external actions are not executed autonomously. Advanced third-party integrations, image understanding and background workflows are not part of the current supported scope.
+
+**Live app:** https://shamsoft-ai-executive.pages.dev/  
+**Company product page:** https://shamsoft.pages.dev/products/shamsoft-ai/  
+**GitHub:** https://github.com/ShamSoft1690/ShamSoft1690/tree/ai-executive-v1/ai-executive
+
 ## Current foundation
 
 - Owner account setup with a one-time bootstrap code.
