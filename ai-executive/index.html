@@ -872,6 +872,71 @@ html[data-theme="dark"] .profile-avatar{background:linear-gradient(145deg,#245e5
 /* ShamSoft AI Android logo applied consistently across web surfaces */
 .brand-logo,.prelogin-brand img{object-fit:contain;background:transparent!important;padding:0!important}
 .prelogin-center .assistant-orb.brand-hero-logo{object-fit:contain;border-radius:22%!important;background:transparent!important;box-shadow:0 10px 32px rgba(13,145,126,.25)!important}
+
+
+/* Final theme coverage: chat header actions, slide-over menu and sidebar account */
+html:not([data-theme="dark"]) #assistant.page.active .chat-new-btn,
+html:not([data-theme="dark"]) .new-chat-btn {
+  background:linear-gradient(135deg,var(--primary),#128f82)!important;
+  color:#fff!important;border-color:var(--primary)!important;
+  box-shadow:0 4px 14px rgba(26,174,159,.18)!important;
+}
+html:not([data-theme="dark"]) #assistant.page.active .chat-menu-toggle,
+html:not([data-theme="dark"]) #mobileMenuBtn {
+  background:var(--chip-bg,#edf3f3)!important;
+  color:var(--text)!important;border:1px solid var(--border)!important;
+}
+html:not([data-theme="dark"]) .side .side-foot,
+html:not([data-theme="dark"]) .side .profile-trigger,
+html:not([data-theme="dark"]) .side .profile-card,
+html:not([data-theme="dark"]) .side .account-footer {
+  background:var(--surface)!important;color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html:not([data-theme="dark"]) .side .side-foot strong,
+html:not([data-theme="dark"]) .side .side-foot p,
+html:not([data-theme="dark"]) .side .profile-trigger,
+html:not([data-theme="dark"]) .side .profile-trigger-label {
+  color:var(--text)!important;
+}
+html:not([data-theme="dark"]) .typing-brand>img {
+  background:var(--chip-bg,#e8f6f2)!important;
+  box-shadow:0 3px 12px rgba(26,174,159,.12)!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-new-btn,
+html[data-theme="dark"] .new-chat-btn {
+  background:linear-gradient(135deg,var(--primary),#147f73)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.22)!important;
+}
+html[data-theme="dark"] #assistant.page.active .chat-menu-toggle,
+html[data-theme="dark"] #mobileMenuBtn {
+  background:var(--chip-bg)!important;color:var(--text)!important;
+  border:1px solid var(--border)!important;
+}
+html[data-theme="dark"] .side,
+html[data-theme="dark"] .side .side-foot,
+html[data-theme="dark"] .side .profile-trigger,
+html[data-theme="dark"] .side .profile-card,
+html[data-theme="dark"] .side .account-footer {
+  background:var(--surface)!important;color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+html[data-theme="dark"] .side .side-foot strong,
+html[data-theme="dark"] .side .side-foot p,
+html[data-theme="dark"] .side .profile-trigger,
+html[data-theme="dark"] .side .profile-trigger-label {
+  color:var(--text)!important;
+}
+html[data-theme="dark"] .side .profile-avatar {
+  background:linear-gradient(145deg,#245e50,#193f36)!important;
+  color:#d6fff0!important;border:1px solid var(--border)!important;
+}
+html[data-theme="dark"] .typing-brand>img {
+  background:var(--chip-bg)!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.24)!important;
+}
+
 </style>
 <style>
 /* SINGLE AUTHORITATIVE APP LAYOUT — desktop + mobile */
