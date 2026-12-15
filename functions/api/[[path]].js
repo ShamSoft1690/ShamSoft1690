@@ -589,9 +589,17 @@ CORE RULES (follow strictly):
         // The assistant reply is already safely stored; a title/last-activity refresh must not discard it.
         console.warn("Conversation metadata refresh failed", String(conversationUpdateError?.message || conversationUpdateError));
       }
-      // Push delivery is optional and must never delay or fail a completed chat response.
-      if (typeof waitUntil === "function") waitUntil(sendPushToUser(env,user.id,"ShamSoft AI response ready",reply));
-      else sendPushToUser(env,user.id,"ShamSoft AI response ready",reply).catch(error => console.warn("Background push delivery failed", String(error?.message || error)));
+      // Finalize the chat response independently of metadata refresh and push delivery.
+      failureStage = "response_finalize";
+      try {
+        const pushWork = sendPushToUser(env,user.id,"ShamSoft AI response ready",reply)
+          .catch(error => console.warn("Background push delivery failed", String(error?.message || error)));
+        if (typeof waitUntil === "function") {
+          try { waitUntil(pushWork); } catch (waitError) { console.warn("Push waitUntil unavailable", String(waitError?.message || waitError)); }
+        }
+      } catch (pushError) {
+        console.warn("Push scheduling skipped", String(pushError?.message || pushError));
+      }
       return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
     }
     if (path === "activity" && method === "GET") {
