@@ -174,7 +174,15 @@ export async function onRequest({ request, env }) {
     }
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
-    if (path === "me" && method === "GET") return json({ user });
+    if (path === "me" && method === "GET") {
+      const activeToken = cookieValue(request, "__Host-shamsoft_exec");
+      if (activeToken) {
+        const activeHash = await sha256(activeToken);
+        const renewedExpiry = Math.floor(Date.now() / 1000) + 2592000;
+        await env.EXEC_DB.prepare("UPDATE sessions SET expires_at=?1 WHERE id_hash=?2").bind(renewedExpiry, activeHash).run();
+      }
+      return json({ user }, 200, activeToken ? { "set-cookie": setCookie(activeToken) } : {});
+    }
     if (path === "push/register" && method === "POST") {
       const input = await bodyJson(request);
       const token = String(input.token || "").trim();
