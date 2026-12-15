@@ -426,7 +426,7 @@ CORE RULES (follow strictly):
 
         // Federated search across independent, public source networks. Results are metadata/snippets with links; this is not an exhaustive crawl of the whole internet.
         const sourceStatus = [];
-        if (!imageDataUrl && !/^(?:hi|hello|hey|salam|assalam)/i.test(message)) {
+        const needsReferenceSearch = /\b(search|research|look\s*up|find\s+(?:sources|references|studies|papers|information)|latest|current|recent|today|news|sources|citations|papers|studies|references|statistics|price|weather|who\s+won)\b/i.test(message) || /تازہ|حالیہ|خبریں|تحقیق|حوالہ|ذرائع|معلومات تلاش|آج کی خبر|ریسرچ/.test(message);\n        if (!imageDataUrl && needsReferenceSearch && !/^(?:hi|hello|hey|salam|assalam)/i.test(message)) {
           const q = message.slice(0, 220);
           const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
           const requestJson = async (url, headers = {}) => {
