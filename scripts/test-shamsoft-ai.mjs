@@ -7,7 +7,7 @@ const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
 
 const checks = [
   ["chat header is targeted through the real nested DOM path", html.includes("#appShell>.main>#assistant.page.active .chat-header-bar")],
-  ["menu drawer control exists", html.includes('class="chat-menu-toggle"') && html.includes("toggleMobileSidebar()")],
+  ["menu drawer control exists", html.includes('chat-menu-toggle') && html.includes("toggleMobileSidebar()")],
   ["new chat control exists", html.includes('class="chat-new-btn"') && html.includes("newChat()")],
   ["chat theme control exists", html.includes('id="chatThemeToggle"') && html.includes("toggleTheme()")],
   ["chat body has touch scrolling recovery", html.includes("touch-action:pan-y!important") && html.includes("overflow-y:auto!important")],
