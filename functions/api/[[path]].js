@@ -258,7 +258,7 @@ export async function onRequest({ request, env }) {
       const identityQuestion = /\b(?:who\s+(?:(?:made|created|developed|built|coded|invented)\s+you|invented\s+you)|who\s+is\s+your\s+(?:creator|developer|inventor)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers)|did\s+meta\s+(?:make|create|develop|invent)\s+you|has\s+meta\s+(?:made|created|developed)\s+you|was\s+meta\s+(?:your\s+)?(?:creator|developer))\b/i.test(message)
         || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad).{0,20}(?:tumhe|tumhein|aapko|aap ko)|meta.{0,30}(?:banaya|create|created|develop|made|invented).{0,20}(?:tumhe|tumhein|aapko|mujhe|aap ko|you)|meta.{0,30}(?:ne\\s+)?(?:tumhe|tumhein|aapko|mujhe|aap ko|you).{0,30}(?:banaya|develop|create|created|made|invented)|meta.{0,40}(?:tumhe|tumhein|aapko|mujhe|aap ko|you).{0,30}(?:banaya|develop|create|created|made|invented)|(?:tumhe|tumhein|aapko|you).{0,20}meta.{0,20}(?:banaya|made|created)/i.test(message);
 
-      let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null;
+      let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null, sources = [];
 
       if (taskIntent && taskIntent[1]) {
         const title = taskIntent[1].trim().slice(0,500), id = crypto.randomUUID();
@@ -356,8 +356,31 @@ CORE RULES (follow strictly):
 11. Portfolio attribution: Present these as projects developed by Founder Ehtisham Ul Haq under ShamSoft. Explain that Co-founder Mrs. Ehtisham Ul Haq supports the founder step by step and is alongside him in the work. Do not claim the co-founder independently owns the projects. Do not invent client results, awards, or metrics.
 12. Company/contact questions: When asked "Who is ShamSoft?" give a useful company overview and relevant portfolio details rather than telling the user to search online. When asked for a brief description, summarize the company and services. Provide the official website (https://shamsoft.pages.dev) and GitHub profile (https://github.com/ShamSoft1690) when asked. The official contact email is aqsklear@gmail.com. WhatsApp is the only phone contact; provide +923096043029 and the direct link https://wa.me/923096043029 when asked for contact details. Clearly label it WhatsApp only, not a general phone/call line. Do not invent any other email, phone number, postal address, or social profile.`;
 
+        // Retrieve attributable public reference material from Wikimedia for factual questions.
+        if (!imageDataUrl && !/^(?:hi|hello|hey|salam|assalam)/i.test(message)) {
+          try {
+            const wikiUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(message.slice(0, 240)) + "&srlimit=3&format=json&utf8=1";
+            const wikiResponse = await fetch(wikiUrl, { headers: { "User-Agent": "ShamSoftAI/1.0 (https://shamsoft.pages.dev)" } });
+            if (wikiResponse.ok) {
+              const wikiData = await wikiResponse.json();
+              sources = (wikiData?.query?.search || []).slice(0, 3).map(item => ({
+                title: String(item.title || "Wikipedia"),
+                url: "https://en.wikipedia.org/?curid=" + String(item.pageid || ""),
+                snippet: String(item.snippet || "").replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 420),
+                site: "Wikipedia"
+              }));
+            }
+          } catch (wikiError) {
+            console.warn("Wikimedia lookup unavailable", String(wikiError?.message || wikiError));
+          }
+        }
+
         // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
         const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+        if (sources.length) {
+          messages[0].content += "\n\nREFERENCE SEARCH (Wikipedia / Wikimedia): Use these excerpts as starting points, verify dates and uncertainty, and cite the relevant source titles/URLs in your answer. Do not imply this is exhaustive or that you searched the entire web.\n" +
+            sources.map((source, index) => (index + 1) + ". " + source.title + " — " + source.snippet + " (" + source.url + ")").join("\n");
+        }
         for (let i = 0; i < rows.length; i++) {
           const m = rows[i];
           const isLastUser = i === rows.length - 1 && m.role === "user";
@@ -425,7 +448,7 @@ CORE RULES (follow strictly):
       await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(assistantId,user.id,chatId,reply,answerTime).run();
       const title = (message || "Image chat").slice(0, 60);
       await env.EXEC_DB.prepare("UPDATE conversations SET title=CASE WHEN title='New chat' THEN ?1 ELSE title END,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(title,answerTime,chatId,user.id).run();
-      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages });
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources });
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
