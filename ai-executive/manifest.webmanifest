@@ -7,18 +7,18 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b1020",
-  "theme_color": "#111827",
+  "background_color": "#071f1d",
+  "theme_color": "#087e72",
   "categories": [
     "productivity",
     "business"
   ],
   "icons": [
     {
-      "src": "/app-icon.svg",
-      "sizes": "any",
+      "src": "/app-icon.svg?v=2",
+      "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
