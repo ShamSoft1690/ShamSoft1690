@@ -41,8 +41,8 @@ jobs:
         run: npx cap add android
       - name: Configure Firebase Cloud Messaging (optional until credentials are supplied)
         run: |
-          if [ -f firebase/google-services.json ]; then
-            cp firebase/google-services.json android/app/google-services.json
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
             echo "Firebase Android configuration found."
             python - <<'PY'
           from pathlib import Path
@@ -62,7 +62,7 @@ jobs:
                   app.write_text(s)
           PY
           else
-            echo "::warning::FCM requires firebase/google-services.json for package com.shamsoft.ai."
+            echo "::warning::FCM requires google-services.json for package com.shamsoft.ai."
           fi
       - name: Prepare transparent ShamSoft logo assets
         run: |
