@@ -273,8 +273,7 @@ jobs:
                           connection.setUseCaches(false);
                           connection.setInstanceFollowRedirects(false);
                           connection.setRequestProperty("Accept", "application/json");
-                          CookieManager cookies = CookieManager.getInstance();
-                          String cookie = cookies.getCookie(target);
+                          String cookie = getCookieOnUiThread(target);
                           if (cookie != null && !cookie.isEmpty()) connection.setRequestProperty("Cookie", cookie);
                           java.util.Iterator<String> headerKeys = suppliedHeaders.keys();
                           while (headerKeys.hasNext()) {
@@ -296,13 +295,8 @@ jobs:
                           Map<String, List<String>> responseHeaders = connection.getHeaderFields();
                           List<String> setCookies = responseHeaders.get("Set-Cookie");
                           if (setCookies == null) setCookies = responseHeaders.get("set-cookie");
-                          if (setCookies != null) {
-                              CountDownLatch latch = new CountDownLatch(setCookies.size());
-                              for (String setCookie : setCookies) {
-                                  cookies.setCookie(target, setCookie, ignored -> latch.countDown());
-                              }
-                              latch.await(3, TimeUnit.SECONDS);
-                              cookies.flush();
+                          if (setCookies != null && !setCookies.isEmpty()) {
+                              setCookiesOnUiThread(target, setCookies);
                           }
                           InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
                           ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -323,6 +317,30 @@ jobs:
                           if (connection != null) connection.disconnect();
                       }
                   }, "ShamSoftApiTransport").start();
+              }
+
+              // Android WebView CookieManager must only be accessed on a thread with a Looper.
+              // The HTTP request itself remains on the worker thread; cookie reads/writes are
+              // marshalled to the Android UI thread and awaited with a bounded timeout.
+              private String getCookieOnUiThread(String url) throws Exception {
+                  java.util.concurrent.FutureTask<String> task =
+                      new java.util.concurrent.FutureTask<>(() -> CookieManager.getInstance().getCookie(url));
+                  getActivity().runOnUiThread(task);
+                  return task.get(5, TimeUnit.SECONDS);
+              }
+
+              private void setCookiesOnUiThread(String url, List<String> setCookies) throws Exception {
+                  CountDownLatch latch = new CountDownLatch(setCookies.size());
+                  getActivity().runOnUiThread(() -> {
+                      CookieManager manager = CookieManager.getInstance();
+                      for (String value : setCookies) {
+                          manager.setCookie(url, value, ignored -> latch.countDown());
+                      }
+                      manager.flush();
+                  });
+                  if (!latch.await(5, TimeUnit.SECONDS)) {
+                      throw new IllegalStateException("Timed out while saving session cookies.");
+                  }
               }
           }
           JAVA
