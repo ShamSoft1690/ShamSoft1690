@@ -153,7 +153,7 @@ jobs:
                   }
               }
               """
-          s, count = re.subn(r'android\\s*\\{', lambda m: m.group(0) + block, s, count=1)
+          s, count = re.subn(r'android\s*\{', lambda m: m.group(0) + block, s, count=1)
           if count != 1:
               raise SystemExit("Could not configure persistent Android signing")
           print("Persistent Android signing secrets are present and keystore decoded successfully.")
