@@ -1653,7 +1653,83 @@ id="shamsoft-approved-login-redesign">
  #assistant .assistant-message .message-actions button.message-action-btn{width:36px!important;height:36px!important;min-height:36px!important}
  #assistant .assistant-message .user-message-actions button.message-action-btn{width:auto!important;height:33px!important;min-height:33px!important}
 }
-</style></head>
+</style>
+<style id="shamsoft-android-header-actions-root-fix-v1">
+/* Android WebView: reserve the system status-bar area exactly once.
+   Earlier layout patches alternated between 40px and 0px, leaving the chat toolbar
+   dependent on conflicting rules. Keep the toolbar in normal flow below the inset. */
+@media(max-width:900px){
+  html.capacitor-native #appShell>.main>#assistant.page.active>.chat-shell{
+    position:relative!important;
+    inset:auto!important;
+    top:auto!important;
+    box-sizing:border-box!important;
+    padding-top:max(26px,env(safe-area-inset-top))!important;
+    height:100%!important;
+    max-height:100%!important;
+    transform:none!important;
+  }
+  html.capacitor-native #appShell>.main>#assistant.page.active .chat-header-bar{
+    position:relative!important;
+    top:auto!important;
+    margin-top:0!important;
+    flex:0 0 62px!important;
+    height:62px!important;
+    min-height:62px!important;
+    max-height:62px!important;
+    z-index:30!important;
+  }
+  html.capacitor-native #appShell>.main>#assistant.page.active .chat-body{
+    min-height:0!important;
+    flex:1 1 0!important;
+  }
+}
+#assistant .assistant-message .message-actions{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  flex-wrap:wrap!important;
+  width:100%!important;
+  min-height:38px!important;
+  gap:6px!important;
+  clear:both!important;
+  position:relative!important;
+  z-index:1!important;
+}
+#assistant .assistant-message .message-actions .message-action-btn{
+  flex:0 0 auto!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+#assistant .assistant-message.assistant .assistant-response-actions .message-action-btn{
+  width:38px!important;
+  min-width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  padding:8px!important;
+  border:0!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  color:var(--text-secondary)!important;
+  font-size:0!important;
+}
+#assistant .assistant-message.assistant .assistant-response-actions .message-action-btn svg{
+  display:block!important;width:20px!important;height:20px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#assistant .assistant-message.user .user-message-actions .message-action-btn{
+  width:auto!important;min-width:54px!important;height:34px!important;
+  min-height:34px!important;padding:5px 12px!important;
+  border:1px solid currentColor!important;border-radius:10px!important;
+  background:rgba(0,0,0,.10)!important;color:inherit!important;
+  font-size:12px!important;line-height:1.2!important;
+}
+</style>
+</head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><svg class="prelogin-inline-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
   <div class="prelogin-center"><svg class="assistant-orb brand-hero-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div class="eyebrow">SHAMSOFT AI</div><h1>What is on your mind today?</h1><p>Secure and private conversations · tasks · approvals</p>
