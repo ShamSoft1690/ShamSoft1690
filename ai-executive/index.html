@@ -2555,8 +2555,6 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
 /* Android-only: #appShell contains the sidebar; .main is its sibling, not its child.
    Target the real DOM so the native-only workspace rules actually apply. */
 html.capacitor-native body{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;overflow:hidden!important}
-html.capacitor-native body>.shell{display:flex!important;flex-direction:row!important;width:100%!important;height:100dvh!important;min-height:0!important;overflow:hidden!important}
-html.capacitor-native body>.shell>#appShell{display:flex!important;flex:0 0 auto!important;height:100%!important;min-height:0!important;overflow:hidden!important}
 html.capacitor-native body>.main{display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:0!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
 html.capacitor-native body>.main>.top{display:none!important;visibility:hidden!important;flex:0 0 0!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
 html.capacitor-native body>.main>#assistant.page.active{position:relative!important;inset:auto!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
