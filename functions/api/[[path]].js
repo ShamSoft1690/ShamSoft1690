@@ -239,30 +239,28 @@ export async function onRequest({ request, env, waitUntil }) {
       if (!env.INWORLD_API_KEY) return json({error:"Expressive multilingual voice is not configured yet. Add INWORLD_API_KEY in Cloudflare Pages secrets."},503);
       const input = await bodyJson(request, 12000);
       const text = String(input.text || "").trim();
-      const language = String(input.language || "ur").trim();
-      const voiceId = String(input.voice || "Ashley").trim();
-      const style = String(input.style || "natural").trim();
-      const allowedLanguages = new Set(["ur","hi","en","en-US","en-GB","en-IN","ur-PK","hi-IN"]);
-      const allowedVoices = new Set(["Ashley","Dennis"]);
+      const voiceId = "Ashley";
+      const normalized = text.toLowerCase();
       const stylePrompts = {
-        natural:"Speak naturally, clearly and conversationally, with authentic pronunciation and gentle expression.",
-        warm:"Speak warmly and kindly, with a reassuring and friendly tone.",
-        cheerful:"Speak cheerfully and positively, with lively but natural energy.",
-        empathetic:"Speak gently and empathetically, with caring pauses and a calm pace.",
-        confident:"Speak confidently and clearly, with steady pacing and assured delivery.",
-        serious:"Speak seriously and respectfully, with measured pacing and no exaggerated emotion.",
-        calm:"Speak calmly and softly, with relaxed pacing and clear articulation.",
-        whisper:"Speak in a soft, quiet whisper, while keeping every word intelligible."
+        empathetic:"[Speak with genuine empathy, tenderness and supportive warmth, with natural pauses.]",
+        cheerful:"[Speak with bright, cheerful energy and a natural smile in the voice.]",
+        confident:"[Speak confidently and assuredly, with clear emphasis and steady pacing.]",
+        serious:"[Speak seriously and respectfully, with measured pacing and restrained emotion.]",
+        calm:"[Speak calmly and gently, with relaxed pacing and clear articulation.]",
+        warm:"[Speak warmly and kindly, with reassuring, friendly delivery.]",
+        natural:"[Speak naturally and conversationally, matching the meaning and emotional intent of the text.]"
       };
+      const inferredStyle = /\b(sorry|sad|grief|miss you|worried|pain|afraid|difficult|maazrat|udaas|gham|pareshan|dard|fikr|afsoos)\b/.test(normalized) ? "empathetic"
+        : /\b(congratulations|great news|wonderful|happy|excited|mubarak|khushi|zabardast|shabash)\b/.test(normalized) ? "cheerful"
+        : /\b(urgent|warning|important|must|certainly|confident|yaqeen|lazmi|zaroor)\b/.test(normalized) ? "confident"
+        : /\b(emergency|danger|serious|critical|alert|emergency|sanjeeda|khatra)\b/.test(normalized) ? "serious"
+        : "natural";
       if (!text || text.length > 1800) return json({error:"Voice text must contain 1 to 1,800 characters."},400);
-      if (!allowedLanguages.has(language)) return json({error:"Unsupported voice language."},400);
-      if (!allowedVoices.has(voiceId)) return json({error:"Unsupported voice selection."},400);
-      if (!Object.prototype.hasOwnProperty.call(stylePrompts,style)) return json({error:"Unsupported voice expression."},400);
       failureStage = "expressive_tts";
       const response = await fetch("https://api.inworld.ai/tts/v1/voice", {
         method:"POST",
         headers:{"Authorization":"Basic "+String(env.INWORLD_API_KEY),"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({text:"["+stylePrompts[style]+"] "+text,voiceId,modelId:"inworld-tts-2",language,audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
+        body:JSON.stringify({text:stylePrompts[inferredStyle]+" "+text,voiceId,modelId:"inworld-tts-2",audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
         signal:AbortSignal.timeout(25000)
       });
       if (!response.ok) {
@@ -272,7 +270,7 @@ export async function onRequest({ request, env, waitUntil }) {
       }
       const audio = await response.json();
       if (!audio.audioContent) return json({error:"Voice provider returned no audio."},502);
-      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",language,voice:voiceId,style,usage:audio.usage||null});
+      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",voice:voiceId,style:inferredStyle,languageDetection:"automatic",usage:audio.usage||null});
     }
     if (path === "me" && method === "GET") {
       const activeToken = cookieValue(request, "__Host-shamsoft_exec");
