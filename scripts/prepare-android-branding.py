@@ -28,8 +28,14 @@ if logo.size != (1024, 1024) or logo.getchannel("A").getbbox() is None:
 
 assets = ROOT / "assets"
 assets.mkdir(exist_ok=True)
-# Capacitor Assets expects assets/icon.png and assets/splash.png.
-# Both preserve the approved teal logo exactly, without a white canvas or crop.
+# The launcher icon uses the approved square mark. The splash is a full-bleed,
+# correctly-sized canvas with a smaller centered mark; never reuse the launcher
+# bitmap as a full-screen splash (that causes the mark to look stretched/stranded).
 logo.save(assets / "icon.png", optimize=True)
-logo.save(assets / "splash.png", optimize=True)
-print(f"Prepared valid {logo.width}x{logo.height} transparent-capable PNGs from {source_path.name}; teal brand artwork preserved.")
+splash_size = 2732
+splash = Image.new("RGBA", (splash_size, splash_size), (9, 75, 70, 255))
+mark = logo.copy()
+mark.thumbnail((920, 920), Image.Resampling.LANCZOS)
+splash.alpha_composite(mark, ((splash_size-mark.width)//2, (splash_size-mark.height)//2))
+splash.convert("RGB").save(assets / "splash.png", optimize=True)
+print(f"Prepared {logo.width}x{logo.height} launcher icon and centered {splash_size}x{splash_size} splash from {source_path.name}.")
