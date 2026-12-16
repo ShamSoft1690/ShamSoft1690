@@ -28,14 +28,12 @@ if logo.size != (1024, 1024) or logo.getchannel("A").getbbox() is None:
 
 assets = ROOT / "assets"
 assets.mkdir(exist_ok=True)
-# The launcher icon uses the approved square mark. The splash is a full-bleed,
-# correctly-sized canvas with a smaller centered mark; never reuse the launcher
-# bitmap as a full-screen splash (that causes the mark to look stretched/stranded).
+# Keep the approved brand mark for the launcher icon only.
+# Android displays a native launch screen before the remote website can load.
+# Do not put the logo on that screen: Android 12+ masks the splash artwork as
+# a small system icon, which made the logo look crushed/duplicated in the APK.
 logo.save(assets / "icon.png", optimize=True)
 splash_size = 2732
-splash = Image.new("RGBA", (splash_size, splash_size), (9, 75, 70, 255))
-mark = logo.copy()
-mark.thumbnail((920, 920), Image.Resampling.LANCZOS)
-splash.alpha_composite(mark, ((splash_size-mark.width)//2, (splash_size-mark.height)//2))
-splash.convert("RGB").save(assets / "splash.png", optimize=True)
-print(f"Prepared {logo.width}x{logo.height} launcher icon and centered {splash_size}x{splash_size} splash from {source_path.name}.")
+splash = Image.new("RGB", (splash_size, splash_size), (9, 75, 70))
+splash.save(assets / "splash.png", optimize=True)
+print(f"Prepared {logo.width}x{logo.height} launcher icon and logo-free {splash_size}x{splash_size} splash.")
