@@ -87,6 +87,7 @@ async function createSession(env, userId) {
     .bind(hash, userId, now + 2592000, new Date().toISOString()).run();
   return token;
 }
+let qfCachedToken = null, qfTokenExpiresAt = 0, qfTokenPromise = null;
 export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url), path = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "");
   const method = request.method.toUpperCase();
@@ -300,6 +301,35 @@ export async function onRequest({ request, env, waitUntil }) {
       await activity(env,user.id,"Approval "+status,{approval_id:approvalMatch[1]});
       return json({ok:true,status,execution:"Not executed; approval is recorded only."});
     }
+    if (path === "assistant/image-edit" && method === "POST") {
+      failureStage = "image_edit_parse";
+      const input = await bodyJson(request, 5600000);
+      const prompt = String(input.prompt || "").trim();
+      const imageDataUrl = String(input.image_data_url || "");
+      const chatId = String(input.chat_id || "");
+      if (!prompt || prompt.length > 2000) return json({error:"Describe the image changes (maximum 2,000 characters)."},400);
+      if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000) return json({error:"A valid PNG, JPEG or WebP image under 4 MB is required."},400);
+      if (!env.AI || typeof env.AI.run !== "function") return json({error:"Image editing is unavailable because the AI service is not connected."},503);
+      if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
+      failureStage = "image_edit_inference";
+      const result = await env.AI.run("black-forest-labs/flux-1-kontext-pro", {prompt, input_image:imageDataUrl, output_format:"png"});
+      let image = result?.image || result?.result?.image || "";
+      if (!image && result?.data) image = result.data;
+      if (typeof image !== "string" || !image) throw new Error("The image model returned no image.");
+      if (/^https?:\/\//i.test(image)) {
+        const response = await fetch(image);
+        if (!response.ok) throw new Error("The edited image could not be retrieved.");
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        let binary = ""; for (let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+        image = "data:"+(response.headers.get("content-type") || "image/png")+";base64,"+btoa(binary);
+      } else if (!image.startsWith("data:image/")) image = "data:image/png;base64,"+image;
+      const now = new Date().toISOString();
+      if (chatId) {
+        await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(crypto.randomUUID(),user.id,chatId,"[SHAMSOFT_IMAGE]"+image,now).run();
+        await env.EXEC_DB.prepare("UPDATE conversations SET updated_at=?1 WHERE id=?2 AND user_id=?3").bind(now,chatId,user.id).run();
+      }
+      return json({ok:true,image,chat_id:chatId,model:"black-forest-labs/flux-1-kontext-pro"});
+    }
     if (path === "assistant" && method === "GET") {
       const chatId = String(url.searchParams.get("chat_id") || "");
       if (!chatId) return json({messages:[],ai_ready:!!env.AI});
@@ -319,9 +349,19 @@ export async function onRequest({ request, env, waitUntil }) {
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       failureStage = "user_message_save";
-      const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
+      const now = new Date().toISOString(), editMessageId = String(input.edit_message_id || "");
       const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
-      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
+      let userMessageId = "";
+      if (editMessageId) {
+        const original = await env.EXEC_DB.prepare("SELECT id,created_at FROM assistant_messages WHERE id=?1 AND user_id=?2 AND chat_id=?3 AND role='user'").bind(editMessageId,user.id,chatId).first();
+        if (!original) return json({error:"The message to edit was not found."},404);
+        await env.EXEC_DB.prepare("DELETE FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 AND created_at>?3").bind(user.id,chatId,original.created_at).run();
+        await env.EXEC_DB.prepare("UPDATE assistant_messages SET content=?1,created_at=?2 WHERE id=?3 AND user_id=?4 AND chat_id=?5 AND role='user'").bind(userContentForStore,now,editMessageId,user.id,chatId).run();
+        userMessageId = editMessageId;
+      } else {
+        userMessageId = crypto.randomUUID();
+        await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
+      }
 
       // Fast-path intents (reliable, no model call)
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
@@ -410,6 +450,8 @@ export async function onRequest({ request, env, waitUntil }) {
 
         const SYSTEM_PROMPT = `You are ShamSoft AI — a private, practical executive assistant built by ShamSoft (Founder: Ehtisham Ul Haq, Co-founder: Mrs. Ehtisham Ul Haq).
 
+CURRENT DATE: ${new Date().toISOString().slice(0,10)}. Treat this as the current date, not a training-data cutoff. For current or changing facts, use available source retrieval and state the source date; never claim that your knowledge ends at this date.
+
 CORE RULES (follow strictly):
 1. Language: Always reply in the language of the LATEST user message, not the older chat history. An English message or greeting such as 'hi' or 'hello' MUST receive an English reply, even if earlier messages were in Roman Urdu, Urdu or Hindi. Roman Urdu gets Roman Urdu; Urdu script gets Urdu script; Hindi gets Hindi. Match the latest message's language and tone.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
@@ -431,7 +473,7 @@ CORE RULES (follow strictly):
 
         // Federated search across independent, public source networks. Results are metadata/snippets with links; this is not an exhaustive crawl of the whole internet.
         sourceStatus = [];
-        const needsReferenceSearch = /\b(search|research|look\s*up|find\s+(?:sources|references|studies|papers|information)|latest|current|recent|today|news|sources|citations|papers|studies|references|statistics|price|weather|who\s+won|islam|islamic|quran|koran|hadith|hadees|fiqh|fatwa|madhhab|medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|law|legal|legislation|regulation|government|policy|tax|visa|immigration|constitution|science|scientific|technology|technical|software|api|documentation)\b/i.test(message) || /تازہ|حالیہ|خبریں|تحقیق|حوالہ|ذرائع|معلومات تلاش|آج کی خبر|ریسرچ|قرآن|حدیث|اسلام|فقہ|فتویٰ|طبی|صحت|دوا|علاج|قانون|حکومت|سائنس|ٹیکنالوجی/.test(message);
+        const needsReferenceSearch = /\b(search|research|look\s*up|find\s+(?:sources|references|studies|papers|information)|latest|current|recent|today|news|sources|citations|papers|studies|references|statistics|price|weather|who\s+won|islam|islamic|quran|koran|hadith|hadees|fiqh|fatwa|madhhab|medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|law|legal|legislation|regulation|government|policy|tax|visa|immigration|constitution|science|scientific|technology|technical|software|api|documentation|copilot|github|microsoft|chatgpt|claude|gemini|openai|cloudflare|android|ios|iphone|windows|chrome|firefox)\b/i.test(message) || /تازہ|حالیہ|خبریں|تحقیق|حوالہ|ذرائع|معلومات تلاش|آج کی خبر|ریسرچ|قرآن|حدیث|اسلام|فقہ|فتویٰ|طبی|صحت|دوا|علاج|قانون|حکومت|سائنس|ٹیکنالوجی/.test(message);
         if (!imageDataUrl && needsReferenceSearch && !/^(?:hi|hello|hey|salam|assalam)/i.test(message)) {
           const q = message.slice(0, 220);
           const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -441,6 +483,34 @@ CORE RULES (follow strictly):
             return response.json();
           };
           const providers = [
+            ["Sunnah.com", async () => {
+              if (!env.SUNNAH_API_KEY) return [];
+              const ref = q.match(/\b(?:sahih\s+)?(bukhari|muslim|abudawud|abudawood|tirmidhi|nasai|ibnmajah|malik|riyadussalihin)\s*(?:hadith\s*)?(\d+)\b/i);
+              if (!ref) return [];
+              const collection = ref[1].toLowerCase().replace("abudawood","abudawud");
+              const data = await requestJson("https://api.sunnah.com/v1/hadiths?collection="+encodeURIComponent(collection)+"&hadithNumber="+encodeURIComponent(ref[2])+"&limit=2&page=1", {"X-API-Key":String(env.SUNNAH_API_KEY),"Accept":"application/json"});
+              return (data?.data || []).slice(0,2).map(x=>({title:"Hadith · "+clean(x.collection)+" "+clean(x.hadithNumber),url:"https://sunnah.com/"+encodeURIComponent(x.collection)+":"+encodeURIComponent(x.hadithNumber),snippet:(x.hadith||[]).filter(v=>v.lang==="en"||v.lang==="ar").map(v=>clean(v.body)).join(" · ").slice(0,500)+" "+(x.grades||[]).map(g=>clean(g.grade)).join(", "),site:"Sunnah.com",type:"Hadith reference"}));
+            }],
+            ["Quran Foundation", async () => {
+              if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
+              const envName = env.QF_ENV === "prelive" ? "prelive" : "production";
+              const authBase = envName === "prelive" ? "https://prelive-oauth2.quran.foundation" : "https://oauth2.quran.foundation";
+              const apiBase = envName === "prelive" ? "https://apis-prelive.quran.foundation" : "https://apis.quran.foundation";
+              if (!qfCachedToken || Date.now() >= qfTokenExpiresAt - 30000) {
+                if (!qfTokenPromise) qfTokenPromise = (async () => {
+                  const basic = btoa(String(env.QF_CLIENT_ID) + ":" + String(env.QF_CLIENT_SECRET));
+                  const tokenResponse = await fetch(authBase + "/oauth2/token", {method:"POST",headers:{Authorization:"Basic "+basic,"Content-Type":"application/x-www-form-urlencoded","User-Agent":"ShamSoftAI/1.0"},body:new URLSearchParams({grant_type:"client_credentials",scope:env.QF_SEARCH_SCOPE || "search"}),signal:AbortSignal.timeout(6500)});
+                  if (!tokenResponse.ok) throw new Error("Quran Foundation authentication HTTP " + tokenResponse.status);
+                  const tokenData = await tokenResponse.json();
+                  qfCachedToken = tokenData.access_token; qfTokenExpiresAt = Date.now() + Number(tokenData.expires_in || 3600) * 1000;
+                  return qfCachedToken;
+                })().finally(() => { qfTokenPromise = null; });
+                await qfTokenPromise;
+              }
+              const response = await requestJson(apiBase + "/search/api/v1/search?mode=quick&query=" + encodeURIComponent(q) + "&versesResultsNumber=5&get_text=true", {"x-auth-token":qfCachedToken,"x-client-id":String(env.QF_CLIENT_ID),"Accept":"application/json"});
+              return (response?.result?.verses || []).slice(0,5).map(x=>({title:"Quran · "+clean(x.key),url:"https://quran.com/"+String(x.key||"").replace(":","/"),snippet:clean(x.name||x.arabic),site:"Quran Foundation",type:"Quran reference"}));
+            }],
+
             ["Wikipedia", async () => {
               const data = await requestJson("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q) + "&srlimit=3&format=json&utf8=1");
               return (data?.query?.search || []).slice(0, 2).map(x => ({ title: clean(x.title), url: "https://en.wikipedia.org/?curid=" + x.pageid, snippet: clean(x.snippet), site: "Wikipedia", type: "Knowledge" }));
@@ -608,7 +678,7 @@ CORE RULES (follow strictly):
       } catch (pushError) {
         console.warn("Push scheduling skipped", String(pushError?.message || pushError));
       }
-      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, user_message_id: userMessageId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();

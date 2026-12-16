@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 
 const html = fs.readFileSync("ai-executive/index.html", "utf8");
 const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
+const capacitor = fs.readFileSync("capacitor.config.json", "utf8");
+const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 
 const checks = [
   ["chat header is targeted through the real nested DOM path", html.includes("#appShell>.main>#assistant.page.active .chat-header-bar")],
@@ -14,13 +16,23 @@ const checks = [
   ["voice waveform is present", html.includes('id="voiceWaveform"') && html.includes("@keyframes shamsoft-voice-wave")],
   ["chat input enables native spelling and keyboard suggestions", html.includes('spellcheck="true"') && html.includes('autocorrect="on"') && html.includes('autocapitalize="sentences"') && html.includes('dir="auto"')],
   ["authenticated app hides pre-login logo strip", html.includes('#preLoginGate[hidden]{display:none!important}')],
-  ["sent message controls are visually outside the user bubble", html.includes('#assistant .assistant-message.user .assistant-message-content{') && html.includes('.user-message-actions{justify-content:flex-end')],
-  ["long-press and context menu expose prompt editing", html.includes("touchstart") && html.includes("editUserPrompt(content||'')") && html.includes("contextmenu")],
+  ["sent message controls are visually outside the user bubble", html.includes('#assistant.page.active .assistant-message.user .assistant-message-content{') && html.includes('#assistant.page.active .assistant-message.user .message-actions{')],
+  ["long-press and context menu expose prompt editing", html.includes("touchstart") && html.includes("function showUserMessageMenu") && html.includes("contextmenu")],
   ["assistant renders fenced code in a copyable code panel", html.includes("sham-code-block") && html.includes("sham-code-copy") && html.includes("Copy code")],
   ["generated image download control is compact and icon-based", html.includes('aria-label','Download image') && html.includes("msg-image-download svg")],
   ["voice language selector supports English, Urdu and Hindi", html.includes('value="en-US"') && html.includes('value="ur-PK"') && html.includes('value="hi-IN"')],
   ["native speech recognition requests one best transcript", html.includes("maxResults:1") && html.includes("matches[0]")],
   ["native voice auto-restart loop is removed", !html.includes("while(voiceActive&&!voicePaused")],
+  ["Android splash uses a short display time", capacitor.includes('"launchShowDuration": 700')],
+  ["Android splash hides as soon as the document is ready", html.includes("document.addEventListener('DOMContentLoaded'")],
+  ["Android splash artwork is centered on a full-bleed canvas", branding.includes("splash_size = 2732")],
+  ["code opens in a dedicated full-screen viewer", html.includes('id="codeViewer"') && html.includes("function openCodeViewer")],
+  ["image viewer supports markup and prompt editing", html.includes("function toggleMediaMarkup") && html.includes("function submitMediaEdit")],
+  ["image editing uses the authenticated backend endpoint", html.includes("assistant/image-edit") && api.includes('path === "assistant/image-edit"') && api.includes("flux-1-kontext-pro")],
+  ["image edits are retained in conversation history", api.includes("[SHAMSOFT_IMAGE]") && html.includes("startsWith('[SHAMSOFT_IMAGE]')")],
+  ["editing a user prompt replaces it and removes later turns", api.includes("if (editMessageId)") && api.includes("DELETE FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 AND created_at>?3") && html.includes("edit_message_id:editingId")],
+  ["edited prompt is authorized against the current user's own chat", api.includes("WHERE id=?1 AND user_id=?2 AND chat_id=?3 AND role='user'")],
+  ["edited prompt ID is returned to the client", api.includes("user_message_id: userMessageId")],
   ["initial bootstrap is the only owner-creation path", api.includes("VALUES(?1,?2,?3,?4,'owner',?5)")],
   ["self-registration creates members, not owners", api.includes("VALUES(?1,?2,?3,?4,'viewer',?5)")],
   ["assistant receives authenticated owner/member role context", api.includes("AUTHENTICATED WORKSPACE ROLE") && api.includes("MEMBER. This account has member-level access only.")],
@@ -28,7 +40,11 @@ const checks = [
   ["medical answers include evidence and emergency safeguards", api.includes("Medical information:") && api.includes("emergency warning signs")],
   ["AI avoids stale fixed knowledge-cutoff disclaimers", api.includes("Never describe yourself as having a fixed knowledge cutoff") && api.includes("Never use a cutoff disclaimer as a substitute for checking current sources")],
   ["legal answers require jurisdiction and official sources", api.includes("Laws and government rules:") && api.includes("jurisdiction")],
-  ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication")],
+  ["Quran Foundation search uses authenticated official API only", api.includes('["Quran Foundation"') && api.includes("QF_CLIENT_SECRET") && api.includes("x-auth-token") && api.includes("/search/api/v1/search?mode=quick")],
+  ["Sunnah.com lookup requires its official API key", api.includes('["Sunnah.com"') && api.includes("SUNNAH_API_KEY") && api.includes("X-API-Key")],
+  ["current date is injected dynamically into the AI prompt", api.includes("CURRENT DATE: ${new Date().toISOString().slice(0,10)}")],
+  ["long press opens a message action menu", html.includes("function showUserMessageMenu") && html.includes("setTimeout(()=>showUserMessageMenu")],
+  ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication") && api.includes("|copilot|github|microsoft")],
 ];
 
 for (const [name, ok] of checks) {
