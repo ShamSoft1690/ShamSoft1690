@@ -46,7 +46,7 @@ const checks = [
   ["assistant replies render without a message bubble", html.includes("assistant>.assistant-message-content{display:block!important") && html.includes("background:transparent!important;color:var(--text)!important")],
   ["only user prompts use a rounded bubble", html.includes("#assistantMessages>.assistant-message.user>.assistant-message-content") && html.includes("border-radius:22px 22px 7px 22px")],
   ["user actions use icon-only controls outside the prompt bubble", html.includes("userIcons={copy:") && html.includes("user-message-actions") && html.includes("font-size:0!important")],
-  ["Roman Urdu preference is sent and enforced by backend", html.includes('response_language:(localStorage.getItem("shamsoft-ai-reply-language")||"Roman Urdu")') && api.includes("USER LANGUAGE PREFERENCE (explicit, persistent preference)")],
+  ["Roman Urdu preference is sent and enforced by backend", html.includes('response_language:(localStorage.getItem("shamsoft-ai-reply-language")||"Roman Urdu")') && (api.includes("USER LANGUAGE PREFERENCE (explicit, persistent preference)") || api.includes("STRICT ROMAN URDU STYLE (highest priority)"))],
   ["Android native app hides duplicate workspace toolbar without CSS :has", html.includes("html.capacitor-native #appShell>.main>.top{display:none!important")],
   ["dark mode keeps assistant replies transparent and full width", html.includes("html[data-theme=\"dark\"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant{background:transparent!important")],
   ["user prompt bubble is teal in light and dark themes", html.includes("background:#dff4ef!important;color:#16483f!important") && html.includes("background:#176f65!important")],
