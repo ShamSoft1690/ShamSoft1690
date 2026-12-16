@@ -2625,7 +2625,10 @@ html[data-theme="dark"] #assistant.page.active .chat-attachment-menu .attach-men
     left.append(menu,logo,title);
     bar.append(left,actions);
     function set(el,styles){
-      Object.keys(styles).forEach(function(k){el.style.setProperty(k,styles[k],"important");});
+      Object.keys(styles).forEach(function(k){
+        var cssName=k.replace(/[A-Z]/g,function(ch){return "-"+ch.toLowerCase();});
+        el.style.setProperty(cssName,styles[k],"important");
+      });
     }
     set(bar,{display:"flex",position:"relative",top:"auto",inset:"auto",width:"100%",height:"62px",minHeight:"62px",maxHeight:"62px",flex:"0 0 62px",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"5px 10px",margin:"0",overflow:"visible",boxSizing:"border-box",transform:"none"});
     set(left,{display:"flex",position:"static",flex:"1 1 auto",width:"auto",minWidth:"0",height:"100%",alignItems:"center",justifyContent:"flex-start",gap:"8px",visibility:"visible",opacity:"1",transform:"none"});
