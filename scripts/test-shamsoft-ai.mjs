@@ -8,7 +8,8 @@ const capacitor = fs.readFileSync("capacitor.config.json", "utf8");
 const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 
 const checks = [
-  ["chat header is targeted through the real nested DOM path", html.includes("#appShell>.main>#assistant.page.active .chat-header-bar")],
+  ["Android chat header targets the actual sibling main DOM", html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
+  ["Android hides the separate workspace logo/header row on the assistant page", html.includes("html.capacitor-native body>.main>.top{display:none!important")],
   ["menu drawer control exists", html.includes('chat-menu-toggle') && html.includes("toggleMobileSidebar()")],
   ["new chat control exists", html.includes('class="chat-new-btn"') && html.includes("newChat()")],
   ["chat theme control exists", html.includes('id="chatThemeToggle"') && html.includes("toggleTheme()")],
@@ -47,7 +48,7 @@ const checks = [
   ["only user prompts use a rounded bubble", html.includes("#assistantMessages>.assistant-message.user>.assistant-message-content") && html.includes("border-radius:22px 22px 7px 22px")],
   ["user actions use icon-only controls outside the prompt bubble", html.includes("userIcons={copy:") && html.includes("user-message-actions") && html.includes("font-size:0!important")],
   ["Roman Urdu preference is sent and enforced by backend", html.includes('response_language:(localStorage.getItem("shamsoft-ai-reply-language")||"Roman Urdu")') && (api.includes("USER LANGUAGE PREFERENCE (explicit, persistent preference)") || api.includes("STRICT ROMAN URDU STYLE (highest priority)"))],
-  ["Android native app hides duplicate workspace toolbar without CSS :has", html.includes("html.capacitor-native #appShell>.main>.top{display:none!important")],
+  ["Android assistant screen has exactly one visible header row", html.includes("html.capacitor-native body>.main>.top{display:none!important") && html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
   ["dark mode keeps assistant replies transparent and full width", html.includes("html[data-theme=\"dark\"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant{background:transparent!important")],
   ["user prompt bubble is teal in light and dark themes", html.includes("background:#dff4ef!important;color:#16483f!important") && html.includes("background:#176f65!important")],
   ["response language selector offers Roman Urdu, Urdu, Hindi and English", html.includes("id=\"replyLanguageSelect\"") && html.includes("<option value=\"Roman Urdu\">Roman Urdu</option>") && html.includes("<option value=\"Urdu\">اردو</option>") && html.includes("<option value=\"Hindi\">हिन्दी</option>") && html.includes("<option value=\"English\">English</option>")],
