@@ -44,7 +44,7 @@ const checks = [
   ["Sunnah.com lookup requires its official API key", api.includes('["Sunnah.com"') && api.includes("SUNNAH_API_KEY") && api.includes("X-API-Key")],
   ["current date is injected dynamically into the AI prompt", api.includes("CURRENT DATE: ${new Date().toISOString().slice(0,10)}")],
   ["assistant replies render without a message bubble", html.includes("assistant>.assistant-message-content{display:block!important") && html.includes("background:transparent!important;color:var(--text)!important")],
-  ["only user prompts use a rounded bubble", html.includes("assistant.user>.assistant-message-content") && html.includes("border-radius:22px 22px 7px 22px")],
+  ["only user prompts use a rounded bubble", html.includes("#assistantMessages>.assistant-message.user>.assistant-message-content") && html.includes("border-radius:22px 22px 7px 22px")],
   ["user actions use icon-only controls outside the prompt bubble", html.includes("userIcons={copy:") && html.includes("user-message-actions") && html.includes("font-size:0!important")],
   ["Roman Urdu preference is sent and enforced by backend", html.includes('response_language:(localStorage.getItem("shamsoft-ai-reply-language")||"Roman Urdu")') && api.includes("USER LANGUAGE PREFERENCE (explicit, persistent preference)")],
   ["long press opens a message action menu", html.includes("function showUserMessageMenu") && html.includes("setTimeout(()=>showUserMessageMenu")],
