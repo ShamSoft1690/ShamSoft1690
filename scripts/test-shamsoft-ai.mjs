@@ -12,6 +12,7 @@ const checks = [
   ["chat theme control exists", html.includes('id="chatThemeToggle"') && html.includes("toggleTheme()")],
   ["chat body has touch scrolling recovery", html.includes("touch-action:pan-y!important") && html.includes("overflow-y:auto!important")],
   ["voice waveform is present", html.includes('id="voiceWaveform"') && html.includes("@keyframes shamsoft-voice-wave")],
+  ["chat input enables native spelling and keyboard suggestions", html.includes('spellcheck="true"') && html.includes('autocorrect="on"') && html.includes('autocapitalize="sentences"') && html.includes('dir="auto"')],
   ["voice language selector supports English, Urdu and Hindi", html.includes('value="en-US"') && html.includes('value="ur-PK"') && html.includes('value="hi-IN"')],
   ["native speech recognition requests one best transcript", html.includes("maxResults:1") && html.includes("matches[0]")],
   ["native voice auto-restart loop is removed", !html.includes("while(voiceActive&&!voicePaused")],
