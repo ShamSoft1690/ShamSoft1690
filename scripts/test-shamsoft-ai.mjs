@@ -14,7 +14,7 @@ const checks = [
   ["new chat control exists", html.includes('class="chat-new-btn"') && html.includes("newChat()")],
   ["chat theme control exists", html.includes('id="chatThemeToggle"') && html.includes("toggleTheme()")],
   ["chat body has touch scrolling recovery", html.includes("touch-action:pan-y!important") && html.includes("overflow-y:auto!important")],
-  ["voice waveform is present", html.includes('id="voiceWaveform"') && html.includes("@keyframes shamsoft-voice-wave")],
+  ["voice waveform is present", html.includes('id="voiceWaveform"') && html.includes("@keyframes voicePulse")],
   ["chat input enables native spelling and keyboard suggestions", html.includes('spellcheck="true"') && html.includes('autocorrect="on"') && html.includes('autocapitalize="sentences"') && html.includes('dir="auto"')],
   ["authenticated app hides pre-login logo strip", html.includes('#preLoginGate[hidden]{display:none!important}')],
   ["sent message controls are visually outside the user bubble", html.includes('#assistant.page.active .assistant-message.user .assistant-message-content{') && html.includes('#assistant.page.active .assistant-message.user .message-actions{')],
