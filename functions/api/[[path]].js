@@ -586,6 +586,12 @@ CORE RULES (follow strictly):
 
         // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
         const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+        const requestedLanguage = String(input.response_language || "auto").trim().slice(0,40);
+        if (requestedLanguage.toLowerCase() === "roman urdu") {
+          messages[0].content += "\\n\\nUSER LANGUAGE PREFERENCE (explicit, persistent preference): Reply in natural Pakistani Roman Urdu written ONLY in Latin script, even when the latest message is typed in Devanagari or Urdu script. Do not switch into Hindi/Devanagari or formal Urdu script unless the user explicitly asks. Avoid Hindi vocabulary such as \\"प्रतिक्रिया\\", \\"खेद\\", or \\"कृपया\\": use natural Roman Urdu such as \\"jawab\\", \\"maazrat\\", \\"meherbani\\", \\"theek hai\\", \\"samajh gaya\\", \\"aap\\", \\"aapka\\", \\"kar sakta hun\\". Keep technical terms and product names in English where natural. If the user explicitly requests another language for a particular answer, follow that request for that answer.";
+        } else if (requestedLanguage && requestedLanguage.toLowerCase() !== "auto") {
+          messages[0].content += "\\n\\nUSER LANGUAGE PREFERENCE: Reply in " + requestedLanguage + ". Follow this preference over script-based detection unless the user explicitly requests another language.";
+        }
         messages[0].content += "\\n\\nAUTHENTICATED WORKSPACE ROLE: " + (user.role === "owner"
           ? "OWNER. This is the sole owner account created by the one-time bootstrap. The owner is authorized for owner-only workspace administration and approvals. Do not claim the owner lacks permission. For GitHub/Cloudflare or other external project actions, check whether a real integration is connected; if absent, explain that the integration is not configured rather than denying owner authority."
           : "MEMBER. This account has member-level access only. Do not provide owner-only controls, project administration, or approval decisions.");
