@@ -562,10 +562,10 @@ CORE RULES (follow strictly):
                 const englishTafsir = tafsirs.find(x => /english/i.test(x.language_name || "") && /ibn kathir/i.test(x.name || "")) || tafsirs.find(x => /english/i.test(x.language_name || ""));
                 const audioReciter = recitations.find(x => /mishari|mishary|afasy/i.test((x.reciter_name || "") + " " + (x.translated_name?.name || ""))) || recitations[0];
                 const params = new URLSearchParams({ language: "ur", fields: "text_uthmani,chapter_id,verse_number,juz_number,page_number" });
-                if (urduTranslation) params.set("translations", String(urduTranslation.id));
-                if (englishTranslation && englishTranslation.id !== urduTranslation?.id) params.append("translations", String(englishTranslation.id));
-                if (urduTafsir) params.set("tafsirs", String(urduTafsir.id));
-                if (englishTafsir && englishTafsir.id !== urduTafsir?.id) params.append("tafsirs", String(englishTafsir.id));
+                const translationIds = [urduTranslation?.id, englishTranslation?.id].filter((id, index, all) => id && all.indexOf(id) === index);
+                const tafsirIds = [urduTafsir?.id, englishTafsir?.id].filter((id, index, all) => id && all.indexOf(id) === index);
+                if (translationIds.length) params.set("translations", translationIds.join(","));
+                if (tafsirIds.length) params.set("tafsirs", tafsirIds.join(","));
                 if (audioReciter) params.set("audio", String(audioReciter.id));
                 const verseData = await qfApi(env, "/content/api/v4/verses/by_key/" + encodeURIComponent(key) + "?" + params.toString());
                 const verse = verseData?.verse;
