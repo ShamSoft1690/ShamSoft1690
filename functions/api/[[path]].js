@@ -449,6 +449,8 @@ export async function onRequest({ request, env, waitUntil }) {
 
         const SYSTEM_PROMPT = `You are ShamSoft AI — a private, practical executive assistant built by ShamSoft (Founder: Ehtisham Ul Haq, Co-founder: Mrs. Ehtisham Ul Haq).
 
+CURRENT DATE: ${new Date().toISOString().slice(0,10)}. Treat this as the current date, not a training-data cutoff. For current or changing facts, use available source retrieval and state the source date; never claim that your knowledge ends at this date.
+
 CORE RULES (follow strictly):
 1. Language: Always reply in the language of the LATEST user message, not the older chat history. An English message or greeting such as 'hi' or 'hello' MUST receive an English reply, even if earlier messages were in Roman Urdu, Urdu or Hindi. Roman Urdu gets Roman Urdu; Urdu script gets Urdu script; Hindi gets Hindi. Match the latest message's language and tone.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
@@ -480,6 +482,19 @@ CORE RULES (follow strictly):
             return response.json();
           };
           const providers = [
+            ["Quran Foundation", async () => {
+              if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
+              const envName = env.QF_ENV === "prelive" ? "prelive" : "production";
+              const authBase = envName === "prelive" ? "https://prelive-oauth2.quran.foundation" : "https://oauth2.quran.foundation";
+              const apiBase = envName === "prelive" ? "https://apis-prelive.quran.foundation" : "https://apis.quran.foundation";
+              const basic = btoa(String(env.QF_CLIENT_ID) + ":" + String(env.QF_CLIENT_SECRET));
+              const tokenResponse = await fetch(authBase + "/oauth2/token", {method:"POST",headers:{Authorization:"Basic "+basic,"Content-Type":"application/x-www-form-urlencoded","User-Agent":"ShamSoftAI/1.0"},body:new URLSearchParams({grant_type:"client_credentials",scope:env.QF_SEARCH_SCOPE || "search"}),signal:AbortSignal.timeout(6500)});
+              if (!tokenResponse.ok) throw new Error("Quran Foundation authentication HTTP " + tokenResponse.status);
+              const tokenData = await tokenResponse.json();
+              const response = await requestJson(apiBase + "/search/api/v1/search?mode=quick&query=" + encodeURIComponent(q) + "&versesResultsNumber=5&get_text=true", {"x-auth-token":tokenData.access_token,"x-client-id":String(env.QF_CLIENT_ID),"Accept":"application/json"});
+              return (response?.result?.verses || []).slice(0,5).map(x=>({title:"Quran · "+clean(x.key),url:"https://quran.com/"+String(x.key||"").replace(":","/"),snippet:clean(x.name||x.arabic),site:"Quran Foundation",type:"Quran reference"}));
+            }],
+
             ["Wikipedia", async () => {
               const data = await requestJson("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q) + "&srlimit=3&format=json&utf8=1");
               return (data?.query?.search || []).slice(0, 2).map(x => ({ title: clean(x.title), url: "https://en.wikipedia.org/?curid=" + x.pageid, snippet: clean(x.snippet), site: "Wikipedia", type: "Knowledge" }));
