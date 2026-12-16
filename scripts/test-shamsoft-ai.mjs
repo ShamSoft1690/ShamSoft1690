@@ -40,7 +40,7 @@ const checks = [
   ["medical answers include evidence and emergency safeguards", api.includes("Medical information:") && api.includes("emergency warning signs")],
   ["AI avoids stale fixed knowledge-cutoff disclaimers", api.includes("Never describe yourself as having a fixed knowledge cutoff") && api.includes("Never use a cutoff disclaimer as a substitute for checking current sources")],
   ["legal answers require jurisdiction and official sources", api.includes("Laws and government rules:") && api.includes("jurisdiction")],
-  ["Quran Foundation search uses authenticated official API only", api.includes('["Quran Foundation"') && api.includes("QF_CLIENT_SECRET") && api.includes("x-auth-token") && api.includes("apis.quran.foundation/search/api/v1/search")],
+  ["Quran Foundation search uses authenticated official API only", api.includes('["Quran Foundation"') && api.includes("QF_CLIENT_SECRET") && api.includes("x-auth-token") && api.includes("/search/api/v1/search?mode=quick")],
   ["Sunnah.com lookup requires its official API key", api.includes('["Sunnah.com"') && api.includes("SUNNAH_API_KEY") && api.includes("X-API-Key")],
   ["current date is injected dynamically into the AI prompt", api.includes("CURRENT DATE: ${new Date().toISOString().slice(0,10)}")],
   ["long press opens a message action menu", html.includes("function showUserMessageMenu") && html.includes("setTimeout(()=>showUserMessageMenu")],
