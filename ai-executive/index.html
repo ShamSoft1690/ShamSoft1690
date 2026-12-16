@@ -2473,9 +2473,7 @@ function downloadStudioDocx(){
  ];
  studioDownload(studioZip(files),(title.replace(/[^a-z0-9-_]+/gi,'_').slice(0,60)||'document')+'.docx');studioStatus('Word DOCX created. Download started.');
 }
-function printStudioPdf(){const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}const w=window.open('','_blank');if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>
-
-</body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
+function printStudioPdf(){const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}const w=window.open('','_blank');if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
 
 async function studioAskAI(prompt){
  studioStatus('AI is drafting your content…');
