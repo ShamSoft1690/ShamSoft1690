@@ -2474,34 +2474,7 @@ function downloadStudioDocx(){
  studioDownload(studioZip(files),(title.replace(/[^a-z0-9-_]+/gi,'_').slice(0,60)||'document')+'.docx');studioStatus('Word DOCX created. Download started.');
 }
 function printStudioPdf(){const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}const w=window.open('','_blank');if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>
-<style id="shamsoft-android-dark-chat-language-v5">
-@media(max-width:900px){
- html.capacitor-native #appShell>.main>.top{display:none!important;visibility:hidden!important;flex:0 0 0!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
- html.capacitor-native #appShell>.main{display:flex!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
- html.capacitor-native #appShell>.main>#assistant.page.active{position:relative!important;top:0!important;inset:auto!important;display:flex!important;flex:1 1 0!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
- html.capacitor-native #appShell>.main>#assistant.page.active>.chat-shell{position:relative!important;top:0!important;inset:auto!important;display:flex!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;transform:none!important}
- html.capacitor-native #appShell>.main>#assistant.page.active .chat-header-bar{margin-top:0!important}
-}
-#appShell #assistant.page.active #assistantMessages>.assistant-message{width:100%!important;max-width:100%!important;align-self:stretch!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message.assistant,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--text)!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message.assistant>.assistant-message-content,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant>.assistant-message-content{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message.user,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.user{display:flex!important;flex-direction:column!important;align-items:flex-end!important;background:transparent!important;border:0!important;box-shadow:none!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message.user>.assistant-message-content,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.user>.assistant-message-content{display:block!important;align-self:flex-end!important;width:fit-content!important;max-width:min(88%,680px)!important;margin:0!important;padding:13px 17px!important;border:1px solid rgba(26,174,159,.22)!important;border-radius:22px 22px 7px 22px!important;background:#dff4ef!important;color:#16483f!important;box-shadow:0 3px 12px rgba(10,90,75,.10)!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
-html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.user>.assistant-message-content{background:#176f65!important;border-color:rgba(103,220,197,.2)!important;color:#f1fffb!important;box-shadow:0 3px 14px rgba(0,0,0,.18)!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message.user>.message-actions{align-self:flex-end!important;margin:6px 3px 0 0!important;background:transparent!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message.assistant>.message-actions{align-self:flex-start!important;margin:8px 0 0!important;background:transparent!important}
-#appShell #assistant.page.active #assistantMessages>.assistant-message .message-time{background:transparent!important;box-shadow:none!important}
-.reply-language-wrap{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;flex:0 0 auto!important;height:38px!important;max-width:116px!important;padding:0 7px!important;border:1px solid var(--border)!important;border-radius:11px!important;background:var(--surface)!important;color:var(--text)!important}
-.reply-language-icon{font-size:14px!important;color:var(--primary)!important}
-#replyLanguageSelect{width:83px!important;max-width:83px!important;min-width:0!important;height:34px!important;padding:0 2px!important;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;font:600 10px/1 system-ui,sans-serif!important}
-#replyLanguageSelect option{background:var(--surface)!important;color:var(--text)!important}
-html[data-theme="dark"] .reply-language-wrap{background:var(--surface)!important;border-color:var(--border)!important}
-@media(max-width:600px){
- #appShell>.main>#assistant.page.active .chat-header-actions{gap:5px!important}
- #appShell>.main>#assistant.page.active .reply-language-wrap{height:36px!important;max-width:96px!important;padding:0 5px!important}
- #appShell>.main>#assistant.page.active #replyLanguageSelect{width:68px!important;max-width:68px!important;font-size:9px!important}
-}
-</style>
+
 </body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
 
 async function studioAskAI(prompt){
@@ -2565,7 +2538,34 @@ function downloadProjectZip(kind){
  if(kind==='android'){files.push({name:'capacitor.config.json',content:JSON.stringify({appId:pkg,appName:name,webDir:'.',server:{androidScheme:'https'}},null,2)},{name:'ANDROID-BUILD.md',content:'# Android starter project\n\nThis is editable Capacitor-ready source, not a compiled APK.\n\nInstall Node.js and Android Studio. Install Capacitor packages, run npx cap add android and npx cap sync android, then open android in Android Studio, configure signing, build and test the APK. Review permissions and privacy before publishing.'},{name:'package.json',content:JSON.stringify({name:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-'),version:'1.0.0',private:true,scripts:{android:'npx cap open android',sync:'npx cap sync android'},dependencies:{'@capacitor/core':'^7.0.0','@capacitor/android':'^7.0.0'},devDependencies:{'@capacitor/cli':'^7.0.0'}},null,2)});}
  studioDownload(studioZip(files),(name.toLowerCase().replace(/[^a-z0-9-_]+/g,'-')||'project')+(kind==='android'?'-android-starter.zip':'-project.zip'));studioStatus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' created. APK not compiled.');
 }
-</script></body></html>
+</script><style id="shamsoft-android-dark-chat-language-v5">
+@media(max-width:900px){
+ html.capacitor-native #appShell>.main>.top{display:none!important;visibility:hidden!important;flex:0 0 0!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+ html.capacitor-native #appShell>.main{display:flex!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ html.capacitor-native #appShell>.main>#assistant.page.active{position:relative!important;top:0!important;inset:auto!important;display:flex!important;flex:1 1 0!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ html.capacitor-native #appShell>.main>#assistant.page.active>.chat-shell{position:relative!important;top:0!important;inset:auto!important;display:flex!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;transform:none!important}
+ html.capacitor-native #appShell>.main>#assistant.page.active .chat-header-bar{margin-top:0!important}
+}
+#appShell #assistant.page.active #assistantMessages>.assistant-message{width:100%!important;max-width:100%!important;align-self:stretch!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message.assistant,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--text)!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message.assistant>.assistant-message-content,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant>.assistant-message-content{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message.user,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.user{display:flex!important;flex-direction:column!important;align-items:flex-end!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message.user>.assistant-message-content,html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.user>.assistant-message-content{display:block!important;align-self:flex-end!important;width:fit-content!important;max-width:min(88%,680px)!important;margin:0!important;padding:13px 17px!important;border:1px solid rgba(26,174,159,.22)!important;border-radius:22px 22px 7px 22px!important;background:#dff4ef!important;color:#16483f!important;box-shadow:0 3px 12px rgba(10,90,75,.10)!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+html[data-theme="dark"] #appShell #assistant.page.active #assistantMessages>.assistant-message.user>.assistant-message-content{background:#176f65!important;border-color:rgba(103,220,197,.2)!important;color:#f1fffb!important;box-shadow:0 3px 14px rgba(0,0,0,.18)!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message.user>.message-actions{align-self:flex-end!important;margin:6px 3px 0 0!important;background:transparent!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message.assistant>.message-actions{align-self:flex-start!important;margin:8px 0 0!important;background:transparent!important}
+#appShell #assistant.page.active #assistantMessages>.assistant-message .message-time{background:transparent!important;box-shadow:none!important}
+.reply-language-wrap{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;flex:0 0 auto!important;height:38px!important;max-width:116px!important;padding:0 7px!important;border:1px solid var(--border)!important;border-radius:11px!important;background:var(--surface)!important;color:var(--text)!important}
+.reply-language-icon{font-size:14px!important;color:var(--primary)!important}
+#replyLanguageSelect{width:83px!important;max-width:83px!important;min-width:0!important;height:34px!important;padding:0 2px!important;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;font:600 10px/1 system-ui,sans-serif!important}
+#replyLanguageSelect option{background:var(--surface)!important;color:var(--text)!important}
+html[data-theme="dark"] .reply-language-wrap{background:var(--surface)!important;border-color:var(--border)!important}
+@media(max-width:600px){
+ #appShell>.main>#assistant.page.active .chat-header-actions{gap:5px!important}
+ #appShell>.main>#assistant.page.active .reply-language-wrap{height:36px!important;max-width:96px!important;padding:0 5px!important}
+ #appShell>.main>#assistant.page.active #replyLanguageSelect{width:68px!important;max-width:68px!important;font-size:9px!important}
+}
+</style></body></html>
 <!-- Android build trigger: permanent signing configuration -->
 
 <!-- Trigger Android build after signing-secret validation -->
