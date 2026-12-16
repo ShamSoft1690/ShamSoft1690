@@ -1829,7 +1829,7 @@ id="shamsoft-approved-login-redesign">
       </div>
       <input id="imageInput" type="file" accept="image/*" hidden onchange="previewImage(event)">
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden onchange="previewImage(event)">
-      <textarea class="chat-input" id="assistantInput" rows="1" placeholder="Message ShamSoft AI…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAssistant()}" oninput="autoResize(this)"></textarea>
+      <textarea class="chat-input" id="assistantInput" rows="1" spellcheck="true" autocorrect="on" autocapitalize="sentences" dir="auto" placeholder="Message ShamSoft AI…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAssistant()}" oninput="autoResize(this)"></textarea>
       <button type="button" class="chat-icon-btn chat-mic-btn" id="assistantVoiceBtn" onclick="toggleVoice()" title="Voice input" aria-label="Start voice input">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path></svg>
       </button>
