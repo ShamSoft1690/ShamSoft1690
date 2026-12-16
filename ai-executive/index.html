@@ -2402,7 +2402,7 @@ document.addEventListener('focusin',e=>{
  }
 });
 document.addEventListener('focusout',()=>setTimeout(updateShamViewport,180));
-window.addEventListener('load',()=>{
+document.addEventListener('DOMContentLoaded',()=>{
  try{
   if(window.Capacitor?.isNativePlatform?.()){
    document.documentElement.classList.add('capacitor-native');
