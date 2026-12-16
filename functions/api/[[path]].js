@@ -134,6 +134,20 @@ async function qfApi(env, apiPath) {
   };
   return call(false);
 }
+let qfResourceCatalogCache = null, qfResourceCatalogExpiresAt = 0, qfResourceCatalogPromise = null;
+async function qfResources(env) {
+  if (qfResourceCatalogCache && Date.now() < qfResourceCatalogExpiresAt) return qfResourceCatalogCache;
+  if (!qfResourceCatalogPromise) qfResourceCatalogPromise = Promise.all([
+    qfApi(env, "/content/api/v4/resources/translations?language=ur"),
+    qfApi(env, "/content/api/v4/resources/tafsirs?language=ur"),
+    qfApi(env, "/content/api/v4/resources/recitations?language=en")
+  ]).then(([translations, tafsirs, recitations]) => {
+    qfResourceCatalogCache = { translations, tafsirs, recitations };
+    qfResourceCatalogExpiresAt = Date.now() + 6 * 60 * 60 * 1000;
+    return qfResourceCatalogCache;
+  }).finally(() => { qfResourceCatalogPromise = null; });
+  return qfResourceCatalogPromise;
+}
 export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url), path = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "");
   const method = request.method.toUpperCase();
@@ -548,14 +562,10 @@ CORE RULES (follow strictly):
               const verseMatch = message.match(/(?:\b(?:surah|surat|ayah|ayat|verse)\s*)?(\d{1,3})\s*[:/]\s*(\d{1,3})\b/i);
               if (verseMatch && Number(verseMatch[1]) >= 1 && Number(verseMatch[1]) <= 114 && Number(verseMatch[2]) >= 1) {
                 const key = Number(verseMatch[1]) + ":" + Number(verseMatch[2]);
-                const [translationCatalog, tafsirCatalog, recitationCatalog] = await Promise.all([
-                  qfApi(env, "/content/api/v4/resources/translations?language=ur"),
-                  qfApi(env, "/content/api/v4/resources/tafsirs?language=ur"),
-                  qfApi(env, "/content/api/v4/resources/recitations?language=en")
-                ]);
-                const translations = translationCatalog?.translations || [];
-                const tafsirs = tafsirCatalog?.tafsirs || [];
-                const recitations = recitationCatalog?.recitations || [];
+                const catalogs = await qfResources(env);
+                const translations = catalogs.translations?.translations || [];
+                const tafsirs = catalogs.tafsirs?.tafsirs || [];
+                const recitations = catalogs.recitations?.recitations || [];
                 const urduTranslation = translations.find(x => /urdu/i.test(x.language_name || "")) || translations.find(x => /urdu|taqi usmani/i.test(x.name || ""));
                 const englishTranslation = translations.find(x => /english/i.test(x.language_name || "") && /clear quran|mustafa khattab/i.test(x.name || "")) || translations.find(x => /english/i.test(x.language_name || ""));
                 const urduTafsir = tafsirs.find(x => /urdu/i.test(x.language_name || ""));
