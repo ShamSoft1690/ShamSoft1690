@@ -240,27 +240,12 @@ export async function onRequest({ request, env, waitUntil }) {
       const input = await bodyJson(request, 12000);
       const text = String(input.text || "").trim();
       const voiceId = "Ashley";
-      const normalized = text.toLowerCase();
-      const stylePrompts = {
-        empathetic:"[say this with genuine empathy, tenderness and supportive warmth, with natural pauses]",
-        cheerful:"[say this cheerfully, with bright energy and a natural smile in the voice]",
-        confident:"[say this confidently and assuredly, with clear emphasis and steady pacing]",
-        serious:"[say this seriously and respectfully, with measured pacing and restrained emotion]",
-        calm:"[say this calmly and gently, with relaxed pacing and clear articulation]",
-        warm:"[say this warmly and kindly, with reassuring, friendly delivery]",
-        natural:"[say this naturally and conversationally, matching the meaning and emotional intent of the text]"
-      };
-      const inferredStyle = /\b(sorry|sad|grief|miss you|worried|pain|afraid|difficult|maazrat|udaas|gham|pareshan|dard|fikr|afsoos)\b/.test(normalized) ? "empathetic"
-        : /\b(congratulations|great news|wonderful|happy|excited|mubarak|khushi|zabardast|shabash)\b/.test(normalized) ? "cheerful"
-        : /\b(urgent|warning|important|must|certainly|confident|yaqeen|lazmi|zaroor)\b/.test(normalized) ? "confident"
-        : /\b(emergency|danger|serious|critical|alert|emergency|sanjeeda|khatra)\b/.test(normalized) ? "serious"
-        : "natural";
       if (!text || text.length > 1800) return json({error:"Voice text must contain 1 to 1,800 characters."},400);
       failureStage = "expressive_tts";
       const response = await fetch("https://api.inworld.ai/tts/v1/voice", {
         method:"POST",
         headers:{"Authorization":"Basic "+String(env.INWORLD_API_KEY),"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({text:stylePrompts[inferredStyle]+" "+text,voiceId,modelId:"inworld-tts-2",audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
+        body:JSON.stringify({text,voiceId,modelId:"inworld-tts-2",synthesisContext:{reasoning:"REASONING_ON",reasoningContext:"You are the voice for ShamSoft AI, a helpful multilingual assistant. Infer the appropriate emotional tone and speaking style from the meaning and intent of the supplied text. Use natural, clear, respectful, conversational delivery. Preserve the text exactly; do not add, omit, translate, or paraphrase words. Match the language of the text automatically. Use measured pacing and clear articulation for technical, medical, legal, and Quranic content; use gentle empathy for distressing content and suitable warmth for friendly content."},audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
         signal:AbortSignal.timeout(25000)
       });
       if (!response.ok) {
@@ -270,7 +255,7 @@ export async function onRequest({ request, env, waitUntil }) {
       }
       const audio = await response.json();
       if (!audio.audioContent) return json({error:"Voice provider returned no audio."},502);
-      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",voice:voiceId,style:inferredStyle,languageDetection:"automatic",usage:audio.usage||null});
+      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",voice:voiceId,style:"inworld-reasoning",languageDetection:"automatic",reasoningInstruction:audio.reasoningInstruction||null,usage:audio.usage||null});
     }
     if (path === "me" && method === "GET") {
       const activeToken = cookieValue(request, "__Host-shamsoft_exec");
