@@ -242,13 +242,13 @@ export async function onRequest({ request, env, waitUntil }) {
       const voiceId = "Ashley";
       const normalized = text.toLowerCase();
       const stylePrompts = {
-        empathetic:"[Speak with genuine empathy, tenderness and supportive warmth, with natural pauses.]",
-        cheerful:"[Speak with bright, cheerful energy and a natural smile in the voice.]",
-        confident:"[Speak confidently and assuredly, with clear emphasis and steady pacing.]",
-        serious:"[Speak seriously and respectfully, with measured pacing and restrained emotion.]",
-        calm:"[Speak calmly and gently, with relaxed pacing and clear articulation.]",
-        warm:"[Speak warmly and kindly, with reassuring, friendly delivery.]",
-        natural:"[Speak naturally and conversationally, matching the meaning and emotional intent of the text.]"
+        empathetic:"[say this with genuine empathy, tenderness and supportive warmth, with natural pauses]",
+        cheerful:"[say this cheerfully, with bright energy and a natural smile in the voice]",
+        confident:"[say this confidently and assuredly, with clear emphasis and steady pacing]",
+        serious:"[say this seriously and respectfully, with measured pacing and restrained emotion]",
+        calm:"[say this calmly and gently, with relaxed pacing and clear articulation]",
+        warm:"[say this warmly and kindly, with reassuring, friendly delivery]",
+        natural:"[say this naturally and conversationally, matching the meaning and emotional intent of the text]"
       };
       const inferredStyle = /\b(sorry|sad|grief|miss you|worried|pain|afraid|difficult|maazrat|udaas|gham|pareshan|dard|fikr|afsoos)\b/.test(normalized) ? "empathetic"
         : /\b(congratulations|great news|wonderful|happy|excited|mubarak|khushi|zabardast|shabash)\b/.test(normalized) ? "cheerful"
