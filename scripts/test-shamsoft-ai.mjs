@@ -17,7 +17,7 @@ const checks = [
   ["native voice auto-restart loop is removed", !html.includes("while(voiceActive&&!voicePaused")],
   ["initial bootstrap is the only owner-creation path", api.includes("VALUES(?1,?2,?3,?4,'owner',?5)")],
   ["self-registration creates members, not owners", api.includes("VALUES(?1,?2,?3,?4,'viewer',?5)")],
-  ["assistant receives authenticated owner/member role context", api.includes("AUTHENTICATED WORKSPACE ROLE") && api.includes("MEMBER. This account has member-level access only.")]
+  ["assistant receives authenticated owner/member role context", api.includes("AUTHENTICATED WORKSPACE ROLE") && api.includes("MEMBER. This account has member-level access only.")],
   ["Islamic answers require careful Quran and hadith sourcing", api.includes("Islamic knowledge:") && api.includes("Never invent a verse")],
   ["medical answers include evidence and emergency safeguards", api.includes("Medical information:") && api.includes("emergency warning signs")],
   ["legal answers require jurisdiction and official sources", api.includes("Laws and government rules:") && api.includes("jurisdiction")],
