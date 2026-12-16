@@ -300,6 +300,35 @@ export async function onRequest({ request, env, waitUntil }) {
       await activity(env,user.id,"Approval "+status,{approval_id:approvalMatch[1]});
       return json({ok:true,status,execution:"Not executed; approval is recorded only."});
     }
+    if (path === "assistant/image-edit" && method === "POST") {
+      failureStage = "image_edit_parse";
+      const input = await bodyJson(request, 5600000);
+      const prompt = String(input.prompt || "").trim();
+      const imageDataUrl = String(input.image_data_url || "");
+      const chatId = String(input.chat_id || "");
+      if (!prompt || prompt.length > 2000) return json({error:"Describe the image changes (maximum 2,000 characters)."},400);
+      if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000) return json({error:"A valid PNG, JPEG or WebP image under 4 MB is required."},400);
+      if (!env.AI || typeof env.AI.run !== "function") return json({error:"Image editing is unavailable because the AI service is not connected."},503);
+      if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
+      failureStage = "image_edit_inference";
+      const result = await env.AI.run("black-forest-labs/flux-1-kontext-pro", {prompt, input_image:imageDataUrl, output_format:"png"});
+      let image = result?.image || result?.result?.image || "";
+      if (!image && result?.data) image = result.data;
+      if (typeof image !== "string" || !image) throw new Error("The image model returned no image.");
+      if (/^https?:\/\//i.test(image)) {
+        const response = await fetch(image);
+        if (!response.ok) throw new Error("The edited image could not be retrieved.");
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        let binary = ""; for (let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+        image = "data:"+(response.headers.get("content-type") || "image/png")+";base64,"+btoa(binary);
+      } else if (!image.startsWith("data:image/")) image = "data:image/png;base64,"+image;
+      const now = new Date().toISOString();
+      if (chatId) {
+        await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'assistant',?4,?5)").bind(crypto.randomUUID(),user.id,chatId,"[SHAMSOFT_IMAGE]"+image,now).run();
+        await env.EXEC_DB.prepare("UPDATE conversations SET updated_at=?1 WHERE id=?2 AND user_id=?3").bind(now,chatId,user.id).run();
+      }
+      return json({ok:true,image,chat_id:chatId,model:"black-forest-labs/flux-1-kontext-pro"});
+    }
     if (path === "assistant" && method === "GET") {
       const chatId = String(url.searchParams.get("chat_id") || "");
       if (!chatId) return json({messages:[],ai_ready:!!env.AI});
@@ -319,9 +348,19 @@ export async function onRequest({ request, env, waitUntil }) {
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       failureStage = "user_message_save";
-      const now = new Date().toISOString(), userMessageId = crypto.randomUUID();
+      const now = new Date().toISOString(), editMessageId = String(input.edit_message_id || "");
       const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
-      await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
+      let userMessageId = "";
+      if (editMessageId) {
+        const original = await env.EXEC_DB.prepare("SELECT id,created_at FROM assistant_messages WHERE id=?1 AND user_id=?2 AND chat_id=?3 AND role='user'").bind(editMessageId,user.id,chatId).first();
+        if (!original) return json({error:"The message to edit was not found."},404);
+        await env.EXEC_DB.prepare("DELETE FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 AND created_at>?3").bind(user.id,chatId,original.created_at).run();
+        await env.EXEC_DB.prepare("UPDATE assistant_messages SET content=?1,created_at=?2 WHERE id=?3 AND user_id=?4 AND chat_id=?5 AND role='user'").bind(userContentForStore,now,editMessageId,user.id,chatId).run();
+        userMessageId = editMessageId;
+      } else {
+        userMessageId = crypto.randomUUID();
+        await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
+      }
 
       // Fast-path intents (reliable, no model call)
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
@@ -608,7 +647,7 @@ CORE RULES (follow strictly):
       } catch (pushError) {
         console.warn("Push scheduling skipped", String(pushError?.message || pushError));
       }
-      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, user_message_id: userMessageId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
