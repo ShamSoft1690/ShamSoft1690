@@ -87,6 +87,7 @@ async function createSession(env, userId) {
     .bind(hash, userId, now + 2592000, new Date().toISOString()).run();
   return token;
 }
+let qfCachedToken = null, qfTokenExpiresAt = 0, qfTokenPromise = null;
 export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url), path = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "");
   const method = request.method.toUpperCase();
@@ -482,16 +483,31 @@ CORE RULES (follow strictly):
             return response.json();
           };
           const providers = [
+            ["Sunnah.com", async () => {
+              if (!env.SUNNAH_API_KEY) return [];
+              const ref = q.match(/\b(?:sahih\s+)?(bukhari|muslim|abudawud|abudawood|tirmidhi|nasai|ibnmajah|malik|riyadussalihin)\s*(?:hadith\s*)?(\d+)\b/i);
+              if (!ref) return [];
+              const collection = ref[1].toLowerCase().replace("abudawood","abudawud");
+              const data = await requestJson("https://api.sunnah.com/v1/hadiths?collection="+encodeURIComponent(collection)+"&hadithNumber="+encodeURIComponent(ref[2])+"&limit=2&page=1", {"X-API-Key":String(env.SUNNAH_API_KEY),"Accept":"application/json"});
+              return (data?.data || []).slice(0,2).map(x=>({title:"Hadith · "+clean(x.collection)+" "+clean(x.hadithNumber),url:"https://sunnah.com/"+encodeURIComponent(x.collection)+":"+encodeURIComponent(x.hadithNumber),snippet:(x.hadith||[]).filter(v=>v.lang==="en"||v.lang==="ar").map(v=>clean(v.body)).join(" · ").slice(0,500)+" "+(x.grades||[]).map(g=>clean(g.grade)).join(", "),site:"Sunnah.com",type:"Hadith reference"}));
+            }],
             ["Quran Foundation", async () => {
               if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
               const envName = env.QF_ENV === "prelive" ? "prelive" : "production";
               const authBase = envName === "prelive" ? "https://prelive-oauth2.quran.foundation" : "https://oauth2.quran.foundation";
               const apiBase = envName === "prelive" ? "https://apis-prelive.quran.foundation" : "https://apis.quran.foundation";
-              const basic = btoa(String(env.QF_CLIENT_ID) + ":" + String(env.QF_CLIENT_SECRET));
-              const tokenResponse = await fetch(authBase + "/oauth2/token", {method:"POST",headers:{Authorization:"Basic "+basic,"Content-Type":"application/x-www-form-urlencoded","User-Agent":"ShamSoftAI/1.0"},body:new URLSearchParams({grant_type:"client_credentials",scope:env.QF_SEARCH_SCOPE || "search"}),signal:AbortSignal.timeout(6500)});
-              if (!tokenResponse.ok) throw new Error("Quran Foundation authentication HTTP " + tokenResponse.status);
-              const tokenData = await tokenResponse.json();
-              const response = await requestJson(apiBase + "/search/api/v1/search?mode=quick&query=" + encodeURIComponent(q) + "&versesResultsNumber=5&get_text=true", {"x-auth-token":tokenData.access_token,"x-client-id":String(env.QF_CLIENT_ID),"Accept":"application/json"});
+              if (!qfCachedToken || Date.now() >= qfTokenExpiresAt - 30000) {
+                if (!qfTokenPromise) qfTokenPromise = (async () => {
+                  const basic = btoa(String(env.QF_CLIENT_ID) + ":" + String(env.QF_CLIENT_SECRET));
+                  const tokenResponse = await fetch(authBase + "/oauth2/token", {method:"POST",headers:{Authorization:"Basic "+basic,"Content-Type":"application/x-www-form-urlencoded","User-Agent":"ShamSoftAI/1.0"},body:new URLSearchParams({grant_type:"client_credentials",scope:env.QF_SEARCH_SCOPE || "search"}),signal:AbortSignal.timeout(6500)});
+                  if (!tokenResponse.ok) throw new Error("Quran Foundation authentication HTTP " + tokenResponse.status);
+                  const tokenData = await tokenResponse.json();
+                  qfCachedToken = tokenData.access_token; qfTokenExpiresAt = Date.now() + Number(tokenData.expires_in || 3600) * 1000;
+                  return qfCachedToken;
+                })().finally(() => { qfTokenPromise = null; });
+                await qfTokenPromise;
+              }
+              const response = await requestJson(apiBase + "/search/api/v1/search?mode=quick&query=" + encodeURIComponent(q) + "&versesResultsNumber=5&get_text=true", {"x-auth-token":qfCachedToken,"x-client-id":String(env.QF_CLIENT_ID),"Accept":"application/json"});
               return (response?.result?.verses || []).slice(0,5).map(x=>({title:"Quran · "+clean(x.key),url:"https://quran.com/"+String(x.key||"").replace(":","/"),snippet:clean(x.name||x.arabic),site:"Quran Foundation",type:"Quran reference"}));
             }],
 
