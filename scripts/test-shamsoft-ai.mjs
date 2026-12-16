@@ -44,7 +44,7 @@ const checks = [
   ["Sunnah.com lookup requires its official API key", api.includes('["Sunnah.com"') && api.includes("SUNNAH_API_KEY") && api.includes("X-API-Key")],
   ["current date is injected dynamically into the AI prompt", api.includes("CURRENT DATE: ${new Date().toISOString().slice(0,10)}")],
   ["long press opens a message action menu", html.includes("function showUserMessageMenu") && html.includes("setTimeout(()=>showUserMessageMenu")],
-  ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication")],
+  ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication") && api.includes("|copilot|github|microsoft")],
 ];
 
 for (const [name, ok] of checks) {
