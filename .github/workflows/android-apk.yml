@@ -9,6 +9,7 @@ on:
       - 'package.json'
       - 'scripts/test-shamsoft-ai.mjs'
       - 'capacitor.config.json'
+      - 'scripts/prepare-android-branding.py'
       - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
