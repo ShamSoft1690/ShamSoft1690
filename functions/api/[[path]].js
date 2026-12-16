@@ -539,13 +539,13 @@ CORE RULES (follow strictly):
             }],
             ["Quran Foundation", async () => {
               if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
-              const qfClean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim();
+              const qfClean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
               const results = [];
               const searchData = await qfApi(env, "/search/api/v1/search?mode=quick&query=" + encodeURIComponent(q) + "&versesResultsNumber=5&get_text=true");
               for (const verse of (searchData?.result?.verses || []).slice(0,5)) {
                 results.push({title:"Quran search · "+qfClean(verse.key),url:"https://quran.com/"+String(verse.key||"").replace(":","/"),snippet:qfClean(verse.name||verse.arabic),site:"Quran Foundation",type:"Quran search"});
               }
-              const verseMatch = message.match(/(?:\\b(?:surah|surat|ayah|ayat|verse)\\s*)?(\\d{1,3})\\s*[:/]\\s*(\\d{1,3})\\b/i);
+              const verseMatch = message.match(/(?:\b(?:surah|surat|ayah|ayat|verse)\s*)?(\d{1,3})\s*[:/]\s*(\d{1,3})\b/i);
               if (verseMatch && Number(verseMatch[1]) >= 1 && Number(verseMatch[1]) <= 114 && Number(verseMatch[2]) >= 1) {
                 const key = Number(verseMatch[1]) + ":" + Number(verseMatch[2]);
                 const [translationCatalog, tafsirCatalog, recitationCatalog] = await Promise.all([
@@ -572,7 +572,7 @@ CORE RULES (follow strictly):
                 if (verse) {
                   const translationText = (verse.translations || []).map(x => qfClean((x.resource_name || x.language_name || "Translation") + ": " + x.text)).join(" | ");
                   const tafsirText = (verse.tafsirs || []).map(x => qfClean((x.name || x.resource_name || "Tafsir") + ": " + x.text)).join(" | ");
-                  const audioUrl = verse.audio?.url ? (/^https?:/i.test(verse.audio.url) ? verse.audio.url : "https://verses.quran.foundation/" + verse.audio.url.replace(/^\\//,"")) : "";
+                  const audioUrl = verse.audio?.url ? (/^https?:/i.test(verse.audio.url) ? verse.audio.url : "https://verses.quran.foundation/" + (String(verse.audio.url).startsWith("/") ? String(verse.audio.url).slice(1) : String(verse.audio.url))) : "";
                   const details = [verse.text_uthmani, translationText, tafsirText, audioUrl ? "Recitation audio: " + audioUrl : ""].filter(Boolean).join(" | ");
                   results.unshift({title:"Quran Foundation · Ayah "+key,url:"https://quran.com/"+key.replace(":","/"),snippet:qfClean(details).slice(0,1800),site:"Quran Foundation",type:"Quran text, translation, tafsir and audio"});
                 }
