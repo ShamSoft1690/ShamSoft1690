@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 
 const html = fs.readFileSync("ai-executive/index.html", "utf8");
 const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
+const capacitor = fs.readFileSync("capacitor.config.json", "utf8");
+const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 
 const checks = [
   ["chat header is targeted through the real nested DOM path", html.includes("#appShell>.main>#assistant.page.active .chat-header-bar")],
@@ -21,9 +23,9 @@ const checks = [
   ["voice language selector supports English, Urdu and Hindi", html.includes('value="en-US"') && html.includes('value="ur-PK"') && html.includes('value="hi-IN"')],
   ["native speech recognition requests one best transcript", html.includes("maxResults:1") && html.includes("matches[0]")],
   ["native voice auto-restart loop is removed", !html.includes("while(voiceActive&&!voicePaused")],
-  ["Android splash uses a short display time", html.includes('"launchShowDuration": 700')],
+  ["Android splash uses a short display time", capacitor.includes('"launchShowDuration": 700')],
   ["Android splash hides as soon as the document is ready", html.includes("document.addEventListener('DOMContentLoaded'")],
-  ["Android splash artwork is centered on a full-bleed canvas", fs.readFileSync("scripts/prepare-android-branding.py", "utf8").includes("splash_size = 2732")],
+  ["Android splash artwork is centered on a full-bleed canvas", branding.includes("splash_size = 2732")],
   ["code opens in a dedicated full-screen viewer", html.includes('id="codeViewer"') && html.includes("function openCodeViewer")],
   ["image viewer supports markup and prompt editing", html.includes("function toggleMediaMarkup") && html.includes("function submitMediaEdit")],
   ["image editing uses the authenticated backend endpoint", html.includes("assistant/image-edit") && api.includes('path === "assistant/image-edit"') && api.includes("flux-1-kontext-pro")],
