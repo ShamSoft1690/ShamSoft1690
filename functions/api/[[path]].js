@@ -235,6 +235,45 @@ export async function onRequest({ request, env, waitUntil }) {
     }
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
+    if (path === "assistant/tts" && method === "POST") {
+      if (!env.INWORLD_API_KEY) return json({error:"Expressive multilingual voice is not configured yet. Add INWORLD_API_KEY in Cloudflare Pages secrets."},503);
+      const input = await bodyJson(request, 12000);
+      const text = String(input.text || "").trim();
+      const language = String(input.language || "ur").trim();
+      const voiceId = String(input.voice || "Ashley").trim();
+      const style = String(input.style || "natural").trim();
+      const allowedLanguages = new Set(["ur","hi","en","en-US","en-GB","en-IN","ur-PK","hi-IN"]);
+      const allowedVoices = new Set(["Ashley","Dennis"]);
+      const stylePrompts = {
+        natural:"Speak naturally, clearly and conversationally, with authentic pronunciation and gentle expression.",
+        warm:"Speak warmly and kindly, with a reassuring and friendly tone.",
+        cheerful:"Speak cheerfully and positively, with lively but natural energy.",
+        empathetic:"Speak gently and empathetically, with caring pauses and a calm pace.",
+        confident:"Speak confidently and clearly, with steady pacing and assured delivery.",
+        serious:"Speak seriously and respectfully, with measured pacing and no exaggerated emotion.",
+        calm:"Speak calmly and softly, with relaxed pacing and clear articulation.",
+        whisper:"Speak in a soft, quiet whisper, while keeping every word intelligible."
+      };
+      if (!text || text.length > 1800) return json({error:"Voice text must contain 1 to 1,800 characters."},400);
+      if (!allowedLanguages.has(language)) return json({error:"Unsupported voice language."},400);
+      if (!allowedVoices.has(voiceId)) return json({error:"Unsupported voice selection."},400);
+      if (!Object.prototype.hasOwnProperty.call(stylePrompts,style)) return json({error:"Unsupported voice expression."},400);
+      failureStage = "expressive_tts";
+      const response = await fetch("https://api.inworld.ai/tts/v1/voice", {
+        method:"POST",
+        headers:{"Authorization":"Basic "+String(env.INWORLD_API_KEY),"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({text:"["+stylePrompts[style]+"] "+text,voiceId,modelId:"inworld-tts-2",language,audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
+        signal:AbortSignal.timeout(25000)
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Expressive TTS provider error",response.status,detail.slice(0,300));
+        return json({error:response.status===401||response.status===403?"Voice provider authentication failed. Check INWORLD_API_KEY.":"Voice generation failed. Please try again."},502);
+      }
+      const audio = await response.json();
+      if (!audio.audioContent) return json({error:"Voice provider returned no audio."},502);
+      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",language,voice:voiceId,style,usage:audio.usage||null});
+    }
     if (path === "me" && method === "GET") {
       const activeToken = cookieValue(request, "__Host-shamsoft_exec");
       if (activeToken) {
@@ -667,7 +706,7 @@ CORE RULES (follow strictly):
         const messages = [{ role: "system", content: SYSTEM_PROMPT }];
         const requestedLanguage = String(input.response_language || "auto").trim().slice(0,40);
         if (requestedLanguage.toLowerCase() === "roman urdu") {
-          messages[0].content += "\\n\\nUSER LANGUAGE PREFERENCE (explicit, persistent preference): Reply in natural Pakistani Roman Urdu written ONLY in Latin script, even when the latest message is typed in Devanagari or Urdu script. Do not switch into Hindi/Devanagari or formal Urdu script unless the user explicitly asks. Avoid Hindi vocabulary such as the Devanagari words for response, apology or please; use natural Roman Urdu such as jawab, maazrat, meherbani, theek hai, samajh gaya, aap, aapka and kar sakta hun. Keep technical terms and product names in English where natural. If the user explicitly requests another language for a particular answer, follow that request for that answer.";
+          messages[0].content += "\\n\\nSTRICT ROMAN URDU STYLE (highest priority): Write exclusively in natural Pakistani Roman Urdu using Latin letters. Never use Devanagari or Urdu/Arabic script in the answer. Do not mix Hindi vocabulary, Indian Hindi sentence patterns, artificial transliterations, or invented hybrid words. Prefer everyday Pakistani usage: \"aap\", \"aapka\", \"main\", \"yeh\", \"kyun\", \"kaise\", \"theek hai\", \"samajh gaya\", \"jawab\", \"maloomat\", \"masla\", \"hal\", \"zaroori\", \"meherbani\", \"maazrat\", \"kar sakta hun\", \"kar sakti hun\". Avoid Hindi-leaning forms such as \"kripya\", \"kshama\", \"uttar\", \"samasya\", \"sahayata\", \"avashyak\", \"parinaam\", \"dhanyavaad\". Use familiar English technical terms when they are clearer; do not invent Urdu-sounding versions of technical words. Keep spelling consistent within a response (for example: \"hai\", \"hain\", \"nahi\", \"kyun\", \"liye\", \"karna\"). Before sending, silently check that every sentence is genuinely Pakistani Roman Urdu and remove any stray Hindi, Devanagari, Urdu-script, or nonsensical word. If a word has no natural Roman Urdu equivalent, use the standard English term rather than inventing one. This explicit preference overrides the script of the latest input unless the user asks for another language.";
         } else if (requestedLanguage && requestedLanguage.toLowerCase() !== "auto") {
           messages[0].content += "\\n\\nUSER LANGUAGE PREFERENCE: Reply in " + requestedLanguage + ". Follow this preference over script-based detection unless the user explicitly requests another language.";
         }
