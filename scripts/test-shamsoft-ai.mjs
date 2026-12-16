@@ -26,6 +26,7 @@ const checks = [
   ["assistant receives authenticated owner/member role context", api.includes("AUTHENTICATED WORKSPACE ROLE") && api.includes("MEMBER. This account has member-level access only.")],
   ["Islamic answers require careful Quran and hadith sourcing", api.includes("Islamic knowledge:") && api.includes("Never invent a verse")],
   ["medical answers include evidence and emergency safeguards", api.includes("Medical information:") && api.includes("emergency warning signs")],
+  ["AI avoids stale fixed knowledge-cutoff disclaimers", api.includes("Never describe yourself as having a fixed knowledge cutoff") && api.includes("Never use a cutoff disclaimer as a substitute for checking current sources")],
   ["legal answers require jurisdiction and official sources", api.includes("Laws and government rules:") && api.includes("jurisdiction")],
   ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication")],
 ];
