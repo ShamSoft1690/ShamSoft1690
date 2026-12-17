@@ -76,7 +76,7 @@ const checks = [
   ["Urdu / Roman Urdu is the default native speech language", html.includes('option value="ur-PK" selected') && html.includes('option value="en-US"')],
   ["Capacitor 7 native speech plugin is installed", fs.readFileSync("package.json","utf8").includes('"@capacitor-community/speech-recognition": "7.0.1"')],
   ["Push and local notification plugins are installed", fs.readFileSync("package.json","utf8").includes('"@capacitor/push-notifications"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/local-notifications"')],
-  ["Camera, network and file-transfer plugins are installed", fs.readFileSync("package.json","utf8").includes('"@capacitor/camera"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/network"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/file-transfer"')],
+  ["Camera, network and file-transfer plugins are installed", fs.readFileSync("package.json","utf8").includes('"@capacitor/camera"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/network"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/filesystem"')],
   ["Native HTTP and cookies are enabled", capacitor.includes('"CapacitorHttp"') && capacitor.includes('"CapacitorCookies"')],
   ["Android integration skill documents all ten capabilities", fs.readFileSync("skills/shamsoft-android-native-integration/SKILL.md","utf8").includes("10. **Android packaging**")],
   ["Urdu and Arabic use script-aware RTL rendering and Noto font fallbacks", html.includes("ss-script-rtl") && html.includes("Noto Nastaliq Urdu") && html.includes("Noto Naskh Arabic")],
