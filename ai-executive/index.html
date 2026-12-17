@@ -2399,8 +2399,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    document.documentElement.classList.add('capacitor-native');
    const statusBar=window.Capacitor?.Plugins?.StatusBar;
    statusBar?.setOverlaysWebView?.({overlay:false});
-   statusBar?.setBackgroundColor?.({color:'#094b46'});
-   statusBar?.setStyle?.({style:'LIGHT'});
+   /* Use a neutral status-bar surface; the old forest-teal color produced the persistent turquoise strip above both native screens. */
+   statusBar?.setBackgroundColor?.({color:'#F6F1E7'});
+   statusBar?.setStyle?.({style:'DARK'});
   }
   window.Capacitor?.Plugins?.SplashScreen?.hide?.();
  }catch(e){console.warn('Native startup configuration skipped',e)}
