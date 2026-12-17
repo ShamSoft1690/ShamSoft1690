@@ -671,19 +671,19 @@ CORE RULES (follow strictly):\n0. Response speed and clarity: Start with the dir
             }]
           ];
           const queryText = message.toLowerCase();
-          const isHadithQuery = /\\b(hadith|hadees|sunnah|bukhari|muslim|tirmidhi|abudawud|nasai|ibn.?majah|fiqh|fatwa)\\b/.test(queryText);
-          const isQuranQuery = /\\b(quran|koran|ayah|ayat|surah|surat|verse|tafsir|tilawat|recitation)\\b/.test(queryText) || /قرآن|آیت|سورہ|تلاوت/.test(message);
-          const isMedicalQuery = /\\b(medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|drug|vaccine)\\b/.test(queryText);
-          const isNewsQuery = /\\b(latest|current|recent|today|news|breaking|this week|this month)\\b/.test(queryText);
-          const isResearchQuery = /\\b(research|study|studies|paper|papers|academic|scientific|citation|references)\\b/.test(queryText);
-          const isTechnicalQuery = /\\b(software|code|programming|api|documentation|github|cloudflare|android|ios|windows|chrome|browser|developer|technical)\\b/.test(queryText);
-          const isBookQuery = /\\b(book|books|author|novel|publication|archive)\\b/.test(queryText);
+          const isHadithQuery = /\b(hadith|hadees|sunnah|bukhari|muslim|tirmidhi|abudawud|nasai|ibn.?majah|fiqh|fatwa)\b/.test(queryText);
+          const isQuranQuery = /\b(quran|koran|ayah|ayat|surah|surat|verse|tafsir|tilawat|recitation)\b/.test(queryText) || /قرآن|آیت|سورہ|تلاوت/.test(message);
+          const isMedicalQuery = /\b(medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|drug|vaccine)\b/.test(queryText);
+          const isNewsQuery = /\b(latest|current|recent|today|news|breaking|this week|this month)\b/.test(queryText);
+          const isResearchQuery = /\b(research|study|studies|paper|papers|academic|scientific|citation|references)\b/.test(queryText);
+          const isTechnicalQuery = /\b(software|code|programming|api|documentation|github|cloudflare|android|ios|windows|chrome|browser|developer|technical)\b/.test(queryText);
+          const isBookQuery = /\b(book|books|author|novel|publication|archive)\b/.test(queryText);
           const providersToRun = providers.filter(([name]) => {
             if (name === "Sunnah.com") return isHadithQuery;
             if (name === "Quran Foundation") return isQuranQuery;
             if (name === "PubMed") return isMedicalQuery;
             if (name === "Global News (GDELT)") return isNewsQuery;
-            if (["OpenAlex", "Crossref", "arXiv"].includes(name)) return isResearchQuery || /\\b(science|scientific)\\b/.test(queryText);
+            if (["OpenAlex", "Crossref", "arXiv"].includes(name)) return isResearchQuery || /\b(science|scientific)\b/.test(queryText);
             if (["Hacker News", "Stack Exchange", "GitHub"].includes(name)) return isTechnicalQuery;
             if (["Open Library", "Internet Archive"].includes(name)) return isBookQuery;
             return true;
