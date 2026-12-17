@@ -147,6 +147,46 @@ async function qfApi(env, apiPath) {
   };
   return call(false);
 }
+
+function extractQuranReferences(text) {
+  const refs = new Set();
+  const pattern = /(?:\b(?:surah|surat|ayah|ayat|verse)\s*)?(\d{1,3})\s*[:/]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/gi;
+  for (const match of String(text || "").matchAll(pattern)) {
+    const surah = Number(match[1]), first = Number(match[2]), last = Number(match[3] || match[2]);
+    if (surah < 1 || surah > 114 || first < 1 || last < first || last - first > 7) continue;
+    for (let ayah = first; ayah <= last && refs.size < 8; ayah++) refs.add(surah + ":" + ayah);
+    if (refs.size >= 8) break;
+  }
+  return [...refs];
+}
+async function getVerifiedQuranRecitations(env, reply) {
+  const references = extractQuranReferences(reply);
+  if (!references.length || !env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
+  try {
+    const catalogs = await qfResources(env);
+    const recitations = catalogs.recitations?.recitations || [];
+    const normalize = value => String(value || "").normalize("NFKD").toLowerCase().replace(/[’‘']/g, "'").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+    const reciter = recitations.find(item => /yasser al dosari|yasser aldosari|yasir al dosari|yasir aldosari/.test(normalize((item.reciter_name || "") + " " + (item.translated_name?.name || ""))));
+    if (!reciter?.id) { console.warn("Configured Quran reciter Yasser Al-Dosari was not found in Quran Foundation catalogue"); return []; }
+    const audioItems = await Promise.all(references.map(async reference => {
+      try {
+        const params = new URLSearchParams({ audio: String(reciter.id), fields: "text_uthmani,chapter_id,verse_number" });
+        const data = await qfApi(env, "/content/api/v4/verses/by_key/" + encodeURIComponent(reference) + "?" + params.toString());
+        const rawUrl = data?.verse?.audio?.url;
+        if (!rawUrl) return null;
+        const audioUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : "https://verses.quran.foundation/" + String(rawUrl).replace(/^\/+/, "");
+        const parsed = new URL(audioUrl);
+        if (parsed.protocol !== "https:" || !/(^|\.)quran\.foundation$/i.test(parsed.hostname)) return null;
+        return { reference, reciter: "Sheikh Yasser Al-Dosari", audio_url: parsed.toString() };
+      } catch (error) { console.warn("Quran recitation unavailable for " + reference, String(error?.message || error)); return null; }
+    }));
+    return audioItems.filter(Boolean);
+  } catch (error) {
+    console.warn("Verified Quran recitation lookup unavailable", String(error?.message || error));
+    return [];
+  }
+}
+
 let qfResourceCatalogCache = null, qfResourceCatalogExpiresAt = 0, qfResourceCatalogPromise = null;
 async function qfResources(env) {
   if (qfResourceCatalogCache && Date.now() < qfResourceCatalogExpiresAt) return qfResourceCatalogCache;
@@ -628,7 +668,8 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
                 const englishTranslation = translations.find(x => /english/i.test(x.language_name || "") && /clear quran|mustafa khattab/i.test(x.name || "")) || translations.find(x => /english/i.test(x.language_name || ""));
                 const urduTafsir = tafsirs.find(x => /urdu/i.test(x.language_name || ""));
                 const englishTafsir = tafsirs.find(x => /english/i.test(x.language_name || "") && /ibn kathir/i.test(x.name || "")) || tafsirs.find(x => /english/i.test(x.language_name || ""));
-                const audioReciter = recitations.find(x => /yasser\\s+al[-’]dosari|yasser\\s+aldosari|yasir\\s+al[-’]dosari/i.test((x.reciter_name || "") + " " + (x.translated_name?.name || ""))) || null;
+                const normalizeReciterName = value => String(value || "").normalize("NFKD").toLowerCase().replace(/[’‘']/g, "'").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+                const audioReciter = recitations.find(x => /yasser al dosari|yasser aldosari|yasir al dosari|yasir aldosari/.test(normalizeReciterName((x.reciter_name || "") + " " + (x.translated_name?.name || "")))) || null;
                 const params = new URLSearchParams({ language: "ur", fields: "text_uthmani,chapter_id,verse_number,juz_number,page_number" });
                 const translationIds = [urduTranslation?.id, englishTranslation?.id].filter((id, index, all) => id && all.indexOf(id) === index);
                 const tafsirIds = [urduTafsir?.id, englishTafsir?.id].filter((id, index, all) => id && all.indexOf(id) === index);
@@ -845,7 +886,8 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
       } catch (pushError) {
         console.warn("Push scheduling skipped", String(pushError?.message || pushError));
       }
-      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, user_message_id: userMessageId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus });
+      const quranRecitations = await getVerifiedQuranRecitations(env, reply);
+      return json({ reply, task: createdTask, approval: createdApproval, ai_ready: !!env.AI, chat_id: chatId, user_message_id: userMessageId, model: modelUsed, images: generatedImages, sources, source_status: sourceStatus, quran_recitations: quranRecitations });
     }
     if (path === "activity" && method === "GET") {
       const rows = await env.EXEC_DB.prepare("SELECT id,event,metadata_json,created_at FROM activity_log WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
