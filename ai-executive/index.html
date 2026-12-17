@@ -1851,9 +1851,14 @@ id="shamsoft-approved-login-redesign">
       <div><b id="imageName"></b><small>Will be sent for analysis</small></div>
       <button type="button" class="chat-icon-btn" onclick="clearImage()">✕</button>
     </div>
-    <div class="voice-control-panel" id="voiceControlPanel" hidden>
-      <span class="voice-live-dot"></span><span id="voicePanelLabel">Listening</span>
-      <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Live voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden>
+<button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard">×</button>
+<span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Listening</span>
+<span class="voice-record-time" id="voiceRecordTime">0:00</span>
+<div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ</button>
+<button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message">✓</button>
+</div>
       <span class="voice-auto-language" aria-live="polite">Auto-detecting language</span>
       <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ Pause</button>
       <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button><button type="button" onclick="closeVoicePanel()" id="voiceCloseBtn" aria-label="Close voice controls">×</button>
@@ -2145,7 +2150,7 @@ async function toggleReadAloudMessage(text,button){
    // Unlock browser audio synchronously from the user's click, before network latency.
    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
    if(AudioContextClass){if(!activeTtsContext)activeTtsContext=new AudioContextClass();await activeTtsContext.resume()}
-   const result=await api('assistant/tts',{method:'POST',body:JSON.stringify({text:value.slice(0,1800)})});
+   const result=await api('assistant/tts',{method:'POST',body:JSON.stringify({text:value.slice(0,1800),language_hint:detectShamsoftReplyLanguage(value)})});
    if(requestId!==activeTtsRequest)return;
    if(!result.audioContent)throw new Error('Voice service returned no audio. Please try again.');
    const raw=atob(result.audioContent),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
@@ -2238,13 +2243,13 @@ async function buildPromptArtifact(kind,reply,original){
  const a=window.__lastStudioArtifact;return a?[{url:a.url,blob:a.blob,name:a.name,label:(a.name.split('.').pop()||kind).toUpperCase()}]:[];
 }
 function detectShamsoftReplyLanguage(value){
- const text=String(value||'').trim();
- if(!text)return 'auto';
- if(/[ऀ-ॿ]/u.test(text))return 'Hindi';
- if(/[؀-ۿݐ-ݿ]/u.test(text))return /[ٹڈڑںھہےچژگپ]/u.test(text)?'Urdu':'Arabic';
- const romanUrdu=/(^|\b)(main|mein|mujhe|mujhay|aap|ap|tum|tumhein|kya|kia|kyun|kaise|kaisay|hai|hain|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|karein|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya)(\b|$)/i.test(text.toLowerCase());
- if(romanUrdu)return 'Roman Urdu';
- return 'English';
+ const text=String(value||'').normalize('NFC').trim();if(!text)return 'auto';
+ const devanagari=(text.match(/[ऀ-ॿ]/gu)||[]).length,arabic=(text.match(/[؀-ۿݐ-ݿ]/gu)||[]).length,latin=(text.match(/[A-Za-z]/gu)||[]).length;
+ if(devanagari>0&&devanagari>=arabic)return 'Hindi';
+ if(arabic>0&&arabic>=latin)return /[ٹڈڑںھہےچژگپۀہۂے]/u.test(text)?'Urdu':'Arabic';
+ const markers=(text.toLowerCase().match(/\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|tumhein|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\b/gu)||[]).length;
+ const words=(text.match(/[A-Za-z]+/g)||[]).length;
+ return markers>=2||(markers===1&&words<=8)?'Roman Urdu':'English';
 }
 async function sendAssistant(){
  const el=document.getElementById("assistantInput"),message=el.value.trim();if(!message&&!selectedImage)return;const send=document.getElementById("assistantSend");if(send.disabled)return;
@@ -2312,12 +2317,17 @@ async function takeChatPhoto(){
  }catch(error){document.getElementById('voiceStatus').textContent=error?.message||'Could not open camera. Please try again.'}
 }
 function clearImage(){if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('cameraInput').value='';document.getElementById('imagePreview').hidden=true}
-let voiceSessionText='',voiceStartPromise=null,lastVoiceChunk='',lastVoiceResultIndex=-1,voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceTranscribing=false;
+let voiceSessionText='',voiceStartPromise=null,lastVoiceChunk='',lastVoiceResultIndex=-1,voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceTranscribing=false,voiceDiscardRequested=false,voiceElapsedSeconds=0,voiceTimerHandle=null,voiceTimerStartedAt=0;
+function formatVoiceDuration(seconds){const n=Math.max(0,Math.floor(seconds||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+function paintVoiceTimer(){const n=document.getElementById('voiceRecordTime');if(n)n.textContent=formatVoiceDuration(voiceElapsedSeconds)}
+function startVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerStartedAt=Date.now();voiceTimerHandle=setInterval(()=>{voiceElapsedSeconds+=Math.max(0,Math.floor((Date.now()-voiceTimerStartedAt)/1000));voiceTimerStartedAt=Date.now();paintVoiceTimer()},1000)}
+function pauseVoiceTimer(){if(voiceTimerHandle){voiceElapsedSeconds+=Math.max(0,Math.floor((Date.now()-voiceTimerStartedAt)/1000));clearInterval(voiceTimerHandle);voiceTimerHandle=null;paintVoiceTimer()}}
+function clearVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerHandle=null;voiceTimerStartedAt=0}
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),mic=document.getElementById('assistantVoiceBtn');
- if(panel)panel.hidden=mode==='off';
+ if(panel){panel.hidden=mode==='off';panel.dataset.state=mode}
  if(label)label.textContent=mode==='paused'?'Paused':mode==='off'?'':'Listening';
- if(pause)pause.textContent=mode==='paused'?'▶ Resume':'Ⅱ Pause';
+ if(pause){pause.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title)}
  const wave=document.getElementById('voiceWaveform');if(wave)wave.classList.toggle('paused',mode!=='listening');
  if(mic){mic.classList.toggle('listening',mode==='listening');mic.setAttribute('aria-label',mode==='listening'?'Stop voice recording':'Start voice input')}
 }
@@ -2339,16 +2349,16 @@ async function toggleVoice(){
 async function startVoiceSegment(resume=false){
  const status=document.getElementById('voiceStatus');
  if(voiceTranscribing)return;
- if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
+ if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){if(status)status.textContent='Automatic voice recognition is not supported on this device.';return}
- if(!resume){voiceSessionText='';lastVoiceChunk='';voiceChunks=[]}
+ if(!resume){voiceSessionText='';lastVoiceChunk='';voiceChunks=[];voiceDiscardRequested=false;voiceElapsedSeconds=0;paintVoiceTimer()}
  try{
   if(!voiceStream)voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const mimeType=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
   voiceRecorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:undefined);
   voiceChunks=[];
   voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data)};
-  voiceRecorder.onerror=()=>{voiceActive=false;voicePanel('off');if(status)status.textContent='Recording failed. Please try again.'};
+  voiceRecorder.onerror=()=>{voiceActive=false;clearVoiceTimer();voicePanel('off');if(status)status.textContent='Recording failed. Please try again.'};
   voiceRecorder.onstop=async()=>{
    voiceActive=false;voicePaused=false;voicePanel('off');
    const blob=new Blob(voiceChunks,{type:voiceRecorder?.mimeType||'audio/webm'});
@@ -2363,9 +2373,9 @@ async function startVoiceSegment(resume=false){
    }catch(error){if(status)status.textContent=error.message||'Voice transcription failed. Please try again.'}
    finally{voiceTranscribing=false;voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null}
   };
-  voiceRecorder.start(250);voiceActive=true;voicePaused=false;voicePanel('listening');
+  voiceRecorder.start(250);voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');
   if(status)status.textContent='Listening. Language will be detected automatically.';
- }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;if(status)status.textContent=error?.message||'Microphone permission is required.'}
+ }catch(error){voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('off');voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;if(status)status.textContent=error?.message||'Microphone permission is required.'}
 }
 async function closeVoicePanel(){
  if(voiceRecorder&&voiceRecorder.state!=='inactive'){voiceRecorder.stop();return}
@@ -2374,13 +2384,19 @@ async function closeVoicePanel(){
 }
 async function pauseVoice(){
  if(!voiceActive||!voiceRecorder||voiceRecorder.state!=='recording')return;
- voiceRecorder.pause();voicePaused=true;voiceActive=false;voicePanel('paused');
+ voiceRecorder.pause();pauseVoiceTimer();voicePaused=true;voiceActive=false;voicePanel('paused');
  const status=document.getElementById('voiceStatus');if(status)status.textContent='Paused. Resume or stop your voice message.';
 }
 async function stopVoice(){
- if(voiceRecorder&&voiceRecorder.state!=='inactive'){voiceRecorder.stop();return}
- voiceActive=false;voicePaused=false;voicePanel('off');
+ if(voiceRecorder&&voiceRecorder.state!=='inactive'){pauseVoiceTimer();voiceRecorder.stop();return}
+ voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('off');
  const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.';
+}
+async function cancelVoice(){
+ voiceDiscardRequested=true;voiceActive=false;voicePaused=false;clearVoiceTimer();
+ if(voiceRecorder&&voiceRecorder.state!=='inactive'){voiceRecorder.stop();return}
+ voiceDiscardRequested=false;voiceChunks=[];voiceSessionText='';voicePanel('off');voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceElapsedSeconds=0;paintVoiceTimer();
+ const status=document.getElementById('voiceStatus');if(status)status.textContent='Voice recording discarded.';
 }
 async function notifyNative(title,body){
  try{
@@ -2477,7 +2493,29 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body>
+<style id="shamsoft-whatsapp-voice-ui-v2">
+#replyLanguageSelect,.reply-language-wrap,.voice-language-label,#voiceLanguage{display:none!important}
+#appShell #assistant .voice-control-panel{display:flex;align-items:center;gap:11px;width:100%;max-width:680px;margin:0 auto 10px;padding:10px 13px;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 5px 20px rgba(25,45,50,.08)}
+#appShell #assistant .voice-control-panel[hidden]{display:none!important}
+#appShell #assistant .voice-control-panel button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;border:0;border-radius:50%;background:#edf3f2;color:#24343a;font-size:17px;font-weight:700}
+#appShell #assistant .voice-control-panel .voice-cancel-btn{background:transparent;color:var(--text-secondary);font-size:22px}
+#appShell #assistant .voice-control-panel .voice-stop-btn{background:var(--primary);color:#fff}
+#appShell #assistant .voice-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#e14f55;box-shadow:0 0 0 4px rgba(225,79,85,.12)}
+#appShell #assistant #voicePanelLabel{font-size:12px;font-weight:650;white-space:nowrap}
+#appShell #assistant .voice-record-time{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text-secondary);min-width:30px}
+#appShell #assistant .voice-waveform{display:flex;flex:1;min-width:30px;align-items:center;justify-content:center;gap:3px;height:30px;overflow:hidden}
+#appShell #assistant .voice-waveform i{display:block;width:3px;height:7px;flex:0 0 3px;border-radius:5px;background:var(--primary);animation:voicePulse .8s ease-in-out infinite alternate}
+#appShell #assistant .voice-waveform i:nth-child(3n){animation-delay:.18s}
+#appShell #assistant .voice-waveform i:nth-child(4n){animation-delay:.34s}
+#appShell #assistant .voice-waveform.paused i{animation-play-state:paused;opacity:.5}
+@keyframes voicePulse{from{height:5px}to{height:23px}}
+html[data-theme="dark"] #appShell #assistant .voice-control-panel{background:var(--surface);border-color:var(--border);color:var(--text)}
+html[data-theme="dark"] #appShell #assistant .voice-control-panel button:not(.voice-stop-btn){background:#263633;color:#e9f4ef}
+html[data-theme="dark"] #appShell #assistant .voice-control-panel .voice-cancel-btn{background:transparent;color:var(--text-secondary)}
+@media(max-width:480px){#appShell #assistant .voice-control-panel{gap:8px;padding:8px 10px;border-radius:20px}#appShell #assistant #voicePanelLabel{font-size:11px}#appShell #assistant .voice-control-panel button{flex-basis:36px;width:36px;min-width:36px;height:36px;min-height:36px}}
+</style>
+</html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
@@ -2730,19 +2768,3 @@ window.addEventListener('capacitorNativeReady',()=>console.info('ShamSoft native
 </script></body>
 </html>
 
-<style id="shamsoft-whatsapp-voice-ui-v1">
-/* Automatic language selection; no manual language pickers in chat header or recorder. */
-#replyLanguageSelect,.reply-language-wrap,.voice-language-label,#voiceLanguage{display:none!important}
-#appShell #assistant .voice-control-panel{display:flex;align-items:center;gap:12px;width:100%;max-width:620px;margin:0 auto 12px;padding:12px 14px;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);box-shadow:0 8px 26px rgba(25,45,50,.09)}
-#appShell #assistant .voice-control-panel[hidden]{display:none!important}
-#appShell #assistant .voice-live-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#e14f55;box-shadow:0 0 0 5px rgba(225,79,85,.12)}
-#appShell #assistant #voicePanelLabel{font-size:12px;font-weight:650;white-space:nowrap}
-#appShell #assistant .voice-auto-language{font-size:10px;color:var(--text-secondary);white-space:nowrap}
-#appShell #assistant .voice-waveform{flex:1;min-width:30px;justify-content:center;gap:3px;height:30px}
-#appShell #assistant .voice-waveform i{width:3px;border-radius:5px;background:#1aae9f}
-#appShell #assistant .voice-control-panel button{min-height:36px;padding:7px 12px;border:0;border-radius:18px;background:#edf3f2;color:#24343a;font-size:11px;font-weight:650;white-space:nowrap}
-#appShell #assistant .voice-control-panel button+button{background:#fff0ef;color:#b73530}
-html[data-theme="dark"] #appShell #assistant .voice-control-panel{background:var(--surface);border-color:var(--border);color:var(--text)}
-html[data-theme="dark"] #appShell #assistant .voice-control-panel button{background:#263633;color:#e9f4ef}
-@media(max-width:480px){#appShell #assistant .voice-control-panel{gap:8px;padding:10px;border-radius:18px}#appShell #assistant .voice-auto-language{display:none!important}#appShell #assistant .voice-control-panel button{padding:7px 9px;font-size:10px}}
-</style>
