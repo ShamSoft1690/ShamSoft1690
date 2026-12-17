@@ -10,6 +10,8 @@ const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const checks = [
   ["Android chat header targets the actual sibling main DOM", html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
   ["Android hides the separate workspace logo/header row on the assistant page", html.includes("html.capacitor-native body>.main>.top{display:none!important")],
+  ["Android pre-login header does not double-apply the status-bar inset when WebView overlays are disabled", html.includes('id="shamsoft-android-webview-header-safearea-v1"') && html.includes('html.capacitor-native #preLoginGate>.prelogin-header{') && html.includes('padding-top:16px!important;')],
+  ["Android hides the actual sibling workspace header using the real body DOM", html.includes('html.capacitor-native body>main.main>.top{') && html.includes('display:none!important;visibility:hidden!important;')],
   ["menu drawer control exists", html.includes('chat-menu-toggle') && html.includes("toggleMobileSidebar()")],
   ["new chat control exists", html.includes('class="chat-new-btn"') && html.includes("newChat()")],
   ["chat theme control exists", html.includes('id="chatThemeToggle"') && html.includes("toggleTheme()")],
