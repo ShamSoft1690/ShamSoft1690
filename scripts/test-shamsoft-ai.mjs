@@ -10,7 +10,7 @@ const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
-  ["Dots has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>Dots")],
+  ["ShamSoft PAW has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>ShamSoft PAW")],
   ["Dots responsibilities and private memory use authenticated D1 endpoints", api.includes('path === "dots" && method === "GET"') && api.includes("dot_responsibilities") && api.includes("dot_notes")],
   ["Dots supports saved custom rules and approval-first boundaries", api.includes('path === "dots/profile"') && dotsHtml.includes("Approval required") && dotsHtml.includes("Custom instructions / rules")],
   ["Dots injects saved private memory into each responsibility run", api.includes("memories:(notes.results||[]).map(x=>x.note)") && dotsHtml.includes("data.memories||[]")],
