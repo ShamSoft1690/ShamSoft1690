@@ -47,6 +47,29 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#F7F8FA' --splashBackgroundColor '#F7F8FA'
       - name: Sync the clean Capacitor wrapper
         run: npx cap sync android
+      - name: Configure Firebase Android app when credentials are supplied
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          python - <<'PY'
+          import os, base64, json
+          from pathlib import Path
+          encoded = os.environ.get("FIREBASE_GOOGLE_SERVICES_JSON_BASE64", "").strip()
+          if not encoded:
+              print("Firebase Android config is not present. FCM registration will remain unavailable until FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is configured.")
+              raise SystemExit(0)
+          try:
+              raw = base64.b64decode(encoded, validate=True)
+              config = json.loads(raw)
+          except Exception as exc:
+              raise SystemExit("Firebase config secret is not valid base64-encoded JSON: " + str(exc))
+          package = "com.shamsoft.ai"
+          matches = [c for c in config.get("client", []) if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == package]
+          if not matches:
+              raise SystemExit("Firebase google-services.json has no Android client for " + package)
+          Path("android/app/google-services.json").write_bytes(raw)
+          print("Firebase Android configuration installed for " + package)
+          PY
       - name: Set Android version and persistent signing key
         env:
           ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
