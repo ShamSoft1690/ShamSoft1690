@@ -2322,10 +2322,10 @@ function clearVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerHandle=null
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),mic=document.getElementById('assistantVoiceBtn');
  if(panel){panel.hidden=mode==='off';panel.dataset.state=mode}
- if(label)label.textContent=mode==='paused'?'Paused':mode==='off'?'':'Listening';
- if(pause){pause.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title)}
+ if(label)label.textContent=mode==='starting'?'Starting…':mode==='paused'?'Paused':mode==='error'?'Microphone unavailable':mode==='off'?'':'Listening';
+ if(pause){pause.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title);pause.disabled=mode==='starting'||mode==='error'}
  const wave=document.getElementById('voiceWaveform');if(wave)wave.classList.toggle('paused',mode!=='listening');
- if(mic){mic.classList.toggle('listening',mode==='listening');mic.setAttribute('aria-label',mode==='listening'?'Stop voice recording':'Start voice input')}
+ if(mic){mic.classList.toggle('listening',mode==='listening'||mode==='starting');mic.setAttribute('aria-label',mode==='listening'?'Stop voice recording':'Start voice input')}
 }
 function appendVoiceText(text){
  const value=String(text||'').replace(/\\s+/g,' ').trim(),input=document.getElementById('assistantInput');
@@ -2336,7 +2336,7 @@ function appendVoiceText(text){
  autoResize(input);
 }
 function getNativeSpeechRecognition(){const cap=window.Capacitor;if(!cap?.isNativePlatform?.())return null;if(cap.Plugins?.SpeechRecognition)return cap.Plugins.SpeechRecognition;if(typeof cap.registerPlugin==='function'){window.__ssSpeechRecognitionPlugin=window.__ssSpeechRecognitionPlugin||cap.registerPlugin('SpeechRecognition');return window.__ssSpeechRecognitionPlugin;}return null;}
-function getNativeSpeechRecognition(){const cap=window.Capacitor;if(!cap?.isNativePlatform?.())return null;if(cap.Plugins?.SpeechRecognition)return cap.Plugins.SpeechRecognition;if(typeof cap.registerPlugin==='function'){window.__ssSpeechRecognitionPlugin=window.__ssSpeechRecognitionPlugin||cap.registerPlugin('SpeechRecognition');return window.__ssSpeechRecognitionPlugin;}return null;}
+
 function selectedVoiceLanguage(){return 'auto'}
 async function toggleVoice(){
  if(voiceActive)return stopVoice();
@@ -2347,41 +2347,44 @@ async function toggleVoice(){
 async function startVoiceSegment(resume=false){
  const status=document.getElementById('voiceStatus');
  if(voiceTranscribing)return;
- if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
- // Android WebView needs the native RECORD_AUDIO runtime grant before getUserMedia can open the microphone.
+ voicePanel('starting');
+ if(status)status.textContent='Starting microphone…';
+ try{
   const nativeSpeech=getNativeSpeechRecognition();
   if(nativeSpeech?.checkPermissions){
    let permission=await nativeSpeech.checkPermissions();
    if(permission.speechRecognition!=='granted')permission=await nativeSpeech.requestPermissions();
    if(permission.speechRecognition!=='granted')throw new Error('Microphone permission denied. Allow microphone access in Android app settings, then try again.');
   }
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Microphone recording is not supported by this browser. Update Android System WebView and try again.');
- if(!resume){voiceSessionText='';lastVoiceChunk='';voiceChunks=[];voiceDiscardRequested=false;voiceElapsedSeconds=0;paintVoiceTimer()}
- try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Android WebView does not support audio recording on this device. Update Android System WebView and retry.');
+  if(!resume){voiceSessionText='';lastVoiceChunk='';voiceChunks=[];voiceDiscardRequested=false;voiceElapsedSeconds=0;paintVoiceTimer()}
   if(!voiceStream)voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const mimeType=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
   voiceRecorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:undefined);
   voiceChunks=[];
   voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data)};
-  voiceRecorder.onerror=()=>{voiceActive=false;clearVoiceTimer();voicePanel('off');if(status)status.textContent='Recording failed. Please try again.'};
+  voiceRecorder.onerror=()=>{voiceActive=false;clearVoiceTimer();voicePanel('error');if(status)status.textContent='Android audio recording failed. Please retry.'};
   voiceRecorder.onstop=async()=>{
    voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('off');
    if(voiceDiscardRequested){voiceDiscardRequested=false;voiceChunks=[];voiceSessionText='';voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceElapsedSeconds=0;paintVoiceTimer();if(status)status.textContent='Voice recording discarded.';return}
-   const blob=new Blob(voiceChunks,{type:voiceRecorder?.mimeType||'audio/webm'});
-   voiceChunks=[];
+   const blob=new Blob(voiceChunks,{type:voiceRecorder?.mimeType||'audio/webm'});voiceChunks=[];
    if(!blob.size){if(status)status.textContent='No speech detected. Tap the microphone to try again.';return}
    voiceTranscribing=true;if(status)status.textContent='Detecting language and transcribing…';
    try{
     const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read voice recording.'));reader.readAsDataURL(blob)});
     const result=await api('assistant/transcribe',{method:'POST',body:JSON.stringify({audio_data_url:dataUrl})});
-    appendVoiceText(result.text||'');
-    if(status)status.textContent=result.text?'Voice message ready. Review it, then press Send.':'No clear speech was detected. Please try again.';
+    appendVoiceText(result.text||'');if(status)status.textContent=result.text?'Voice message ready. Review it, then press Send.':'No clear speech was detected. Please try again.';
    }catch(error){if(status)status.textContent=error.message||'Voice transcription failed. Please try again.'}
    finally{voiceTranscribing=false;voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null}
   };
   voiceRecorder.start(250);voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');
   if(status)status.textContent='Listening. Language will be detected automatically.';
- }catch(error){voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('off');voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;if(status)status.textContent=error?.message||'Microphone permission is required.'}
+ }catch(error){
+  voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('error');
+  voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
+  if(status)status.textContent=error?.message||'Microphone could not start. Check Android microphone permission and retry.';
+  console.warn('ShamSoft voice recording start failed:',error);
+ }
 }
 async function closeVoicePanel(){
  if(voiceRecorder&&voiceRecorder.state!=='inactive'){voiceRecorder.stop();return}
