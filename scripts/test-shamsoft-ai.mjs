@@ -75,6 +75,8 @@ const checks = [
   ["Urdu and Arabic use script-aware RTL rendering and Noto font fallbacks", html.includes("ss-script-rtl") && html.includes("Noto Nastaliq Urdu") && html.includes("Noto Naskh Arabic")],
   ["Android build adds microphone permission for voice recording", wf.includes("android.permission.RECORD_AUDIO")],
   ["conversation history uses stable ordering and a longer context window", api.includes("ORDER BY created_at DESC,rowid DESC LIMIT 30")],
+];
+
 for (const [name, ok] of checks) {
   console.log((ok ? "PASS " : "FAIL ") + name);
   assert.ok(ok, name);
