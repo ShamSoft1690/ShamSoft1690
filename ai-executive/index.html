@@ -1733,6 +1733,38 @@ id="shamsoft-approved-login-redesign">
  }
 }
 </style>
+
+<style id="shamsoft-android-statusbar-drawer-fix-v2">
+/* Android WebView is drawing edge-to-edge on this device: reserve the system
+   status-bar area inside the chat toolbar and the navigation drawer. */
+@media(max-width:900px){
+ html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar{
+  box-sizing:border-box!important;
+  flex-basis:calc(62px + max(28px,env(safe-area-inset-top,0px)))!important;
+  height:calc(62px + max(28px,env(safe-area-inset-top,0px)))!important;
+  min-height:calc(62px + max(28px,env(safe-area-inset-top,0px)))!important;
+  max-height:calc(62px + max(28px,env(safe-area-inset-top,0px)))!important;
+  padding-top:max(28px,env(safe-area-inset-top,0px))!important;
+  padding-bottom:6px!important;
+ }
+ html.capacitor-native #appShell>.side{
+  top:0!important;height:100dvh!important;max-height:100dvh!important;
+  padding-top:max(36px,calc(env(safe-area-inset-top,0px) + 16px))!important;
+ }
+ html.capacitor-native #appShell #sidebarBackdrop,
+ html.capacitor-native #sidebarBackdrop{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+  background:rgba(12,24,21,.22)!important;
+ }
+ html.capacitor-native #appShell>.side,
+ html.capacitor-native #appShell>.side.open{
+  -webkit-filter:none!important;filter:none!important;
+ }
+}
+</style>
+
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><svg class="prelogin-inline-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
