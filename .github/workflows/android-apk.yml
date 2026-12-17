@@ -59,7 +59,7 @@ jobs:
           gradle = Path("android/app/build.gradle")
           s = gradle.read_text()
           code = int(os.environ["BUILD_NUMBER"])
-          s, count = re.subn(r'versionCode\\s+\\d+', f'versionCode {code}', s, count=1)
+          s, count = re.subn(r'versionCode\s+\d+', f'versionCode {code}', s, count=1)
           if count != 1:
               raise SystemExit("Could not safely set Android versionCode")
           s, count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', s, count=1)
@@ -86,7 +86,7 @@ jobs:
                   }}
               }}
               """
-          s, count = re.subn(r'android\\s*\\{', lambda m: m.group(0) + block, s, count=1)
+          s, count = re.subn(r'android\s*\{', lambda m: m.group(0) + block, s, count=1)
           if count != 1:
               raise SystemExit("Could not configure persistent Android signing.")
           gradle.write_text(s)
