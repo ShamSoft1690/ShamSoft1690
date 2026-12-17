@@ -137,7 +137,7 @@ for (const [name, ok] of checks) {
 
 const dotsScriptMatch = dotsHtml.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
 const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
-const liveScriptMatch = html.match(/<script id="sham-live-voice-runtime">([\\s\\S]*?)<\\/script>/i);
+const liveScriptMatch = html.match(/<script id="sham-live-voice-runtime">([\s\S]*?)<\/script>/i);
 assert.ok(scriptMatch, "inline application script exists");
 new vm.Script(scriptMatch[1], { filename: "ai-executive/index.html:inline-script" });
 assert.ok(liveScriptMatch, "Live Voice runtime script exists");
