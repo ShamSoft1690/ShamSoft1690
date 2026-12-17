@@ -3,12 +3,18 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync("ai-executive/index.html", "utf8");
+const dotsHtml = fs.readFileSync("ai-executive/dots.html", "utf8");
 const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
 const capacitor = fs.readFileSync("capacitor.config.json", "utf8");
 const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
+  ["Dots has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>Dots")],
+  ["Dots responsibilities and private memory use authenticated D1 endpoints", api.includes('path === "dots" && method === "GET"') && api.includes("dot_responsibilities") && api.includes("dot_notes")],
+  ["Dots supports saved custom rules and approval-first boundaries", api.includes('path === "dots/profile"') && dotsHtml.includes("Approval required") && dotsHtml.includes("Custom instructions / rules")],
+  ["Dots run-now hands the responsibility to the existing authenticated AI assistant", dotsHtml.includes("api('assistant'") && dotsHtml.includes("response_language:'auto'")],
+  ["Dots clearly discloses that always-on background execution is not enabled", dotsHtml.includes("Continuous 24/7 background execution and a separate cloud computer are not enabled")],
   ["assistant prompt prioritizes direct concise answers for faster replies", api.includes("Response speed and clarity: Start with the direct answer")],
   ["reference searches run only relevant specialist providers", api.includes("const providersToRun = providers.filter") && api.includes('if (name === "Quran Foundation") return isQuranQuery') && api.includes('if (name === "PubMed") return isMedicalQuery')],
   ["normal text response budget supports fuller answers without changing vision path", api.includes("max_completion_tokens: imageDataUrl ? 1000 : 2400,")],
@@ -117,9 +123,11 @@ for (const [name, ok] of checks) {
   assert.ok(ok, name);
 }
 
-const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
+const dotsScriptMatch = dotsHtml.match(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/i);\nconst scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
 assert.ok(scriptMatch, "inline application script exists");
 new vm.Script(scriptMatch[1], { filename: "ai-executive/index.html:inline-script" });
+assert.ok(dotsScriptMatch, "Dots page inline script exists");
+new vm.Script(dotsScriptMatch[1], { filename: "ai-executive/dots.html:inline-script" });
 new vm.Script(api.replace("export async function onRequest", "async function onRequest"), { filename: "functions/api/[[path]].js" });
 console.log("PASS JavaScript syntax checks");
 console.log("All ShamSoft AI smoke tests passed.");
