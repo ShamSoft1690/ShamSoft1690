@@ -126,7 +126,7 @@ const checks = [
   ["Live Voice is a separate mode and leaves the existing voice-message recorder available", html.includes('id="liveVoiceOpenBtn"') && html.includes('id="voiceControlPanel"') && html.includes("function toggleVoice()")],
   ["Live Voice uses real microphone capture and audio-level reactive animation", html.includes("function beginSegment()") && html.includes("createMediaStreamSource(state.stream)") && html.includes("function rms()")],
   ["Live Voice uses automatic Whisper transcription and the existing authenticated assistant endpoint", html.includes("api('assistant/transcribe'") && html.includes("await sendAssistant()")],
-  ["Live Voice uses configured Inworld TTS and supports spoken interruption", html.includes("api('assistant/tts'") && html.includes("state.tts.pause()") && html.includes("function stopShamLiveVoice")],
+  ["Live Voice uses configured Inworld TTS and supports spoken interruption", html.includes("api('assistant/tts'") && html.includes("state.tts.pause()") && html.includes("window.stopShamLiveVoice=function")],
 
 ];
 
