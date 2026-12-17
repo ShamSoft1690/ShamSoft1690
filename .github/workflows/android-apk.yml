@@ -94,6 +94,89 @@ jobs:
                       raise SystemExit("Could not add Android microphone permission.")
                   manifest.write_text(xml)
                   print("Android microphone permission added for Whisper voice input.")
+          # Generate a native MediaStore bridge so generated artifacts land in public Downloads.
+          java_root = Path("android/app/src/main/java")
+          main_activity = next(java_root.rglob("MainActivity.java"), None)
+          if main_activity is None:
+              raise SystemExit("Capacitor MainActivity.java was not generated.")
+          package_line = next((line for line in main_activity.read_text().splitlines() if line.startswith("package ")), None)
+          if not package_line:
+              raise SystemExit("Could not determine Android application package.")
+          package_name = package_line[len("package "):].rstrip(";")
+          package_dir = java_root.joinpath(*package_name.split("."))
+          package_dir.mkdir(parents=True, exist_ok=True)
+          plugin_source = """package PACKAGE_NAME;
+          import android.content.ContentValues;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import java.io.OutputStream;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name = "FileDownload")
+          public class FileDownloadPlugin extends Plugin {
+              @PluginMethod
+              public void save(PluginCall call) {
+                  if (Build.VERSION.SDK_INT < 29) {
+                      call.reject("Public Downloads saving requires Android 10 or newer.");
+                      return;
+                  }
+                  String fileName = call.getString("fileName");
+                  String mimeType = call.getString("mimeType");
+                  String encoded = call.getString("data");
+                  if (fileName == null || fileName.trim().isEmpty() || encoded == null || encoded.isEmpty()) {
+                      call.reject("A file name and file data are required.");
+                      return;
+                  }
+                  if (mimeType == null || mimeType.trim().isEmpty()) mimeType = "application/octet-stream";
+                  Uri uri = null;
+                  try {
+                      byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                      ContentValues values = new ContentValues();
+                      values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                      values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                      values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ShamSoft AI");
+                      values.put(MediaStore.Downloads.IS_PENDING, 1);
+                      uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                      if (uri == null) throw new IllegalStateException("Android could not create the Downloads file.");
+                      try (OutputStream stream = getContext().getContentResolver().openOutputStream(uri)) {
+                          if (stream == null) throw new IllegalStateException("Android could not open the Downloads file.");
+                          stream.write(bytes);
+                          stream.flush();
+                      }
+                      ContentValues ready = new ContentValues();
+                      ready.put(MediaStore.Downloads.IS_PENDING, 0);
+                      getContext().getContentResolver().update(uri, ready, null, null);
+                      JSObject result = new JSObject();
+                      result.put("saved", true);
+                      result.put("fileName", fileName);
+                      result.put("uri", uri.toString());
+                      call.resolve(result);
+                  } catch (Exception error) {
+                      if (uri != null) getContext().getContentResolver().delete(uri, null, null);
+                      call.reject("Could not save file to Android Downloads: " + error.getMessage(), error);
+                  }
+              }
+          }
+          """
+          (package_dir / "FileDownloadPlugin.java").write_text(plugin_source.replace("PACKAGE_NAME", package_name))
+          activity_text = main_activity.read_text()
+          if "registerPlugin(FileDownloadPlugin.class)" not in activity_text:
+              activity_text = activity_text.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import android.os.Bundle;\\nimport com.getcapacitor.BridgeActivity;"
+              )
+              activity_text = activity_text.replace(
+                  "public class MainActivity extends BridgeActivity {",
+                  "public class MainActivity extends BridgeActivity {\\n    @Override\\n    public void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(FileDownloadPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }"
+              )
+              main_activity.write_text(activity_text)
+          print("Native Android Downloads bridge registered.")
           variables = Path("android/variables.gradle")
           if variables.exists():
               v = variables.read_text()
