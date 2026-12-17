@@ -2305,6 +2305,7 @@ function appendVoiceText(text){
  input.value=(input.value?input.value+' ':'')+value;
  autoResize(input);
 }
+function getNativeSpeechRecognition(){const cap=window.Capacitor;if(!cap?.isNativePlatform?.())return null;if(cap.Plugins?.SpeechRecognition)return cap.Plugins.SpeechRecognition;if(typeof cap.registerPlugin==='function'){window.__ssSpeechRecognitionPlugin=window.__ssSpeechRecognitionPlugin||cap.registerPlugin('SpeechRecognition');return window.__ssSpeechRecognitionPlugin;}return null;}
 function selectedVoiceLanguage(){const selected=document.getElementById('voiceLanguage')?.value||'ur-PK';return selected==='auto'?'ur-PK':selected}
 async function toggleVoice(){
  if(voiceActive)return stopVoice();
@@ -2312,7 +2313,7 @@ async function toggleVoice(){
  return startVoiceSegment(false);
 }
 async function startVoiceSegment(resume=false){
- const native=window.Capacitor?.Plugins?.SpeechRecognition,status=document.getElementById('voiceStatus');
+ const native=getNativeSpeechRecognition(),status=document.getElementById('voiceStatus');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!native&&!SR){if(status)status.textContent='Voice input is not supported on this device.';return}
  if(!resume){voiceSessionText='';lastVoiceChunk='';lastVoiceResultIndex=-1}
@@ -2354,7 +2355,7 @@ async function startVoiceSegment(resume=false){
 }
 async function closeVoicePanel(){
  voiceRunToken++;voiceActive=false;voicePaused=false;
- try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native)await native.stop();else recognition?.stop()}catch{}
+ try{const native=getNativeSpeechRecognition();if(native)await native.stop();else recognition?.stop()}catch{}
  voicePanel('off');
  const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text is in the message box. Review before sending.':'Voice recording closed.';
 }
@@ -2368,7 +2369,7 @@ async function pauseVoice(){
 async function stopVoice(){
  if(!voiceActive&&!voicePaused){voicePanel('off');return}
  voiceActive=false;voicePaused=false;
- try{const native=window.Capacitor?.Plugins?.SpeechRecognition;if(native){await native.stop();await voiceStartPromise?.catch(()=>{})}else recognition?.stop()}catch{}
+ try{const native=getNativeSpeechRecognition();if(native){await native.stop();await voiceStartPromise?.catch(()=>{})}else recognition?.stop()}catch{}
  voicePanel('off');
  const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.';
 }
