@@ -7,7 +7,14 @@
     "@capacitor/android": "7.4.3",
     "@capacitor/core": "7.4.3",
     "@capacitor/splash-screen": "7.0.2",
-    "@capacitor/status-bar": "7.0.2"
+    "@capacitor/status-bar": "7.0.2",
+    "@capacitor/camera": "^7.0.0",
+    "@capacitor/push-notifications": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/network": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/file-transfer": "^7.0.0",
+    "@capacitor-community/speech-recognition": "7.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "7.4.3",
