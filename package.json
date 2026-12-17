@@ -2,15 +2,12 @@
   "name": "shamsoft-ai-android",
   "version": "1.0.0",
   "private": true,
-  "description": "ShamSoft AI Android application",
+  "description": "Clean ShamSoft AI Capacitor Android wrapper",
   "dependencies": {
     "@capacitor/android": "7.4.3",
     "@capacitor/core": "7.4.3",
     "@capacitor/splash-screen": "7.0.2",
-    "@capacitor/status-bar": "7.0.2",
-    "@capacitor/local-notifications": "7.0.2",
-    "@capacitor-community/speech-recognition": "7.0.1",
-    "@capacitor/push-notifications": "7.0.2"
+    "@capacitor/status-bar": "7.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "7.4.3",
