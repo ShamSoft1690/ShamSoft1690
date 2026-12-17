@@ -2117,28 +2117,41 @@ function appendAssistantMessage(role,content,created,opts){
 function showUserMessageMenu(event,text,messageId){const old=document.getElementById('userMessageContextMenu');if(old)old.remove();const menu=document.createElement('div');menu.id='userMessageContextMenu';menu.className='user-message-context-menu';const actions=[['Edit',()=>editUserPrompt(text,messageId)],['Copy',()=>copyChatMessage(text)],['Share',()=>shareChatMessage(text)]];actions.forEach(([label,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{menu.remove();fn()};menu.appendChild(b)});document.body.appendChild(menu);const x=event?.clientX||window.innerWidth/2,y=event?.clientY||window.innerHeight/2;menu.style.left=Math.max(8,Math.min(window.innerWidth-menu.offsetWidth-8,x-menu.offsetWidth/2))+'px';menu.style.top=Math.max(8,Math.min(window.innerHeight-menu.offsetHeight-8,y-menu.offsetHeight/2))+'px';const close=e=>{if(!menu.contains(e.target)){menu.remove();document.removeEventListener('pointerdown',close,true)}};setTimeout(()=>document.addEventListener('pointerdown',close,true),0);}
 let editingMessageId=null;function editUserPrompt(text,messageId){const input=document.getElementById('assistantInput');if(!input)return;editingMessageId=messageId||null;input.value=String(text||'');autoResize(input);input.focus();input.setSelectionRange(input.value.length,input.value.length);const send=document.getElementById('assistantSend');if(send){send.title=editingMessageId?'Update message':'Send';send.setAttribute('aria-label',editingMessageId?'Update message':'Send message')}showMediaToast(editingMessageId?'Editing message — send to regenerate the reply.':'Prompt loaded for editing.');}
 function setMessageFeedback(message,type,active,other){const next=message.dataset.feedback===type?'':type;message.dataset.feedback=next;active.classList.toggle('selected',next===type);if(other)other.classList.remove('selected');showMediaToast(next==='like'?'Thanks for your feedback.':next==='dislike'?'Feedback noted.':'Feedback cleared.')}
-let activeTtsAudio=null,activeTtsUrl='',activeTtsButton=null,activeTtsRequest=0;
+let activeTtsAudio=null,activeTtsUrl='',activeTtsButton=null,activeTtsRequest=0,activeTtsContext=null,activeTtsBuffer=null,activeTtsSource=null,activeTtsOffset=0,activeTtsStartedAt=0;
 function setTtsButtonState(button,state){if(!button)return;button.dataset.ttsState=state;button.title=state==='playing'?'Pause read aloud':state==='paused'?'Resume read aloud':state==='loading'?'Preparing audio…':'Read aloud';button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',state==='playing'?'true':'false');button.classList.toggle('is-speaking',state==='playing');button.classList.toggle('is-paused',state==='paused');button.innerHTML=state==='playing'?'<svg viewBox="0 0 24 24"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>':state==='paused'?'<svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m4-13v16m4-12v8m4-6v4"/></svg>';}
-function releaseTtsAudio(){if(activeTtsAudio){activeTtsAudio.onended=null;activeTtsAudio.onerror=null;activeTtsAudio.pause();activeTtsAudio=null}if(activeTtsUrl){URL.revokeObjectURL(activeTtsUrl);activeTtsUrl=''}if(activeTtsButton){setTtsButtonState(activeTtsButton,'idle');activeTtsButton=null}}
+function stopTtsSource(){if(activeTtsSource){activeTtsSource.onended=null;try{activeTtsSource.stop()}catch{}try{activeTtsSource.disconnect()}catch{}activeTtsSource=null}}
+function startTtsBuffer(button,requestId){if(!activeTtsContext||!activeTtsBuffer)return;stopTtsSource();const source=activeTtsContext.createBufferSource();source.buffer=activeTtsBuffer;source.connect(activeTtsContext.destination);source.onended=()=>{if(activeTtsSource===source&&requestId===activeTtsRequest){activeTtsSource=null;activeTtsOffset=0;activeTtsBuffer=null;setTtsButtonState(button,'idle');activeTtsButton=null}};activeTtsSource=source;activeTtsStartedAt=activeTtsContext.currentTime;source.start(0,Math.min(activeTtsOffset,Math.max(0,activeTtsBuffer.duration-0.01)));setTtsButtonState(button,'playing')}
+function releaseTtsAudio(){stopTtsSource();if(activeTtsAudio){activeTtsAudio.onended=null;activeTtsAudio.onerror=null;activeTtsAudio.pause();activeTtsAudio=null}activeTtsBuffer=null;activeTtsOffset=0;if(activeTtsUrl){URL.revokeObjectURL(activeTtsUrl);activeTtsUrl=''}if(activeTtsButton){setTtsButtonState(activeTtsButton,'idle');activeTtsButton=null}}
 function getTtsSettings(){let saved={};try{saved=JSON.parse(localStorage.getItem('shamsoft-ai-tts-settings')||'{}')}catch{}return{voice:'Ashley'}}
 function saveTtsSettings(settings){try{localStorage.setItem('shamsoft-ai-tts-settings',JSON.stringify(settings))}catch{}}
 function openTtsSettings(){showMediaToast('Voice language, voice delivery aur expression ab message ke mutabiq automatically select honge.');}
 async function toggleReadAloudMessage(text,button){
  const value=String(text||'').trim();if(!value||!button)return;
- if(activeTtsButton===button&&activeTtsAudio){
-   if(activeTtsAudio.paused){try{await activeTtsAudio.play();setTtsButtonState(button,'playing')}catch(e){showMediaToast(e.message||'Audio resume nahi ho saka.')}}else{activeTtsAudio.pause();setTtsButtonState(button,'paused')}
-   return;
+ if(activeTtsButton===button&&activeTtsBuffer&&activeTtsContext){
+  if(activeTtsSource){activeTtsOffset=Math.min(activeTtsBuffer.duration,activeTtsOffset+activeTtsContext.currentTime-activeTtsStartedAt);stopTtsSource();setTtsButtonState(button,'paused')}
+  else{try{await activeTtsContext.resume();startTtsBuffer(button,activeTtsRequest)}catch(e){showMediaToast(e.message||'Audio resume nahi ho saka.')}}
+  return;
  }
  const requestId=++activeTtsRequest;releaseTtsAudio();activeTtsButton=button;setTtsButtonState(button,'loading');
  try{
+   // Unlock browser audio synchronously from the user's click, before network latency.
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(AudioContextClass){if(!activeTtsContext)activeTtsContext=new AudioContextClass();await activeTtsContext.resume()}
    const result=await api('assistant/tts',{method:'POST',body:JSON.stringify({text:value.slice(0,1800)})});
    if(requestId!==activeTtsRequest)return;
+   if(!result.audioContent)throw new Error('Voice service returned no audio. Please try again.');
    const raw=atob(result.audioContent),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-   activeTtsUrl=URL.createObjectURL(new Blob([bytes],{type:result.contentType||'audio/mpeg'}));
-   activeTtsAudio=new Audio(activeTtsUrl);
-   activeTtsAudio.onended=()=>{if(requestId===activeTtsRequest){releaseTtsAudio()}};
-   activeTtsAudio.onerror=()=>{if(requestId===activeTtsRequest){releaseTtsAudio();showMediaToast('Audio playback mein masla aa gaya.')}};
-   await activeTtsAudio.play();setTtsButtonState(button,'playing');
+   if(activeTtsContext&&AudioContextClass){
+    activeTtsBuffer=await activeTtsContext.decodeAudioData(bytes.buffer.slice(0));
+    if(requestId!==activeTtsRequest)return;
+    activeTtsOffset=0;startTtsBuffer(button,requestId);
+   }else{
+    activeTtsUrl=URL.createObjectURL(new Blob([bytes],{type:result.contentType||'audio/mpeg'}));
+    activeTtsAudio=new Audio(activeTtsUrl);
+    activeTtsAudio.onended=()=>{if(requestId===activeTtsRequest){releaseTtsAudio()}};
+    activeTtsAudio.onerror=()=>{if(requestId===activeTtsRequest){releaseTtsAudio();showMediaToast('Audio playback mein masla aa gaya.')}};
+    await activeTtsAudio.play();setTtsButtonState(button,'playing');
+   }
  }catch(e){if(requestId===activeTtsRequest){releaseTtsAudio();if(/INWORLD_API_KEY|not configured/i.test(e.message)){showMediaToast('Voice service activate karne ke liye server API key zaroori hai.');return}showMediaToast(e.message||'Voice playback failed.')}}
 }
 function showMediaToast(message){let n=document.getElementById('mediaToast');if(!n){n=document.createElement('div');n.id='mediaToast';n.className='media-toast';document.body.appendChild(n)}n.textContent=message;n.classList.add('show');clearTimeout(window.__mediaToastTimer);window.__mediaToastTimer=setTimeout(()=>n.classList.remove('show'),2200)}
