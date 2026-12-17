@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="apple-touch-icon" href="/app-icon.svg?v=2"><link rel="manifest" href="/manifest.webmanifest"><meta name="description" content="ShamSoft AI — a private command center for tasks, approvals and business operations.">
 <title>ShamSoft AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b1210;--panel:#121d19;--panel2:#172520;--line:#263a32;--text:#e8f0eb;--muted:#93a79b;--green:#a6d8b5;--green2:#5f9f78;--amber:#e9c77b;--red:#e18d8d;--blue:#91b8e5;--shadow:0 16px 50px #0005}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -10%,#244936 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
@@ -2121,7 +2122,7 @@ function appendAssistantMessage(role,content,created,opts){
  const el=document.createElement('div');el.className='assistant-message '+(role==='user'?'user':'assistant')+(opts.typing?' typing':'');el.dataset.messageId=opts.messageId||'';
  if(opts.typing){el.innerHTML='<div class="typing-brand"><span class="typing-label">Thinking</span><span class="typing-dots"><i></i><i></i><i></i></span></div>';}
  else{
-  const body=document.createElement('div');body.className='assistant-message-content';if(role==='assistant')body.innerHTML=formatAssistantText(content);else body.textContent=content||'';body._shamsoftCodeBlocks=window.__shamsoftCodeBlocks?.slice()||[];el.appendChild(body);
+  const body=document.createElement('div');body.className='assistant-message-content';body.dir='auto';if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/u.test(String(content||''))){body.classList.add('ss-script-rtl');body.lang=/[ٹڈڑںھہےچژگپ]/u.test(String(content||''))?'ur':'ar';}if(role==='assistant')body.innerHTML=formatAssistantText(content);else body.textContent=content||'';body._shamsoftCodeBlocks=window.__shamsoftCodeBlocks?.slice()||[];el.appendChild(body);
   body.querySelectorAll('.sham-code-copy').forEach(btn=>btn.addEventListener('click',()=>copyChatMessage(body._shamsoftCodeBlocks?.[Number(btn.dataset.codeIndex)]?.code||'')));
   body.querySelectorAll('.sham-code-block pre').forEach(pre=>pre.addEventListener('click',()=>openCodeViewer(pre.closest('.sham-code-block')?.querySelector('.sham-code-head span')?.textContent||'code',pre.querySelector('code')?.textContent||'')));
   if(opts.images?.length){const g=document.createElement('div');g.className='msg-images';opts.images.forEach((src,index)=>{const img=document.createElement('img');img.src=src;img.alt='Generated image';img.loading='lazy';img.onclick=()=>openMediaViewer(src,'Generated image','image');g.appendChild(img);const dl=document.createElement('button');dl.type='button';dl.className='msg-image-download';dl.setAttribute('aria-label','Download image');dl.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg>';dl.onclick=()=>downloadMedia(src,'ShamSoft-AI-image-'+(index+1)+'.png');g.appendChild(dl)});el.appendChild(g)}
@@ -2230,6 +2231,15 @@ async function buildPromptArtifact(kind,reply,original){
  }finally{window.__deferStudioDownload=false;}
  const a=window.__lastStudioArtifact;return a?[{url:a.url,blob:a.blob,name:a.name,label:(a.name.split('.').pop()||kind).toUpperCase()}]:[];
 }
+function detectShamsoftReplyLanguage(value){
+ const text=String(value||'').trim();
+ if(!text)return localStorage.getItem('shamsoft-ai-reply-language')||'auto';
+ if(/[ऀ-ॿ]/u.test(text))return 'Hindi';
+ if(/[؀-ۿݐ-ݿ]/u.test(text))return /[ٹڈڑںھہےچژگپ]/u.test(text)?'Urdu':'Arabic';
+ const romanUrdu=/(^|\b)(main|mein|mujhe|mujhay|aap|ap|tum|tumhein|kya|kia|kyun|kaise|kaisay|hai|hain|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|karein|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya)(\b|$)/i.test(text.toLowerCase());
+ if(romanUrdu)return 'Roman Urdu';
+ return 'English';
+}
 async function sendAssistant(){
  const el=document.getElementById("assistantInput"),message=el.value.trim();if(!message&&!selectedImage)return;const send=document.getElementById("assistantSend");if(send.disabled)return;
  const editingId=editingMessageId;const displayMsg=message||(selectedImage?.name?"Please analyse this image: "+selectedImage.name:"Please analyse this image.");el.value="";let editedNode=null;if(editingId){editedNode=[...document.querySelectorAll("#assistantMessages .assistant-message.user")].find(n=>n.dataset.messageId===editingId)||null;if(editedNode){const body=editedNode.querySelector(".assistant-message-content");if(body)body.textContent=displayMsg;let next=editedNode.nextElementSibling;while(next){const remove=next;next=next.nextElementSibling;remove.remove();}}else{editingMessageId=null;}}else{editedNode=appendAssistantMessage("user",displayMsg);}send.disabled=true;send.textContent="…";document.getElementById("aiStatus").textContent="";document.getElementById("aiStatus").className="chat-status-pill";removeTypingIndicator();appendAssistantMessage("assistant","",null,{typing:true});
@@ -2237,7 +2247,7 @@ async function sendAssistant(){
   if(!currentChatId){const chat=await api("conversations",{method:"POST",body:JSON.stringify({})});currentChatId=chat.conversation.id;conversations.unshift(chat.conversation);}
   let image_data_url=null;if(selectedImage){if(selectedImage.dataUrl)image_data_url=selectedImage.dataUrl;else{const file=document.getElementById("imageInput").files?.[0]||document.getElementById("cameraInput").files?.[0];if(file){if(file.size>4*1024*1024)throw new Error("Image must be 4 MB or smaller.");image_data_url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Could not read image."));reader.readAsDataURL(file);});}}if(!image_data_url)throw new Error("Could not read selected image. Please select it again.");}
   const artifactKind=!selectedImage?detectPromptArtifact(message):null;const requestMessage=artifactKind?message+"\n\nCreate the complete file content now. For PDF, Word, TXT and Markdown return polished document text only. For Excel or CSV return valid CSV data only with a header row. For JSON return valid JSON only. For PowerPoint separate slides using a line containing exactly ---. For ZIP, project, website or app source return complete single-file HTML source only, without code fences. Do not merely explain how to create the file.":(message||"Please analyse the attached image.");
-  const data=await api("assistant",{method:"POST",body:JSON.stringify({message:requestMessage,image_data_url,chat_id:currentChatId,response_language:(localStorage.getItem("shamsoft-ai-reply-language")||"Roman Urdu"),...(editingId?{edit_message_id:editingId}:{})})});hideAiLoading();removeTypingIndicator();let downloads=[];
+  const data=await api("assistant",{method:"POST",body:JSON.stringify({message:requestMessage,image_data_url,chat_id:currentChatId,response_language:detectShamsoftReplyLanguage(message),...(editingId?{edit_message_id:editingId}:{})})});hideAiLoading();removeTypingIndicator();let downloads=[];
   if(artifactKind){try{downloads=buildPromptArtifact(artifactKind,data.reply||"",message);if(downloads.length)data.reply=(data.reply||"Your file is ready.")+"\n\nYour "+artifactKind.toUpperCase()+" file is ready. Use the download link below.";}catch(fileError){data.reply=(data.reply||"")+"\n\nI could not prepare the downloadable file: "+(fileError.message||"Please try again.");}}
   if(editedNode&&data.user_message_id)editedNode.dataset.messageId=data.user_message_id;editingMessageId=null;send.title="Send";send.setAttribute("aria-label","Send message");appendAssistantMessage("assistant",data.reply||"The server returned an empty response. Please try again.",null,{images:data.images||[],videos:data.videos||[],downloads,sources:data.sources||[],sourceStatus:data.source_status||[]});clearImage();notifyNative("ShamSoft AI response ready",data.reply||"Your answer is ready.");
   const ready=!!data.ai_ready;document.getElementById("aiStatus").textContent="";document.getElementById("aiStatus").className="chat-status-pill";if(document.getElementById("assistantStatus"))document.getElementById("assistantStatus").textContent=ready?"Online":"Task mode";loadConversations().catch(()=>{});
@@ -2512,6 +2522,64 @@ function printStudioPdf(){const title=document.getElementById('creationDocTitle'
 }
 </style>
 
+<style id="shamsoft-multilingual-rendering-v1">
+#assistant .assistant-message-content{unicode-bidi:plaintext;overflow-wrap:anywhere}
+#assistant .assistant-message-content.ss-script-rtl{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;line-height:2.05;letter-spacing:0}
+#assistant .assistant-message-content.ss-script-rtl pre,#assistant .assistant-message-content.ss-script-rtl code,#assistant .assistant-message-content.ss-script-rtl .sham-code-block{direction:ltr;text-align:left}
+.voice-language-label,#voiceLanguage{display:none!important}
+#voiceStatus{unicode-bidi:plaintext}
+</style>
+<script id="shamsoft-whisper-voice-v1">
+window.__ssVoiceRecorder=null;window.__ssVoiceChunks=[];window.__ssVoiceToken=0;
+window.toggleVoice=async function(){
+ if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='recording')return window.stopVoice();
+ if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='paused'){window.__ssVoiceRecorder.resume();voiceActive=true;voicePaused=false;voicePanel('listening');return}
+ return window.startVoiceSegment();
+};
+window.startVoiceSegment=async function(){
+ const status=document.getElementById('voiceStatus');
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){if(status)status.textContent='Is device par microphone recording supported nahi. App ko microphone permission dein.';return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const preferred=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+  const mimeType=preferred.find(t=>MediaRecorder.isTypeSupported?.(t))||'';
+  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
+  const token=++window.__ssVoiceToken;window.__ssVoiceChunks=[];window.__ssVoiceRecorder=recorder;
+  voiceSessionText='';lastVoiceChunk='';voiceActive=true;voicePaused=false;voicePanel('listening');
+  if(status)status.textContent='Listening… Urdu, Arabic, Roman Urdu aur English naturally bol sakte hain.';
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)window.__ssVoiceChunks.push(e.data)};
+  recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());voiceActive=false;voicePanel('off');if(status)status.textContent='Microphone recording mein masla aaya. Dobara try karein.'};
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   if(token!==window.__ssVoiceToken)return;
+   const blob=new Blob(window.__ssVoiceChunks,{type:recorder.mimeType||'audio/webm'});
+   window.__ssVoiceRecorder=null;voiceActive=false;voicePaused=false;voicePanel('off');
+   if(!blob.size){if(status)status.textContent='Koi speech record nahi hui. Dobara try karein.';return}
+   if(blob.size>8*1024*1024){if(status)status.textContent='Recording 8 MB se bari hai. Chhoti recording karein.';return}
+   if(status)status.textContent='Speech ko samjha ja raha hai…';
+   try{
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Audio read nahi ho saka.'));reader.readAsDataURL(blob)});
+    const result=await api('assistant/transcribe',{method:'POST',body:JSON.stringify({audio_data_url:dataUrl})});
+    if(token!==window.__ssVoiceToken)return;
+    const transcript=String(result.text||'').trim();
+    if(!transcript)throw new Error('Speech clear nahi thi. Dobara bol kar dekhein.');
+    appendVoiceText(transcript);if(status)status.textContent='Voice text tayyar hai. Review karein aur Send dabayein.';
+   }catch(error){if(status)status.textContent=error?.message||'Speech recognition fail hui. Dobara try karein.'}
+  };
+  recorder.start(700);
+ }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=error?.name==='NotAllowedError'?'Microphone permission allow karein.':'Microphone start nahi ho saka: '+(error?.message||'Unknown error')}
+};
+window.pauseVoice=async function(){
+ const r=window.__ssVoiceRecorder;if(!r||r.state!=='recording')return;
+ r.pause();voiceActive=false;voicePaused=true;voicePanel('paused');
+ const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording paused. Resume ya Stop kar sakte hain.';
+};
+window.stopVoice=async function(){
+ const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive'){const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording complete…';r.stop();return}
+ voiceActive=false;voicePaused=false;voicePanel('off');
+};
+window.closeVoicePanel=async function(){window.__ssVoiceToken++;const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive')r.stop();else{voiceActive=false;voicePaused=false;voicePanel('off')}};
+</script>
 </body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
 
 async function studioAskAI(prompt){

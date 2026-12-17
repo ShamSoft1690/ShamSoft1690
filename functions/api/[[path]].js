@@ -235,6 +235,29 @@ export async function onRequest({ request, env, waitUntil }) {
     }
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
+    if (path === "assistant/transcribe" && method === "POST") {
+      if (!env.AI || typeof env.AI.run !== "function") return json({error:"Speech recognition is temporarily unavailable."},503);
+      const input = await bodyJson(request, 12000000);
+      const dataUrl = String(input.audio_data_url || "");
+      const comma = dataUrl.indexOf(",");
+      const header = comma > 0 ? dataUrl.slice(0, comma) : "";
+      const audio = comma > 0 ? dataUrl.slice(comma + 1) : "";
+      if (!/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)*;base64$/i.test(header) || !/^[A-Za-z0-9+/=]+$/.test(audio) || audio.length > 11000000) {
+        return json({error:"Valid audio recording required (maximum 8 MB)."},400);
+      }
+      failureStage = "assistant_speech_transcription";
+      const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+        audio,
+        task:"transcribe",
+        vad_filter:true,
+        beam_size:5,
+        condition_on_previous_text:false,
+        initial_prompt:"Transcribe speech verbatim in the language and script actually spoken. Support Pakistani Urdu, Urdu, Roman Urdu, Arabic, Hindi and English, including natural code-switching. Do not translate the speech, do not convert one language into another, and preserve names and English technical terms."
+      });
+      const transcript = String(result?.text || result?.transcription_info?.text || "").trim();
+      if (!transcript) return json({error:"No clear speech was detected. Please record again."},422);
+      return json({ok:true,text:transcript,model:"@cf/openai/whisper-large-v3-turbo",language:"auto"});
+    }
     if (path === "assistant/tts" && method === "POST") {
       if (!env.INWORLD_API_KEY) return json({error:"Expressive multilingual voice is not configured yet. Add INWORLD_API_KEY in Cloudflare Pages secrets."},503);
       const input = await bodyJson(request, 12000);
@@ -527,7 +550,7 @@ export async function onRequest({ request, env, waitUntil }) {
         }
       } else if (env.AI && typeof env.AI.run === "function") {
         failureStage = "assistant_inference";
-        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at DESC LIMIT 20").bind(user.id,chatId).all();
+        const history = await env.EXEC_DB.prepare("SELECT role,content FROM assistant_messages WHERE user_id=?1 AND chat_id=?2 ORDER BY created_at DESC,rowid DESC LIMIT 30").bind(user.id,chatId).all();
         const rows = (history.results || []).reverse();
 
         const SYSTEM_PROMPT = `You are ShamSoft AI — a private, practical executive assistant built by ShamSoft (Founder: Ehtisham Ul Haq, Co-founder: Mrs. Ehtisham Ul Haq).
@@ -535,7 +558,7 @@ export async function onRequest({ request, env, waitUntil }) {
 CURRENT DATE: ${new Date().toISOString().slice(0,10)}. Treat this as the current date, not a training-data cutoff. For current or changing facts, use available source retrieval and state the source date; never claim that your knowledge ends at this date.
 
 CORE RULES (follow strictly):\n0. Response speed and clarity: Start with the direct answer, avoid unnecessary preambles and repetition, and keep routine answers concise. Use detail when the user asks for it or when accuracy/safety requires it. Do not run unrelated reference providers; retrieve only sources relevant to the question.
-1. Language: Always reply in the language of the LATEST user message, not the older chat history. An English message or greeting such as 'hi' or 'hello' MUST receive an English reply, even if earlier messages were in Roman Urdu, Urdu or Hindi. Roman Urdu gets Roman Urdu; Urdu script gets Urdu script; Hindi gets Hindi. Match the latest message's language and tone.
+1. Language and script (highest priority): Detect the latest user's actual language and script; never infer language from the device locale alone. English messages and greetings such as hi/hello receive English. Pakistani Roman Urdu written in Latin letters receives natural Pakistani Roman Urdu only: never Hindi vocabulary, Indian Hindi grammar, Devanagari or awkward invented transliterations. Use familiar Pakistani wording (aap, main, yeh, kyun, kaise, jawab, maloomat, masla, madad, zaroori, shukriya) and normal English technical terms where clearer. Urdu written in Urdu script receives properly written Urdu script with right-to-left text. Arabic receives Arabic script and natural Arabic. Hindi receives Hindi only when the message is in Devanagari or clearly Hindi. Mixed-language messages should keep the dominant language and preserve meaningful English technical terms. A Latin-script message is not automatically English: recognize common Pakistani Roman Urdu markers such as kya, kyun, aap, main, mujhe, hai/hain, nahi, kaise, karna, raha/rahi, aur, mera/meri. Do not translate unless asked. Keep the current conversation language consistent until the user switches. For voice transcripts, follow the transcribed speech rather than the phone's locale or a forced recognition language.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
 3. Identity: Only mention your developer when the user explicitly asks who made, created, developed, coded or invented you, or asks whether Meta created you. State exactly that you were developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. If asked whether Meta created you, begin: "No, Meta did not create me." Never mention Meta unless the user asks about Meta. Never mention hosting providers, infrastructure, AI model vendors or technical runtime details in identity answers.
 4. Scope and project control: You can plan, summarize, explain, brainstorm, draft, and organize tasks. You can perform the limited public-source lookup described below. The authenticated account role is supplied separately in the system context. The initial bootstrap account is the only owner; self-registered accounts are members and must never be treated as owners. An owner has owner-level authority inside this ShamSoft AI workspace. Do not tell the owner they lack permission merely because an external connector is unavailable. However, owner status alone does not create GitHub, Cloudflare, device, email, calendar or messaging credentials: execute an external action only when a real, authenticated integration/tool is connected and available to this app. If it is not connected, state clearly that the owner is authorized but that specific integration is not configured, and offer an approval record or setup guidance. Never claim a project was changed, deployed, deleted or published unless the connected tool confirms it.
@@ -735,7 +758,8 @@ CORE RULES (follow strictly):\n0. Response speed and clarity: Start with the dir
         }
 
         // Prefer vision model when image is present; otherwise use a strong text model
-        const textModel = "@cf/meta/llama-4-scout-17b-16e-instruct";
+        const textModel = "@cf/zai-org/glm-4.7-flash";
+        const fallbackTextModel = "@cf/meta/llama-4-scout-17b-16e-instruct";
         const visionModel = "@cf/meta/llama-3.2-11b-vision-instruct";
         const modelId = imageDataUrl ? visionModel : textModel;
         modelUsed = modelId;
@@ -744,27 +768,22 @@ CORE RULES (follow strictly):\n0. Response speed and clarity: Start with the dir
         try {
           result = await env.AI.run(modelId, {
             messages,
-            max_tokens: imageDataUrl ? 800 : 1250,
-            temperature: 0.35,
+            max_tokens: imageDataUrl ? 800 : 1800,
+            temperature: 0.45,
             top_p: 0.9
           });
         } catch (primaryErr) {
-          // Fallback to text-only model if vision fails or model unavailable
-          if (imageDataUrl && modelId !== textModel) {
-            try {
-              const fallbackMessages = messages.map(m => {
-                if (Array.isArray(m.content)) {
-                  const textPart = m.content.find(c => c.type === "text");
-                  return { role: m.role, content: (textPart?.text || "") + " [User also attached an image that could not be processed by the vision model.]" };
-                }
-                return m;
-              });
-              result = await env.AI.run(textModel, { messages: fallbackMessages, max_tokens: 900, temperature: 0.35, top_p: 0.9 });
-              modelUsed = textModel + " (fallback)";
-            } catch (fallbackErr) {
-              throw primaryErr;
-            }
-          } else {
+          try {
+            const fallbackMessages = imageDataUrl ? messages.map(m => {
+              if (Array.isArray(m.content)) {
+                const textPart = m.content.find(c => c.type === "text");
+                return { role: m.role, content: (textPart?.text || "") + " [The image could not be processed by the vision model.]" };
+              }
+              return m;
+            }) : messages;
+            result = await env.AI.run(fallbackTextModel, { messages: fallbackMessages, max_tokens: imageDataUrl ? 900 : 1500, temperature: 0.4, top_p: 0.9 });
+            modelUsed = fallbackTextModel + " (fallback)";
+          } catch (fallbackErr) {
             throw primaryErr;
           }
         }

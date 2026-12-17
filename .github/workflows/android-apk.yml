@@ -61,6 +61,16 @@ jobs:
           # Android 15/16 edge-to-edge can cover the WebView toolbar on devices
           # when the app targets API 35+. Keep compile SDK 35 but target API 34 so
           # Android lays out the WebView below the system status bar.
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              xml = manifest.read_text()
+              permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+              if permission not in xml:
+                  xml, count = re.subn(r"(<manifest\b[^>]*>)", r"\1\n    " + permission, xml, count=1)
+                  if count != 1:
+                      raise SystemExit("Could not add Android microphone permission.")
+                  manifest.write_text(xml)
+                  print("Android microphone permission added for Whisper voice input.")
           variables = Path("android/variables.gradle")
           if variables.exists():
               v = variables.read_text()
