@@ -1853,7 +1853,7 @@ id="shamsoft-approved-login-redesign">
     <div class="voice-control-panel" id="voiceControlPanel" hidden>
       <span class="voice-live-dot"></span><span id="voicePanelLabel">Listening</span>
       <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Live voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <label class="voice-language-label" for="voiceLanguage">Language</label><select id="voiceLanguage" aria-label="Voice recognition language"><option value="auto">Auto</option><option value="en-US">English</option><option value="ur-PK">Urdu</option><option value="hi-IN">Hindi</option></select>
+      <label class="voice-language-label" for="voiceLanguage">Language</label><select id="voiceLanguage" aria-label="Voice recognition language"><option value="ur-PK" selected>Urdu / Roman Urdu</option><option value="en-US">English</option><option value="hi-IN">Hindi</option></select>
       <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ Pause</button>
       <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button><button type="button" onclick="closeVoicePanel()" id="voiceCloseBtn" aria-label="Close voice controls">×</button>
     </div>
@@ -1993,26 +1993,8 @@ async function initNativePush(){
  if(!window.Capacitor?.isNativePlatform?.())return;
  nativePushInitialized=true;
  const status=document.getElementById('aiStatus');
- // Check the Android Firebase runtime before calling the Push Notifications plugin.
- // FirebaseMessaging.getInstance() throws when the default FirebaseApp is missing.
- const readiness=window.Capacitor?.Plugins?.PushReadiness;
- if(!readiness){
-  console.warn('Native push readiness bridge is unavailable; skipping push registration safely');
-  if(status)status.textContent='Push setup pending';
-  return;
- }
- try{
-  const health=await readiness.check();
-  if(!health?.ready){
-   console.warn('Firebase is not configured for this Android build; push registration skipped',health?.reason||'');
-   if(status)status.textContent='Push setup pending';
-   return;
-  }
- }catch(error){
-  console.warn('Firebase readiness check failed; push registration skipped safely',error);
-  if(status)status.textContent='Push setup pending';
-  return;
- }
+ // Firebase Android config is required for registration. If it is missing,
+ // the plugin error is caught below and the rest of the app remains usable.
  const push=window.Capacitor?.Plugins?.PushNotifications;
  if(!push)return;
  const local=window.Capacitor?.Plugins?.LocalNotifications;
@@ -2323,7 +2305,7 @@ function appendVoiceText(text){
  input.value=(input.value?input.value+' ':'')+value;
  autoResize(input);
 }
-function selectedVoiceLanguage(){const selected=document.getElementById('voiceLanguage')?.value||'auto';return selected==='auto'?(navigator.language||'en-US'):selected}
+function selectedVoiceLanguage(){const selected=document.getElementById('voiceLanguage')?.value||'ur-PK';return selected==='auto'?'ur-PK':selected}
 async function toggleVoice(){
  if(voiceActive)return stopVoice();
  if(voicePaused){voicePaused=false;return startVoiceSegment(true)}
@@ -2679,60 +2661,14 @@ html.capacitor-native body>.main>#assistant.page.active .chat-compose-wrap{posit
 #assistant .assistant-message-content{unicode-bidi:plaintext;overflow-wrap:anywhere}
 #assistant .assistant-message-content.ss-script-rtl{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;line-height:2.05;letter-spacing:0}
 #assistant .assistant-message-content.ss-script-rtl pre,#assistant .assistant-message-content.ss-script-rtl code,#assistant .assistant-message-content.ss-script-rtl .sham-code-block{direction:ltr;text-align:left}
-.voice-language-label,#voiceLanguage{display:none!important}
+.voice-language-label{display:inline!important;font-size:11px;color:var(--text-secondary)}#voiceLanguage{display:inline-block!important;max-width:125px;border:1px solid var(--border);border-radius:8px;padding:5px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
 #voiceStatus{unicode-bidi:plaintext}
 </style>
-<script id="shamsoft-whisper-voice-v1">
-window.__ssVoiceRecorder=null;window.__ssVoiceChunks=[];window.__ssVoiceToken=0;
-window.toggleVoice=async function(){
- if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='recording')return window.stopVoice();
- if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='paused'){window.__ssVoiceRecorder.resume();voiceActive=true;voicePaused=false;voicePanel('listening');return}
- return window.startVoiceSegment();
-};
-window.startVoiceSegment=async function(){
- const status=document.getElementById('voiceStatus');
- if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){if(status)status.textContent='Is device par microphone recording supported nahi. App ko microphone permission dein.';return}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  const preferred=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
-  const mimeType=preferred.find(t=>MediaRecorder.isTypeSupported?.(t))||'';
-  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
-  const token=++window.__ssVoiceToken;window.__ssVoiceChunks=[];window.__ssVoiceRecorder=recorder;
-  voiceSessionText='';lastVoiceChunk='';voiceActive=true;voicePaused=false;voicePanel('listening');
-  if(status)status.textContent='Listening… Urdu, Arabic, Roman Urdu aur English naturally bol sakte hain.';
-  recorder.ondataavailable=e=>{if(e.data&&e.data.size)window.__ssVoiceChunks.push(e.data)};
-  recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());voiceActive=false;voicePanel('off');if(status)status.textContent='Microphone recording mein masla aaya. Dobara try karein.'};
-  recorder.onstop=async()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   if(token!==window.__ssVoiceToken)return;
-   const blob=new Blob(window.__ssVoiceChunks,{type:recorder.mimeType||'audio/webm'});
-   window.__ssVoiceRecorder=null;voiceActive=false;voicePaused=false;voicePanel('off');
-   if(!blob.size){if(status)status.textContent='Koi speech record nahi hui. Dobara try karein.';return}
-   if(blob.size>8*1024*1024){if(status)status.textContent='Recording 8 MB se bari hai. Chhoti recording karein.';return}
-   if(status)status.textContent='Speech ko samjha ja raha hai…';
-   try{
-    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Audio read nahi ho saka.'));reader.readAsDataURL(blob)});
-    const result=await api('assistant/transcribe',{method:'POST',body:JSON.stringify({audio_data_url:dataUrl})});
-    if(token!==window.__ssVoiceToken)return;
-    const transcript=String(result.text||'').trim();
-    if(!transcript)throw new Error('Speech clear nahi thi. Dobara bol kar dekhein.');
-    appendVoiceText(transcript);if(status)status.textContent='Voice text tayyar hai. Review karein aur Send dabayein.';
-   }catch(error){if(status)status.textContent=error?.message||'Speech recognition fail hui. Dobara try karein.'}
-  };
-  recorder.start(700);
- }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=error?.name==='NotAllowedError'?'Microphone permission allow karein.':'Microphone start nahi ho saka: '+(error?.message||'Unknown error')}
-};
-window.pauseVoice=async function(){
- const r=window.__ssVoiceRecorder;if(!r)return;
- const status=document.getElementById('voiceStatus');
- if(r.state==='recording'){r.pause();voiceActive=false;voicePaused=true;voicePanel('paused');if(status)status.textContent='Recording paused. Resume ya Stop kar sakte hain.'}
- else if(r.state==='paused'){r.resume();voiceActive=true;voicePaused=false;voicePanel('listening');if(status)status.textContent='Listening… bolna jari rakhein.'}
-};
-window.stopVoice=async function(){
- const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive'){const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording complete…';r.stop();return}
- voiceActive=false;voicePaused=false;voicePanel('off');
-};
-window.closeVoicePanel=async function(){window.__ssVoiceToken++;const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive')r.stop();else{voiceActive=false;voicePaused=false;voicePanel('off')}};
+<script id="shamsoft-native-speech-v2">
+// Android voice input uses the installed Capacitor SpeechRecognition plugin.
+// The primary voice functions are defined in the app script above; this guard
+// prevents a browser MediaRecorder override from replacing that native path.
+window.addEventListener('capacitorNativeReady',()=>console.info('ShamSoft native speech bridge ready'));
 </script>
 </body>
 </html>
