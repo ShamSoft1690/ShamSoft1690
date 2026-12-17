@@ -87,6 +87,7 @@ const checks = [
   ["Android build adds microphone permission for native speech recognition", wf.includes("android.permission.RECORD_AUDIO")],
   ["Android build reuses the saved root Firebase config when the CI secret is not set", wf.includes('config_path = Path("google-services.json")') && wf.includes("elif config_path.is_file()") && wf.includes("android/app/google-services.json")],
   ["foreground push notifications are suppressed instead of mirrored as local alerts", html.includes("Foreground push is intentionally silent") && !html.slice(html.indexOf("push.addListener('pushNotificationReceived'"),html.indexOf("push.addListener('pushNotificationActionPerformed'")).includes("local.schedule")],
+  ["FCM messages use the app's high-priority notification channel with sound", api.includes('priority: "high", notification: { channel_id: "shamsoft-ai-updates", sound: "default" }')],
   ["background push notification channel is configured as public and high importance", html.includes("id:'shamsoft-ai-updates'") && html.includes("importance:5,visibility:1")],
   ["Android build accepts Firebase google-services configuration", wf.includes("FIREBASE_GOOGLE_SERVICES_JSON_BASE64") && wf.includes("android/app/google-services.json")],
   ["native Android navigation bar color and icon appearance follow app theme", wf.includes("SystemBarsPlugin.java") && wf.includes("registerPlugin(SystemBarsPlugin.class)") && html.includes("updateNativeNavigationBar(activeTheme)")],
