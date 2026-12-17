@@ -1,5 +1,18 @@
 const enc = new TextEncoder();
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+function extractAssistantText(result) {
+  const choice = value => value?.choices?.[0]?.message?.content ?? value?.choices?.[0]?.text ?? value?.output?.[0]?.content ?? value?.output_text;
+  const candidates = [result?.response, result?.result?.response, result?.text, result?.result?.text, choice(result), choice(result?.result), result?.result?.output_text];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (Array.isArray(candidate)) {
+      const text = candidate.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).filter(Boolean).join("");
+      if (text.trim()) return text.trim();
+    }
+    if (candidate && typeof candidate === "object" && typeof candidate.text === "string" && candidate.text.trim()) return candidate.text.trim();
+  }
+  return "";
+}
 const hex = (bytes) => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
 const sha256 = async (value) => hex(await crypto.subtle.digest("SHA-256", enc.encode(value)));
 const randomHex = (n = 32) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
@@ -473,8 +486,8 @@ export async function onRequest({ request, env, waitUntil }) {
         || /^(?:please\s+)?(?:remind me to|remember to|yaad dilana ke|task bana do ke)\s+(.+)$/i.exec(message);
       const approvalIntent = /^(?:please\s+)?(?:send|share|publish|deploy|delete|remove|purchase|buy|call|phone|whatsapp|message|email|update|change)\b[\s\S]{2,}$/i.test(message)
         && /\b(to|with|on|for|from|the|my|me|this|that|it|now|today|tomorrow)\b/i.test(message);
-      const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam)[!.\s,]*$/i.test(message);
-      const identityQuestion = /\b(?:who\s+(?:(?:made|created|developed|built|coded|invented)\s+you|invented\s+you)|who\s+is\s+your\s+(?:creator|developer|inventor)|who\s+developed\s+you|who\s+coded\s+you|who\s+are\s+your\s+(?:creators|developers)|did\s+meta\s+(?:make|create|develop|invent)\s+you|has\s+meta\s+(?:made|created|developed)\s+you|was\s+meta\s+(?:your\s+)?(?:creator|developer))\b/i.test(message)
+      const greetingOnly = /^(?:hi|hello|hey|heya|good morning|good afternoon|good evening|salam|assalam(?:ualaikum)?|aoa|salaam|kese ho|kaise ho|kaisay ho|kya haal hai|how are you)[?!.\s,]*$/i.test(message);
+      const identityQuestion = /\b(?:what\s+is\s+shamsoft|who\s+is\s+shamsoft|what\s+does\s+shamsoft\s+do|who\s+(?:(?:(?:made|created|developed|develoved|built|coded|invented)\s+you)|invented\s+you)|who\s+is\s+your\s+(?:creator|developer|inventor)|who\s+(?:developed|develoved|coded)\s+you|who\s+are\s+your\s+(?:creators|developers)|did\s+meta\s+(?:make|create|develop|invent)\s+you|has\s+meta\s+(?:made|created|developed)\s+you|was\s+meta\s+(?:your\s+)?(?:creator|developer))\b/i.test(message) || /\bshamsoft\b.{0,24}\b(?:kaun|kon|kya)\s+(?:hai|he)\b|\b(?:kaun|kon|kya)\s+(?:hai|he)\b.{0,24}\bshamsoft\b/i.test(message)
         || /(?:tumhe|tumhein|aapko|aap ko).{0,30}(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad)|(?:kisne|kis ne).{0,20}(?:banaya|develop|code|ijad).{0,20}(?:tumhe|tumhein|aapko|aap ko)|meta.{0,30}(?:banaya|create|created|develop|made|invented).{0,20}(?:tumhe|tumhein|aapko|mujhe|aap ko|you)|meta.{0,30}(?:ne\\s+)?(?:tumhe|tumhein|aapko|mujhe|aap ko|you).{0,30}(?:banaya|develop|create|created|made|invented)|meta.{0,40}(?:tumhe|tumhein|aapko|mujhe|aap ko|you).{0,30}(?:banaya|develop|create|created|made|invented)|(?:tumhe|tumhein|aapko|you).{0,20}meta.{0,20}(?:banaya|made|created)/i.test(message);
 
       let reply = "", createdTask = null, createdApproval = null, modelUsed = null, generatedImages = null, sources = [], sourceStatus = [];
@@ -489,9 +502,9 @@ export async function onRequest({ request, env, waitUntil }) {
           ? ("Task add ho gaya: \"" + title + "\". Aap Task Management section mein isay track kar sakte hain.")
           : ("Task added: \"" + title + "\". You can track it in Task Management.");
       } else if (greetingOnly) {
-        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! How can I help you today?" : "Hello! How can I help you today?";
+        reply = /^(?:salam|assalam|aoa|salaam)/i.test(message) ? "Wa Alaikum Assalam! Main aapki kya madad kar sakta hoon?" : /^(?:kese ho|kaise ho|kaisay ho|kya haal hai)[?!.\s]*$/i.test(message) ? "Main theek hoon, shukriya! Aap sunayein, main aapki kya madad kar sakta hoon?" : /^how are you[?!.\s]*$/i.test(message) ? "I’m doing well, thank you! How can I help you today?" : "Hello! How can I help you today?";
       } else if (identityQuestion) {
-        reply = /\bmeta\b/i.test(message) ? "No, Meta did not create me. I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq." : "I was developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq.";
+        reply = /\b(?:what\s+is\s+shamsoft|who\s+is\s+shamsoft|what\s+does\s+shamsoft\s+do)\b/i.test(message) || /\bshamsoft\b.{0,24}\b(?:kaun|kon|kya)\s+(?:hai|he)\b|\b(?:kaun|kon|kya)\s+(?:hai|he)\b.{0,24}\bshamsoft\b/i.test(message) ? "ShamSoft is a software and digital solutions company founded by Ehtisham Ul Haq. It builds software, mobile apps, AI-powered tools and digital products." : /\bmeta\b/i.test(message) ? "No, Meta did not create me. ShamSoft AI was developed by ShamSoft, founded by Ehtisham Ul Haq." : "I was developed by ShamSoft, a software and digital solutions company founded by Ehtisham Ul Haq.";
       } else if (approvalIntent && user.role !== "owner") {
         reply = "External-action approvals are available to the ShamSoft owner only. I can still help you plan the task or create a personal task.";
       } else if (approvalIntent) {
@@ -768,10 +781,16 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
         try {
           result = await env.AI.run(modelId, {
             messages,
-            max_tokens: imageDataUrl ? 1000 : 2400,
+            max_completion_tokens: imageDataUrl ? 1000 : 2400,
             temperature: 0.45,
-            top_p: 0.9
+            top_p: 0.9,
+            ...(imageDataUrl ? {} : { chat_template_kwargs: { enable_thinking: false } })
           });
+          reply = extractAssistantText(result);
+          if (!reply) {
+            const keys = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
+            throw new Error("Primary AI model returned no readable text (output keys: " + keys + ").");
+          }
         } catch (primaryErr) {
           try {
             const fallbackMessages = imageDataUrl ? messages.map(m => {
@@ -782,18 +801,22 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
               return m;
             }) : messages;
             result = await env.AI.run(fallbackTextModel, { messages: fallbackMessages, max_tokens: imageDataUrl ? 900 : 1500, temperature: 0.4, top_p: 0.9 });
+            reply = extractAssistantText(result);
+            if (!reply) {
+              const keys = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
+              throw new Error("Fallback AI model returned no readable text (output keys: " + keys + ").");
+            }
             modelUsed = fallbackTextModel + " (fallback)";
+            console.warn("Primary AI model failed; fallback model succeeded.", String(primaryErr?.message || primaryErr));
           } catch (fallbackErr) {
-            throw primaryErr;
+            console.error("Both ShamSoft AI models failed", {
+              primary: String(primaryErr?.message || primaryErr),
+              fallback: String(fallbackErr?.message || fallbackErr)
+            });
+            throw new Error("AI inference failed on both primary and fallback models. " + String(fallbackErr?.message || fallbackErr).slice(0, 240));
           }
         }
 
-        reply = String(result?.response || result?.result?.response || result?.text || "").trim();
-        if (!reply) {
-          reply = /[\u0600-\u06FF]|kya|hai|mujhe|aap/i.test(message)
-            ? "Mujhe is request ka clear response generate nahi ho saka. Thori der baad dobara try karein ya sawal thora short karein."
-            : "I could not generate a clear response for this request. Please try again or rephrase briefly.";
-        }
         // Light post-processing: strip accidental system leakage
         reply = reply.replace(/^(As ShamSoft AI|As an AI|I am ShamSoft AI)[,:\s]+/i, "").trim();
       } else {
