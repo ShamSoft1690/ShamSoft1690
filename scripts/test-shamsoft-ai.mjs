@@ -13,6 +13,7 @@ const checks = [
   ["Dots has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>Dots")],
   ["Dots responsibilities and private memory use authenticated D1 endpoints", api.includes('path === "dots" && method === "GET"') && api.includes("dot_responsibilities") && api.includes("dot_notes")],
   ["Dots supports saved custom rules and approval-first boundaries", api.includes('path === "dots/profile"') && dotsHtml.includes("Approval required") && dotsHtml.includes("Custom instructions / rules")],
+  ["Dots injects saved private memory into each responsibility run", api.includes("memories:(notes.results||[]).map(x=>x.note)") && dotsHtml.includes("data.memories||[]")],
   ["Dots run-now hands the responsibility to the existing authenticated AI assistant", dotsHtml.includes("api('assistant'") && dotsHtml.includes("response_language:'auto'")],
   ["Dots clearly discloses that always-on background execution is not enabled", dotsHtml.includes("Continuous 24/7 background execution and a separate cloud computer are not enabled")],
   ["assistant prompt prioritizes direct concise answers for faster replies", api.includes("Response speed and clarity: Start with the direct answer")],
