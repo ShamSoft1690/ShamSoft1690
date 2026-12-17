@@ -10,7 +10,7 @@ const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const checks = [
   ["assistant prompt prioritizes direct concise answers for faster replies", api.includes("Response speed and clarity: Start with the direct answer")],
   ["reference searches run only relevant specialist providers", api.includes("const providersToRun = providers.filter") && api.includes('if (name === "Quran Foundation") return isQuranQuery') && api.includes('if (name === "PubMed") return isMedicalQuery')],
-  ["normal text response token budget is optimized without changing vision path", api.includes("max_tokens: imageDataUrl ? 800 : 1250,")],
+  ["normal text response token budget is optimized without changing vision path", api.includes("max_tokens: imageDataUrl ? 800 : 1800,")],
   ["Android chat header targets the actual sibling main DOM", html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
   ["Android hides the separate workspace logo/header row on the assistant page", html.includes("html.capacitor-native body>.main>.top{display:none!important")],
   ["Android pre-login header does not double-apply the status-bar inset when WebView overlays are disabled", html.includes('id="shamsoft-android-webview-header-safearea-v1"') && html.includes('html.capacitor-native #preLoginGate>.prelogin-header{') && html.includes('padding-top:16px!important;')],
@@ -61,7 +61,7 @@ const checks = [
   ["assistant replies render without a message bubble", html.includes("assistant>.assistant-message-content{display:block!important") && html.includes("background:transparent!important;color:var(--text)!important")],
   ["only user prompts use a rounded bubble", html.includes("#assistantMessages>.assistant-message.user>.assistant-message-content") && html.includes("border-radius:22px 22px 7px 22px")],
   ["user actions use icon-only controls outside the prompt bubble", html.includes("userIcons={copy:") && html.includes("user-message-actions") && html.includes("font-size:0!important")],
-  ["Roman Urdu preference is sent and enforced by backend", html.includes('response_language:(localStorage.getItem("shamsoft-ai-reply-language")||"Roman Urdu")') && (api.includes("USER LANGUAGE PREFERENCE (explicit, persistent preference)") || api.includes("STRICT ROMAN URDU STYLE (highest priority)"))],
+  ["reply language is dynamically detected from the latest user message", html.includes("response_language:detectShamsoftReplyLanguage(message)") && api.includes("Language and script (highest priority)")],
   ["Android assistant screen has exactly one visible header row", html.includes("html.capacitor-native body>.main>.top{display:none!important") && html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
   ["dark mode keeps assistant replies transparent and full width", html.includes("html[data-theme=\"dark\"] #appShell #assistant.page.active #assistantMessages>.assistant-message.assistant{background:transparent!important")],
   ["user prompt bubble is teal in light and dark themes", html.includes("background:#dff4ef!important;color:#16483f!important") && html.includes("background:#176f65!important")],
@@ -71,6 +71,12 @@ const checks = [
   ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication") && api.includes("|copilot|github|microsoft")],
 ];
 
+  ["multilingual chat uses GLM-4.7-Flash with a safe legacy fallback", api.includes('@cf/zai-org/glm-4.7-flash') && api.includes('fallbackTextModel = "@cf/meta/llama-4-scout-17b-16e-instruct"')],
+  ["voice transcription uses automatic multilingual Whisper", html.includes("assistant/transcribe") && api.includes('@cf/openai/whisper-large-v3-turbo') && api.includes('language:"auto"')],
+  ["voice recording uses browser MediaRecorder rather than a forced device locale", html.includes("new MediaRecorder(stream") && html.includes("navigator.mediaDevices?.getUserMedia")],
+  ["Urdu and Arabic use script-aware RTL rendering and Noto font fallbacks", html.includes("ss-script-rtl") && html.includes("Noto Nastaliq Urdu") && html.includes("Noto Naskh Arabic")],
+  ["Android build adds microphone permission for voice recording", wf.includes("android.permission.RECORD_AUDIO")],
+  ["conversation history uses stable ordering and a longer context window", api.includes("ORDER BY created_at DESC,rowid DESC LIMIT 30")],
 for (const [name, ok] of checks) {
   console.log((ok ? "PASS " : "FAIL ") + name);
   assert.ok(ok, name);
