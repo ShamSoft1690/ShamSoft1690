@@ -2489,29 +2489,7 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body>
-<style id="shamsoft-whatsapp-voice-ui-v2">
-#replyLanguageSelect,.reply-language-wrap,.voice-language-label,#voiceLanguage{display:none!important}
-#appShell #assistant .voice-control-panel{display:flex;align-items:center;gap:11px;width:100%;max-width:680px;margin:0 auto 10px;padding:10px 13px;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 5px 20px rgba(25,45,50,.08)}
-#appShell #assistant .voice-control-panel[hidden]{display:none!important}
-#appShell #assistant .voice-control-panel button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;border:0;border-radius:50%;background:#edf3f2;color:#24343a;font-size:17px;font-weight:700}
-#appShell #assistant .voice-control-panel .voice-cancel-btn{background:transparent;color:var(--text-secondary);font-size:22px}
-#appShell #assistant .voice-control-panel .voice-stop-btn{background:var(--primary);color:#fff}
-#appShell #assistant .voice-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#e14f55;box-shadow:0 0 0 4px rgba(225,79,85,.12)}
-#appShell #assistant #voicePanelLabel{font-size:12px;font-weight:650;white-space:nowrap}
-#appShell #assistant .voice-record-time{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text-secondary);min-width:30px}
-#appShell #assistant .voice-waveform{display:flex;flex:1;min-width:30px;align-items:center;justify-content:center;gap:3px;height:30px;overflow:hidden}
-#appShell #assistant .voice-waveform i{display:block;width:3px;height:7px;flex:0 0 3px;border-radius:5px;background:var(--primary);animation:voicePulse .8s ease-in-out infinite alternate}
-#appShell #assistant .voice-waveform i:nth-child(3n){animation-delay:.18s}
-#appShell #assistant .voice-waveform i:nth-child(4n){animation-delay:.34s}
-#appShell #assistant .voice-waveform.paused i{animation-play-state:paused;opacity:.5}
-@keyframes voicePulse{from{height:5px}to{height:23px}}
-html[data-theme="dark"] #appShell #assistant .voice-control-panel{background:var(--surface);border-color:var(--border);color:var(--text)}
-html[data-theme="dark"] #appShell #assistant .voice-control-panel button:not(.voice-stop-btn){background:#263633;color:#e9f4ef}
-html[data-theme="dark"] #appShell #assistant .voice-control-panel .voice-cancel-btn{background:transparent;color:var(--text-secondary)}
-@media(max-width:480px){#appShell #assistant .voice-control-panel{gap:8px;padding:8px 10px;border-radius:20px}#appShell #assistant #voicePanelLabel{font-size:11px}#appShell #assistant .voice-control-panel button{flex-basis:36px;width:36px;min-width:36px;height:36px;min-height:36px}}
-</style>
-</html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></body></html>>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
@@ -2761,6 +2739,27 @@ window.addEventListener('capacitorNativeReady',()=>console.info('ShamSoft native
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
-</script></body>
+</script><style id="shamsoft-whatsapp-voice-ui-v2">
+#replyLanguageSelect,.reply-language-wrap,.voice-language-label,#voiceLanguage{display:none!important}
+#appShell #assistant .voice-control-panel{display:flex;align-items:center;gap:11px;width:100%;max-width:680px;margin:0 auto 10px;padding:10px 13px;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 5px 20px rgba(25,45,50,.08)}
+#appShell #assistant .voice-control-panel[hidden]{display:none!important}
+#appShell #assistant .voice-control-panel button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;border:0;border-radius:50%;background:#edf3f2;color:#24343a;font-size:17px;font-weight:700}
+#appShell #assistant .voice-control-panel .voice-cancel-btn{background:transparent;color:var(--text-secondary);font-size:22px}
+#appShell #assistant .voice-control-panel .voice-stop-btn{background:var(--primary);color:#fff}
+#appShell #assistant .voice-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#e14f55;box-shadow:0 0 0 4px rgba(225,79,85,.12)}
+#appShell #assistant #voicePanelLabel{font-size:12px;font-weight:650;white-space:nowrap}
+#appShell #assistant .voice-record-time{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text-secondary);min-width:30px}
+#appShell #assistant .voice-waveform{display:flex;flex:1;min-width:30px;align-items:center;justify-content:center;gap:3px;height:30px;overflow:hidden}
+#appShell #assistant .voice-waveform i{display:block;width:3px;height:7px;flex:0 0 3px;border-radius:5px;background:var(--primary);animation:voicePulse .8s ease-in-out infinite alternate}
+#appShell #assistant .voice-waveform i:nth-child(3n){animation-delay:.18s}
+#appShell #assistant .voice-waveform i:nth-child(4n){animation-delay:.34s}
+#appShell #assistant .voice-waveform.paused i{animation-play-state:paused;opacity:.5}
+@keyframes voicePulse{from{height:5px}to{height:23px}}
+html[data-theme="dark"] #appShell #assistant .voice-control-panel{background:var(--surface);border-color:var(--border);color:var(--text)}
+html[data-theme="dark"] #appShell #assistant .voice-control-panel button:not(.voice-stop-btn){background:#263633;color:#e9f4ef}
+html[data-theme="dark"] #appShell #assistant .voice-control-panel .voice-cancel-btn{background:transparent;color:var(--text-secondary)}
+@media(max-width:480px){#appShell #assistant .voice-control-panel{gap:8px;padding:8px 10px;border-radius:20px}#appShell #assistant #voicePanelLabel{font-size:11px}#appShell #assistant .voice-control-panel button{flex-basis:36px;width:36px;min-width:36px;height:36px;min-height:36px}}
+</style>
+</body>
 </html>
 
