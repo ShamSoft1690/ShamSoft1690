@@ -64,7 +64,7 @@ jobs:
           variables = Path("android/variables.gradle")
           if variables.exists():
               v = variables.read_text()
-              v2, n = re.subn(r'targetSdkVersion\\s*=\\s*35', 'targetSdkVersion = 34', v, count=1)
+              v2, n = re.subn(r'targetSdkVersion\s*=\s*35', 'targetSdkVersion = 34', v, count=1)
               if n == 1:
                   variables.write_text(v2)
                   print("Android target SDK set to 34 to disable forced edge-to-edge.")
