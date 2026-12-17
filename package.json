@@ -13,7 +13,6 @@
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/network": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
-    "@capacitor/file-transfer": "^7.0.0",
     "@capacitor-community/speech-recognition": "7.0.1"
   },
   "devDependencies": {
