@@ -94,13 +94,20 @@ jobs:
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if manifest.exists():
               xml = manifest.read_text()
-              permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+              permissions = [
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'
+          ]
+          changed = False
+          for permission in permissions:
               if permission not in xml:
-                  xml, count = re.subn(r"(<manifest\b[^>]*>)", r"\1\n    " + permission, xml, count=1)
+                  xml, count = re.subn(r"(<manifest\\b[^>]*>)", r"\\1\\n    " + permission, xml, count=1)
                   if count != 1:
-                      raise SystemExit("Could not add Android microphone permission.")
-                  manifest.write_text(xml)
-                  print("Android microphone permission added for Whisper voice input.")
+                      raise SystemExit("Could not add Android microphone/audio permission: " + permission)
+                  changed = True
+          if changed:
+              manifest.write_text(xml)
+          print("Android RECORD_AUDIO and MODIFY_AUDIO_SETTINGS permissions configured for WebView voice capture.")
           # Generate a native MediaStore bridge so generated artifacts land in public Downloads.
           java_root = Path("android/app/src/main/java")
           main_activity = next(java_root.rglob("MainActivity.java"), None)
