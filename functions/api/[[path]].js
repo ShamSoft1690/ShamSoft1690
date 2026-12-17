@@ -315,13 +315,14 @@ export async function onRequest({ request, env, waitUntil }) {
       if (!env.INWORLD_API_KEY) return json({error:"Expressive multilingual voice is not configured yet. Add INWORLD_API_KEY in Cloudflare Pages secrets."},503);
       const input = await bodyJson(request, 12000);
       const text = String(input.text || "").trim();
+      const languageHint = String(input.language_hint || "auto").trim().slice(0,40);
       const voiceId = "Ashley";
       if (!text || text.length > 1800) return json({error:"Voice text must contain 1 to 1,800 characters."},400);
       failureStage = "expressive_tts";
       const response = await fetch("https://api.inworld.ai/tts/v1/voice", {
         method:"POST",
         headers:{"Authorization":"Basic "+String(env.INWORLD_API_KEY),"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({text,voiceId,modelId:"inworld-tts-2",synthesisContext:{reasoning:"REASONING_ON",reasoningContext:"Speak naturally and respectfully in the language of the supplied text. Preserve every word; do not translate, add, omit or paraphrase. Use clear measured pacing for technical, medical and legal content, and gentle empathy for distressing content. Never imitate Quranic tilawah or tajweed. Quranic Arabic must use the app's verified Qari recording, not synthesized recitation."},audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
+         body:JSON.stringify({text,voiceId,modelId:"inworld-tts-2",synthesisContext:{reasoning:"REASONING_ON",reasoningContext:"Speak naturally and respectfully in the language of the supplied text. Preserve every word; do not translate, add, omit or paraphrase. Use clear measured pacing for technical, medical and legal content, and gentle empathy for distressing content. Never imitate Quranic tilawah or tajweed. Quranic Arabic must use the app's verified Qari recording, not synthesized recitation." + (languageHint === "Roman Urdu" ? " The text is Pakistani Roman Urdu; use Pakistani Urdu pronunciation, not Hindi." : languageHint !== "auto" ? " Detected language: " + languageHint + ". Match its natural pronunciation." : "")},audioConfig:{audioEncoding:"MP3"},deliveryMode:"BALANCED"}),
         signal:AbortSignal.timeout(25000)
       });
       if (!response.ok) {
@@ -331,7 +332,7 @@ export async function onRequest({ request, env, waitUntil }) {
       }
       const audio = await response.json();
       if (!audio.audioContent) return json({error:"Voice provider returned no audio."},502);
-      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",voice:voiceId,style:"inworld-reasoning",languageDetection:"automatic",reasoningInstruction:audio.reasoningInstruction||null,usage:audio.usage||null});
+      return json({ok:true,audioContent:audio.audioContent,contentType:"audio/mpeg",voice:voiceId,style:"inworld-reasoning",languageDetection:"automatic",languageHint:languageHint,reasoningInstruction:audio.reasoningInstruction||null,usage:audio.usage||null});
     }
     if (path === "me" && method === "GET") {
       const activeToken = cookieValue(request, "__Host-shamsoft_exec");
