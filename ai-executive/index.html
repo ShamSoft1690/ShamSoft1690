@@ -2461,44 +2461,7 @@ function downloadStudioDocx(){
  ];
  studioDownload(studioZip(files),(title.replace(/[^a-z0-9-_]+/gi,'_').slice(0,60)||'document')+'.docx');studioStatus('Word DOCX created. Download started.');
 }
-function printStudioPdf(){const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}const w=window.open('','_blank');if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script><style id="shamsoft-native-network-recovery-v1">
-#shamsoftOfflineRecovery{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:rgba(246,241,231,.98);color:#1e2a32;font:15px/1.5 Inter,system-ui,sans-serif}
-#shamsoftOfflineRecovery[hidden]{display:none!important}
-#shamsoftOfflineRecovery .offline-card{width:min(420px,100%);padding:28px;border:1px solid #e8e2d9;border-radius:20px;background:#fff;box-shadow:0 16px 50px #0002;text-align:center}
-#shamsoftOfflineRecovery h2{margin:0 0 8px;font-size:21px}
-#shamsoftOfflineRecovery p{margin:0 0 18px;color:#5a6a75}
-#shamsoftOfflineRecovery button{border:0;border-radius:12px;padding:12px 18px;background:#1aae9f;color:#fff;font:600 14px Inter,system-ui,sans-serif}
-</style>
-<script id="shamsoft-native-network-recovery-v1">
-(function(){
- let overlay=null,wasOffline=false;
- function ensureOverlay(){
-  if(overlay)return overlay;
-  overlay=document.createElement('div');overlay.id='shamsoftOfflineRecovery';overlay.hidden=true;
-  overlay.innerHTML='<div class="offline-card"><h2>Connection interrupted</h2><p>ShamSoft AI could not reach the server. Check your internet connection, then retry.</p><button type="button" id="shamsoftOfflineRetry">Retry connection</button></div>';
-  document.body.appendChild(overlay);
-  overlay.querySelector('#shamsoftOfflineRetry').addEventListener('click',()=>location.reload());
-  return overlay;
- }
- function applyStatus(status){
-  const connected=!!status?.connected;
-  const node=ensureOverlay();
-  if(!connected){wasOffline=true;node.hidden=false;return}
-  node.hidden=true;
-  if(wasOffline){wasOffline=false;location.reload()}
- }
- async function init(){
-  const cap=window.Capacitor;
-  if(!cap?.isNativePlatform?.())return;
-  const network=cap.Plugins?.Network||(typeof cap.registerPlugin==='function'?cap.registerPlugin('Network'):null);
-  if(!network)return;
-  try{applyStatus(await network.getStatus());await network.addListener('networkStatusChange',applyStatus)}catch(error){console.warn('Native network monitor unavailable',error)}
-  window.addEventListener('offline',()=>applyStatus({connected:false}));
-  window.addEventListener('online',()=>{if(wasOffline){wasOffline=false;location.reload()}});
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
+function printStudioPdf(){const title=document.getElementById('creationDocTitle').value.trim()||'My document',body=document.getElementById('creationDocBody').value;if(!body.trim()){studioStatus('Add document content first.',true);return;}const w=window.open('','_blank');if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>
 </body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
 
 async function studioAskAI(prompt){
@@ -2709,5 +2672,42 @@ html.capacitor-native body>.main>#assistant.page.active .chat-compose-wrap{posit
 // prevents a browser MediaRecorder override from replacing that native path.
 window.addEventListener('capacitorNativeReady',()=>console.info('ShamSoft native speech bridge ready'));
 </script>
-</body>
+<style id="shamsoft-native-network-recovery-v1">
+#shamsoftOfflineRecovery{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:rgba(246,241,231,.98);color:#1e2a32;font:15px/1.5 Inter,system-ui,sans-serif}
+#shamsoftOfflineRecovery[hidden]{display:none!important}
+#shamsoftOfflineRecovery .offline-card{width:min(420px,100%);padding:28px;border:1px solid #e8e2d9;border-radius:20px;background:#fff;box-shadow:0 16px 50px #0002;text-align:center}
+#shamsoftOfflineRecovery h2{margin:0 0 8px;font-size:21px}
+#shamsoftOfflineRecovery p{margin:0 0 18px;color:#5a6a75}
+#shamsoftOfflineRecovery button{border:0;border-radius:12px;padding:12px 18px;background:#1aae9f;color:#fff;font:600 14px Inter,system-ui,sans-serif}
+</style>
+<script id="shamsoft-native-network-recovery-v1">
+(function(){
+ let overlay=null,wasOffline=false;
+ function ensureOverlay(){
+  if(overlay)return overlay;
+  overlay=document.createElement('div');overlay.id='shamsoftOfflineRecovery';overlay.hidden=true;
+  overlay.innerHTML='<div class="offline-card"><h2>Connection interrupted</h2><p>ShamSoft AI could not reach the server. Check your internet connection, then retry.</p><button type="button" id="shamsoftOfflineRetry">Retry connection</button></div>';
+  document.body.appendChild(overlay);
+  overlay.querySelector('#shamsoftOfflineRetry').addEventListener('click',()=>location.reload());
+  return overlay;
+ }
+ function applyStatus(status){
+  const connected=!!status?.connected;
+  const node=ensureOverlay();
+  if(!connected){wasOffline=true;node.hidden=false;return}
+  node.hidden=true;
+  if(wasOffline){wasOffline=false;location.reload()}
+ }
+ async function init(){
+  const cap=window.Capacitor;
+  if(!cap?.isNativePlatform?.())return;
+  const network=cap.Plugins?.Network||(typeof cap.registerPlugin==='function'?cap.registerPlugin('Network'):null);
+  if(!network)return;
+  try{applyStatus(await network.getStatus());await network.addListener('networkStatusChange',applyStatus)}catch(error){console.warn('Native network monitor unavailable',error)}
+  window.addEventListener('offline',()=>applyStatus({connected:false}));
+  window.addEventListener('online',()=>{if(wasOffline){wasOffline=false;location.reload()}});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script></body>
 </html>
