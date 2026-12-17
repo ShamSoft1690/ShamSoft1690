@@ -101,7 +101,7 @@ jobs:
           changed = False
           for permission in permissions:
               if permission not in xml:
-                  xml, count = re.subn(r"(<manifest\\b[^>]*>)", r"\\1\\n    " + permission, xml, count=1)
+                  xml, count = re.subn(r"(<manifest\b[^>]*>)", r"\1\n    " + permission, xml, count=1)
                   if count != 1:
                       raise SystemExit("Could not add Android microphone/audio permission: " + permission)
                   changed = True
