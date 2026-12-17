@@ -11,6 +11,7 @@ const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
   ["ShamSoft PAW has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>ShamSoft PAW")],
+  ["ShamSoft PAW includes execution loop, approval gate and exact status template", dotsHtml.includes("EXECUTION LOOP:") && dotsHtml.includes("APPROVAL GATE:") && dotsHtml.includes("**Status:** [In Progress | Ready for Approval | Completed | Blocked]")],
   ["Dots responsibilities and private memory use authenticated D1 endpoints", api.includes('path === "dots" && method === "GET"') && api.includes("dot_responsibilities") && api.includes("dot_notes")],
   ["Dots supports saved custom rules and approval-first boundaries", api.includes('path === "dots/profile"') && dotsHtml.includes("Approval required") && dotsHtml.includes("Custom instructions / rules")],
   ["Dots injects saved private memory into each responsibility run", api.includes("memories:(notes.results||[]).map(x=>x.note)") && dotsHtml.includes("data.memories||[]")],
