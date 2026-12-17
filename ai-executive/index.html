@@ -2091,6 +2091,11 @@ function setWelcome(){const hour=new Date().getHours();const greeting=hour<12?'G
 
 
 function showAiLoading(){} function hideAiLoading(){}
+async function copyChatMessage(value){
+ const text=String(value??'');if(!text){showMediaToast('Copy karne ke liye message khaali hai.');return false;}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);showMediaToast('Sirf selected message copy ho gaya.');return true;}}catch(error){console.warn('Clipboard API failed; using isolated fallback.',error);}
+ let field=null;try{field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.setAttribute('aria-hidden','true');field.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;';document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,field.value.length);const copied=document.execCommand('copy');if(copied){showMediaToast('Sirf selected message copy ho gaya.');return true;}throw new Error('Clipboard copy command was rejected');}catch(error){console.error('Message copy failed.',error);showMediaToast('Copy nahi ho saka. Dobara try karein.');return false;}finally{if(field)field.remove();}
+}
 function formatAssistantText(text){const blocks=[];let raw=String(text||'').replace(/```([\w.+-]*)\s*\n([\s\S]*?)```/g,(_,lang,code)=>{const i=blocks.push({lang:lang||'code',code:String(code).replace(/\n$/,'')})-1;return '@@SHAMCODE'+i+'@@'});let html=esc(raw).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code class="inline-code">$1</code>').replace(/\n/g,'<br>').replace(/(^|<br>)(\d+\.\s)/g,'$1<span class="list-num">$2</span>').replace(/(^|<br>)([•\-]\s)/g,'$1<span class="list-bullet">$2</span>');blocks.forEach((b,i)=>{const code=esc(b.code);html=html.replace('@@SHAMCODE'+i+'@@','<div class="sham-code-block"><div class="sham-code-head"><span>'+esc(b.lang)+'</span><button type="button" class="sham-code-copy" data-code-index="'+i+'">Copy code</button></div><pre><code>'+code+'</code></pre></div>')});window.__shamsoftCodeBlocks=blocks;return html}
 function hideChatWelcome(){const w=document.getElementById('chatWelcome');if(w)w.hidden=true}
 function showChatWelcome(){const w=document.getElementById('chatWelcome');if(w)w.hidden=false}
