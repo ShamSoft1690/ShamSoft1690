@@ -1767,6 +1767,28 @@ id="shamsoft-approved-login-redesign">
 }
 </style>
 
+<style id="shamsoft-whatsapp-voice-ui-v3">
+.voice-control-panel{display:flex!important;flex-direction:column;gap:14px;width:min(100%,520px);max-width:520px;margin:0 auto 10px;padding:16px 18px 15px;border:1px solid #dce2e5;border-radius:27px;background:#11191d;color:#f5f7f8;font-size:14px;box-shadow:0 8px 24px rgba(12,20,24,.13)}
+.voice-control-panel[hidden]{display:none!important}.voice-recorder-top{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;min-height:52px}
+.voice-recorder-top .voice-record-time{grid-column:1;grid-row:1/3;font-size:18px;font-variant-numeric:tabular-nums;min-width:48px;color:inherit}
+.voice-recorder-top .voice-live-dot{grid-column:2;grid-row:1;width:8px;height:8px;margin:0}#voicePanelLabel{grid-column:3;grid-row:1;font-size:12px;font-weight:650;opacity:.9}
+.voice-waveform{grid-column:2/4;grid-row:2;display:flex;align-items:center;justify-content:flex-end;gap:3px;height:32px;min-width:0;overflow:hidden}
+.voice-waveform i{display:block;flex:0 0 3px;height:var(--bar,14px);border-radius:4px;background:#dce6e8;opacity:.92;animation:voiceWave 850ms ease-in-out infinite alternate}
+.voice-waveform i:nth-child(3n){--bar:25px;animation-delay:-.3s}.voice-waveform i:nth-child(4n){--bar:18px;animation-delay:-.55s}.voice-waveform i:nth-child(5n){--bar:29px;animation-delay:-.15s}.voice-waveform i:nth-child(2n){--bar:11px;animation-delay:-.7s}
+.voice-waveform.paused i{animation-play-state:paused;opacity:.45}@keyframes voiceWave{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+.voice-recorder-actions{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:12px}.voice-recorder-actions button{display:flex;align-items:center;justify-content:center;margin:0;border:0;cursor:pointer}.voice-recorder-actions button:disabled{opacity:.45;cursor:default}
+.voice-cancel-btn,.voice-stop-btn{width:64px;height:64px;border-radius:50%;padding:17px}.voice-cancel-btn{background:#351a27;color:#ff526b}.voice-cancel-btn svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.voice-pause-btn{height:64px;border-radius:40px!important;gap:12px;padding:0 18px;background:#293136;color:#fff;font-size:16px;font-weight:600}.voice-pause-icon{font-size:23px;line-height:1}.voice-pause-label{font-size:14px}
+.voice-stop-btn{background:#fff;color:#10191e;box-shadow:0 1px 3px rgba(0,0,0,.2)}.voice-stop-btn svg{width:29px;height:29px;fill:currentColor;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
+.voice-control-panel[data-state="error"]{border-color:#e3a0a0}
+html[data-theme="light"] .voice-control-panel,html:not([data-theme="dark"]) .voice-control-panel{background:#fff;color:#26343a;border-color:#dce2e5;box-shadow:0 7px 22px rgba(30,42,50,.09)}
+html[data-theme="light"] .voice-waveform i,html:not([data-theme="dark"]) .voice-waveform i{background:#697981}
+html[data-theme="light"] .voice-pause-btn,html:not([data-theme="dark"]) .voice-pause-btn{background:#e9edef;color:#26343a}
+html[data-theme="light"] .voice-cancel-btn,html:not([data-theme="dark"]) .voice-cancel-btn{background:#ffedf0;color:#d63853}
+html[data-theme="light"] .voice-stop-btn,html:not([data-theme="dark"]) .voice-stop-btn{background:#182329;color:#fff}
+html[data-theme="dark"] .voice-control-panel{background:#11191d;color:#f5f7f8;border-color:#2c383e}
+@media(max-width:480px){.voice-control-panel{padding:13px 14px;border-radius:24px;gap:12px}.voice-recorder-actions{grid-template-columns:56px minmax(0,1fr) 56px;gap:9px}.voice-cancel-btn,.voice-stop-btn{width:56px;height:56px;padding:15px}.voice-pause-btn{height:56px}.voice-waveform{gap:2px}.voice-waveform i{flex-basis:2.5px}}
+</style>
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><svg class="prelogin-inline-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
@@ -1852,14 +1874,16 @@ id="shamsoft-approved-login-redesign">
       <button type="button" class="chat-icon-btn" onclick="clearImage()">✕</button>
     </div>
         <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden>
-      <button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard">×</button>
-      <span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Listening</span>
-      <span class="voice-record-time" id="voiceRecordTime">0:00</span>
-      <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ</button>
-      <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message">✓</button>
+      <div class="voice-recorder-top"><span class="voice-record-time" id="voiceRecordTime">0:00</span><span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Recording</span>
+        <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="voice-recorder-actions">
+        <button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></svg></button>
+        <button type="button" class="voice-pause-btn" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording"><span class="voice-pause-icon">Ⅱ</span><span class="voice-pause-label">Pause</span></button>
+        <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message" title="Finish voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
+      </div>
     </div>
-    <div class="chat-compose">
+        <div class="chat-compose">
       <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <div class="chat-attachment-menu" id="attachmentMenu" hidden>
         <button type="button" class="attachment-action" onclick="pickChatImage()"><span class="attach-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span>Photos & images</span></button>
@@ -2320,10 +2344,10 @@ function startVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerStartedAt=D
 function pauseVoiceTimer(){if(voiceTimerHandle){voiceElapsedSeconds+=Math.max(0,Math.floor((Date.now()-voiceTimerStartedAt)/1000));clearInterval(voiceTimerHandle);voiceTimerHandle=null;paintVoiceTimer()}}
 function clearVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerHandle=null;voiceTimerStartedAt=0}
 function voicePanel(mode){
- const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),mic=document.getElementById('assistantVoiceBtn');
+ const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),pauseLabel=panel?.querySelector('.voice-pause-label'),pauseIcon=panel?.querySelector('.voice-pause-icon'),mic=document.getElementById('assistantVoiceBtn');
  if(panel){panel.hidden=mode==='off';panel.dataset.state=mode}
- if(label)label.textContent=mode==='starting'?'Starting…':mode==='paused'?'Paused':mode==='error'?'Microphone unavailable':mode==='off'?'':'Listening';
- if(pause){pause.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title);pause.disabled=mode==='starting'||mode==='error'}
+ if(label)label.textContent=mode==='starting'?'Starting microphone…':mode==='paused'?'Paused':mode==='error'?'Microphone unavailable':mode==='off'?'':'Recording';
+ if(pause){if(pauseLabel)pauseLabel.textContent=mode==='paused'?'Resume':'Pause';if(pauseIcon)pauseIcon.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title);pause.disabled=mode==='starting'||mode==='error'}
  const wave=document.getElementById('voiceWaveform');if(wave)wave.classList.toggle('paused',mode!=='listening');
  if(mic){mic.classList.toggle('listening',mode==='listening'||mode==='starting');mic.setAttribute('aria-label',mode==='listening'?'Stop voice recording':'Start voice input')}
 }
@@ -2383,7 +2407,8 @@ async function startVoiceSegment(resume=false){
  }catch(error){
   voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('error');
   voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
-  if(status)status.textContent=error?.message||'Microphone could not start. Check Android microphone permission and retry.';
+  const reason=error?.name==='NotAllowedError'?'Android WebView did not grant microphone capture. Close and reopen the app after updating; if it continues, check Android microphone permission.':error?.name==='NotFoundError'?'No microphone input device was found.':error?.name==='NotReadableError'?'Microphone is busy or unavailable to Android WebView. Close other apps using the microphone and retry.':error?.message||'Microphone could not start. Check Android microphone permission and retry.';
+  if(status)status.textContent=reason;
   console.warn('ShamSoft voice recording start failed:',error);
  }
 }
