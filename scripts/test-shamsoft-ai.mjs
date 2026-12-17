@@ -82,6 +82,9 @@ const checks = [
   ["Urdu and Arabic use script-aware RTL rendering and Noto font fallbacks", html.includes("ss-script-rtl") && html.includes("Noto Nastaliq Urdu") && html.includes("Noto Naskh Arabic")],
   ["Android build adds microphone permission for native speech recognition", wf.includes("android.permission.RECORD_AUDIO")],
   ["Android build accepts Firebase google-services configuration", wf.includes("FIREBASE_GOOGLE_SERVICES_JSON_BASE64") && wf.includes("android/app/google-services.json")],
+  ["native Android Downloads MediaStore bridge is generated and registered", wf.includes("FileDownloadPlugin.java") && wf.includes("registerPlugin(FileDownloadPlugin.class)") && html.includes("cap.registerPlugin('FileDownload')")],
+  ["native network status monitor displays an offline recovery screen", html.includes("shamsoft-native-network-recovery-v1") && html.includes("networkStatusChange") && html.includes("Retry connection")],
+  ["AI answer quality prompt explicitly requires complete goal-focused responses", api.includes("0.1 Answer quality: Understand the user's actual goal")],
   ["conversation history uses stable ordering and a longer context window", api.includes("ORDER BY created_at DESC,rowid DESC LIMIT 30")],
 ];
 
