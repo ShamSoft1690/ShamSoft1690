@@ -2472,21 +2472,21 @@ function printStudioPdf(){const title=document.getElementById('creationDocTitle'
 <!-- ShamSoft Android native insets + drawer interaction correction v3 -->
 <style id="shamsoft-android-insets-drawer-v3">
 @media(max-width:900px){
- /* Target Android chat toolbar after native window handles the status-bar inset. */
  html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar{
   flex:0 0 62px!important;height:62px!important;min-height:62px!important;max-height:62px!important;
   padding:6px 10px!important;margin:0!important;box-sizing:border-box!important;
  }
- /* Drawer and backdrop are siblings: keep the drawer above the scrim and fully interactive. */
- html.capacitor-native #appShell>.side,
- html.capacitor-native #appShell>.side.open{
+ html.capacitor-native #appShell>.side{
   position:fixed!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;
   width:min(290px,86vw)!important;height:100%!important;max-height:100%!important;
   z-index:2147483001!important;isolation:isolate!important;
-  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  visibility:visible!important;opacity:1!important;pointer-events:none!important;
   filter:none!important;-webkit-filter:none!important;
-  transform:translateX(0)!important;overflow-x:hidden!important;overflow-y:auto!important;
+  transform:translateX(-110%)!important;overflow-x:hidden!important;overflow-y:auto!important;
   padding-top:16px!important;touch-action:pan-y!important;
+ }
+ html.capacitor-native #appShell>.side.open{
+  transform:translateX(0)!important;pointer-events:auto!important;
  }
  html.capacitor-native #appShell #sidebarBackdrop,
  html.capacitor-native #sidebarBackdrop{
@@ -2495,15 +2495,14 @@ function printStudioPdf(){const title=document.getElementById('creationDocTitle'
   background:rgba(12,24,21,.28)!important;
   filter:none!important;-webkit-filter:none!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  pointer-events:auto!important;
+  pointer-events:none!important;
  }
  html.capacitor-native #appShell #sidebarBackdrop.show,
- html.capacitor-native #sidebarBackdrop.show{display:block!important}
+ html.capacitor-native #sidebarBackdrop.show{display:block!important;pointer-events:auto!important}
  html.capacitor-native #appShell>.side.open *,
  html.capacitor-native #appShell>.side.open *::before,
  html.capacitor-native #appShell>.side.open *::after{
   filter:none!important;-webkit-filter:none!important;backdrop-filter:none!important;
-  pointer-events:auto;
  }
  html.capacitor-native #appShell>.side.open button,
  html.capacitor-native #appShell>.side.open a,
