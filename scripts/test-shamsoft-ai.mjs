@@ -123,7 +123,7 @@ for (const [name, ok] of checks) {
   assert.ok(ok, name);
 }
 
-const dotsScriptMatch = dotsHtml.match(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/i);
+const dotsScriptMatch = dotsHtml.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
 const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
 assert.ok(scriptMatch, "inline application script exists");
 new vm.Script(scriptMatch[1], { filename: "ai-executive/index.html:inline-script" });
