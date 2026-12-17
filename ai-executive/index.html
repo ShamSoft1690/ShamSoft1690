@@ -2375,12 +2375,8 @@ async function startVoiceSegment(resume=false){
  if(status)status.textContent='Starting microphone…';
  try{
   if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
-  const nativeSpeech=getNativeSpeechRecognition();
-  if(nativeSpeech?.checkPermissions){
-   let permission=await nativeSpeech.checkPermissions();
-   if(permission.speechRecognition!=='granted')permission=await nativeSpeech.requestPermissions();
-   if(permission.speechRecognition!=='granted')throw new Error('Microphone permission denied. Allow microphone access in Android app settings, then try again.');
-  }
+  // Voice messages are captured with WebView MediaRecorder and transcribed by Whisper.
+  // Do not gate microphone capture on the separate SpeechRecognition plugin permission.
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Android WebView does not support audio recording on this device. Update Android System WebView and retry.');
   if(!resume){voiceSessionText='';lastVoiceChunk='';voiceChunks=[];voiceDiscardRequested=false;voiceElapsedSeconds=0;paintVoiceTimer()}
   if(!voiceStream)voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -2528,7 +2524,40 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><style id="shamsoft-voice-recorder-theme-fix">
+/* Theme-aware WhatsApp-style voice message card */
+#voiceControlPanel.voice-control-panel{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;max-width:680px!important;margin:0 auto 10px!important;padding:14px 16px!important;border:1px solid var(--border)!important;border-radius:22px!important;background:var(--surface)!important;color:var(--text)!important;box-shadow:0 5px 20px rgba(20,35,40,.09)!important}
+#voiceControlPanel.voice-control-panel[hidden]{display:none!important}
+#voiceControlPanel .voice-recorder-top{display:grid!important;grid-template-columns:auto auto minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;column-gap:10px!important;min-height:52px!important}
+#voiceControlPanel .voice-record-time{grid-column:1!important;grid-row:1/3!important;min-width:48px!important;font-size:16px!important;font-weight:650!important;font-variant-numeric:tabular-nums!important;color:var(--text-secondary)!important}
+#voiceControlPanel .voice-live-dot{grid-column:2!important;grid-row:1!important;width:9px!important;height:9px!important;border-radius:50%!important;background:#df515b!important;box-shadow:0 0 0 4px rgba(223,81,91,.13)!important}
+#voiceControlPanel[data-state="paused"] .voice-live-dot{background:#d39b36!important}
+#voiceControlPanel #voicePanelLabel{grid-column:3!important;grid-row:1!important;font-size:13px!important;font-weight:700!important;color:var(--text)!important;white-space:nowrap!important}
+#voiceControlPanel .voice-waveform{grid-column:2/4!important;grid-row:2!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;height:28px!important;min-width:0!important;overflow:hidden!important}
+#voiceControlPanel .voice-waveform i{display:block!important;flex:0 0 3px!important;width:3px!important;height:var(--bar,14px)!important;border-radius:5px!important;background:var(--primary)!important;opacity:.82!important}
+#voiceControlPanel .voice-waveform:not(.paused) i{animation:voiceWave 850ms ease-in-out infinite alternate!important}
+#voiceControlPanel .voice-waveform.paused i{animation-play-state:paused!important;opacity:.38!important}
+#voiceControlPanel .voice-recorder-actions{display:grid!important;grid-template-columns:52px minmax(0,1fr) 52px!important;align-items:center!important;gap:12px!important}
+#voiceControlPanel .voice-recorder-actions button{display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;min-width:0!important;cursor:pointer!important}
+#voiceControlPanel .voice-cancel-btn,#voiceControlPanel .voice-stop-btn{width:52px!important;height:52px!important;border-radius:50%!important;padding:13px!important}
+#voiceControlPanel .voice-cancel-btn{background:var(--surface-2,var(--bg))!important;color:#d64a5c!important}
+#voiceControlPanel .voice-pause-btn{height:52px!important;border-radius:30px!important;gap:10px!important;padding:0 16px!important;background:var(--surface-2,var(--bg))!important;color:var(--text)!important;font-size:14px!important;font-weight:700!important}
+#voiceControlPanel .voice-stop-btn{background:var(--primary)!important;color:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.12)!important}
+#voiceControlPanel button:disabled{opacity:.42!important}
+html[data-theme="light"] #voiceControlPanel.voice-control-panel{background:#fff!important;color:#26343a!important;border-color:#dce4e7!important}
+html[data-theme="light"] #voiceControlPanel .voice-waveform i{background:#159b8c!important}
+html[data-theme="light"] #voiceControlPanel .voice-pause-btn{background:#edf2f3!important;color:#26343a!important}
+html[data-theme="light"] #voiceControlPanel .voice-cancel-btn{background:#fff0f2!important;color:#c83f55!important}
+html[data-theme="light"] #voiceControlPanel .voice-stop-btn{background:#159b8c!important;color:#fff!important}
+html[data-theme="dark"] #voiceControlPanel.voice-control-panel{background:#17211f!important;color:#edf5f2!important;border-color:#34433e!important;box-shadow:0 7px 22px rgba(0,0,0,.24)!important}
+html[data-theme="dark"] #voiceControlPanel #voicePanelLabel,html[data-theme="dark"] #voiceControlPanel .voice-record-time{color:#edf5f2!important}
+html[data-theme="dark"] #voiceControlPanel .voice-waveform i{background:#4cc9b4!important}
+html[data-theme="dark"] #voiceControlPanel .voice-pause-btn{background:#293a35!important;color:#f1f7f4!important}
+html[data-theme="dark"] #voiceControlPanel .voice-cancel-btn{background:#38252b!important;color:#ff7183!important}
+html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!important;color:#fff!important}
+@media(max-width:480px){#voiceControlPanel.voice-control-panel{padding:12px 13px!important;border-radius:20px!important;gap:10px!important}#voiceControlPanel .voice-recorder-actions{grid-template-columns:46px minmax(0,1fr) 46px!important;gap:9px!important}#voiceControlPanel .voice-cancel-btn,#voiceControlPanel .voice-stop-btn{width:46px!important;height:46px!important;padding:11px!important}#voiceControlPanel .voice-pause-btn{height:46px!important;padding:0 12px!important}#voiceControlPanel .voice-waveform{gap:2px!important}#voiceControlPanel .voice-waveform i{flex-basis:2.5px!important}}
+</style>
+</body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
