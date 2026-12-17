@@ -2019,16 +2019,9 @@ async function initNativePush(){
   });
   await push.addListener('pushNotificationReceived',notification=>{
    console.info('ShamSoft AI notification received',notification?.title||'');
-   if(local){
-    local.schedule({notifications:[{
-     id:Math.floor(Date.now()%2147483647),
-     title:notification?.title||'ShamSoft AI',
-     body:notification?.body||'You have a new update.',
-     channelId:'shamsoft-ai-updates',
-     extra:notification?.data||{},
-     schedule:{at:new Date(Date.now()+500)}
-    }]}).catch(error=>console.warn('Foreground notification could not be displayed',error));
-   }
+   // Foreground push is intentionally silent. Android displays notification
+   // payloads itself when the app is backgrounded, closed, or the screen is locked.
+   // Do not mirror a foreground push into LocalNotifications.
   });
   await push.addListener('pushNotificationActionPerformed',event=>{
    if(event?.notification?.data?.chat_id){currentChatId=event.notification.data.chat_id;openChat(currentChatId).catch(()=>go('assistant'))}
