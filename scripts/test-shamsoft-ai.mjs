@@ -99,7 +99,7 @@ const checks = [
   ["Native HTTP and cookies are enabled", capacitor.includes('"CapacitorHttp"') && capacitor.includes('"CapacitorCookies"')],
   ["Android integration skill documents all ten capabilities", fs.readFileSync("skills/shamsoft-android-native-integration/SKILL.md","utf8").includes("10. **Android packaging:**")],
   ["Urdu and Arabic use script-aware RTL rendering and Noto font fallbacks", html.includes("ss-script-rtl") && html.includes("Noto Nastaliq Urdu") && html.includes("Noto Naskh Arabic")],
-  ["Android build adds microphone permission for native speech recognition", wf.includes("android.permission.RECORD_AUDIO")],
+  ["Android build adds WebView microphone and audio-settings permissions", wf.includes("android.permission.RECORD_AUDIO") && wf.includes("android.permission.MODIFY_AUDIO_SETTINGS")],
   ["Android build reuses the saved root Firebase config when the CI secret is not set", wf.includes('config_path = Path("google-services.json")') && wf.includes("elif config_path.is_file()") && wf.includes("android/app/google-services.json")],
   ["foreground push notifications are suppressed instead of mirrored as local alerts", html.includes("Foreground push is intentionally silent") && !html.slice(html.indexOf("push.addListener('pushNotificationReceived'"),html.indexOf("push.addListener('pushNotificationActionPerformed'")).includes("local.schedule")],
   ["FCM messages use the app's high-priority notification channel with sound", api.includes('priority: "high", notification: { channel_id: "shamsoft-ai-updates", sound: "default" }')],
