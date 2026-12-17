@@ -2350,6 +2350,7 @@ async function startVoiceSegment(resume=false){
  voicePanel('starting');
  if(status)status.textContent='Starting microphone…';
  try{
+  if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
   const nativeSpeech=getNativeSpeechRecognition();
   if(nativeSpeech?.checkPermissions){
    let permission=await nativeSpeech.checkPermissions();
