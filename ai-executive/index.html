@@ -2723,9 +2723,10 @@ window.startVoiceSegment=async function(){
  }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=error?.name==='NotAllowedError'?'Microphone permission allow karein.':'Microphone start nahi ho saka: '+(error?.message||'Unknown error')}
 };
 window.pauseVoice=async function(){
- const r=window.__ssVoiceRecorder;if(!r||r.state!=='recording')return;
- r.pause();voiceActive=false;voicePaused=true;voicePanel('paused');
- const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording paused. Resume ya Stop kar sakte hain.';
+ const r=window.__ssVoiceRecorder;if(!r)return;
+ const status=document.getElementById('voiceStatus');
+ if(r.state==='recording'){r.pause();voiceActive=false;voicePaused=true;voicePanel('paused');if(status)status.textContent='Recording paused. Resume ya Stop kar sakte hain.'}
+ else if(r.state==='paused'){r.resume();voiceActive=true;voicePaused=false;voicePanel('listening');if(status)status.textContent='Listening… bolna jari rakhein.'}
 };
 window.stopVoice=async function(){
  const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive'){const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording complete…';r.stop();return}
