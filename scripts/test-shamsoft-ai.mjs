@@ -8,6 +8,9 @@ const capacitor = fs.readFileSync("capacitor.config.json", "utf8");
 const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 
 const checks = [
+  ["assistant prompt prioritizes direct concise answers for faster replies", api.includes("Response speed and clarity: Start with the direct answer")],
+  ["reference searches run only relevant specialist providers", api.includes("const providersToRun = providers.filter") && api.includes('if (name === "Quran Foundation") return isQuranQuery') && api.includes('if (name === "PubMed") return isMedicalQuery')],
+  ["normal text response token budget is optimized without changing vision path", api.includes("max_tokens: imageDataUrl ? 800 : 1250,")],
   ["Android chat header targets the actual sibling main DOM", html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
   ["Android hides the separate workspace logo/header row on the assistant page", html.includes("html.capacitor-native body>.main>.top{display:none!important")],
   ["Android pre-login header does not double-apply the status-bar inset when WebView overlays are disabled", html.includes('id="shamsoft-android-webview-header-safearea-v1"') && html.includes('html.capacitor-native #preLoginGate>.prelogin-header{') && html.includes('padding-top:16px!important;')],
