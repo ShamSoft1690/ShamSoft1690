@@ -1851,17 +1851,13 @@ id="shamsoft-approved-login-redesign">
       <div><b id="imageName"></b><small>Will be sent for analysis</small></div>
       <button type="button" class="chat-icon-btn" onclick="clearImage()">✕</button>
     </div>
-    <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden>
-<button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard">×</button>
-<span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Listening</span>
-<span class="voice-record-time" id="voiceRecordTime">0:00</span>
-<div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ</button>
-<button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message">✓</button>
-</div>
-      <span class="voice-auto-language" aria-live="polite">Auto-detecting language</span>
-      <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ Pause</button>
-      <button type="button" onclick="stopVoice()" id="voiceStopBtn" aria-label="Stop recording">■ Stop</button><button type="button" onclick="closeVoicePanel()" id="voiceCloseBtn" aria-label="Close voice controls">×</button>
+        <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden>
+      <button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard">×</button>
+      <span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Listening</span>
+      <span class="voice-record-time" id="voiceRecordTime">0:00</span>
+      <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button type="button" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording">Ⅱ</button>
+      <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message">✓</button>
     </div>
     <div class="chat-compose">
       <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
