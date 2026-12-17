@@ -30,6 +30,8 @@ jobs:
           java-version: '21'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install Android build packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Install clean Capacitor dependencies
@@ -62,7 +64,7 @@ jobs:
           s, count = re.subn(r'versionCode\s+\d+', f'versionCode {code}', s, count=1)
           if count != 1:
               raise SystemExit("Could not safely set Android versionCode")
-          s, count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', s, count=1)
+          s, count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.0.{code}"', s, count=1)
           if count != 1:
               raise SystemExit("Could not safely set Android versionName")
           required = ["ANDROID_SIGNING_KEYSTORE_BASE64", "ANDROID_SIGNING_STORE_PASSWORD", "ANDROID_SIGNING_KEY_ALIAS", "ANDROID_SIGNING_KEY_PASSWORD"]
