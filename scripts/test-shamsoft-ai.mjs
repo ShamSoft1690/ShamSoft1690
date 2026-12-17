@@ -69,8 +69,6 @@ const checks = [
   ["response language selection is saved persistently", html.includes("function setAssistantReplyLanguage(language)") && html.includes("localStorage.setItem('shamsoft-ai-reply-language',value)") && html.includes("setAssistantReplyLanguage(replyLanguage)")],
   ["long press opens a message action menu", html.includes("function showUserMessageMenu") && html.includes("setTimeout(()=>showUserMessageMenu")],
   ["domain-specific questions trigger reference lookup", api.includes("|quran|koran|hadith") && api.includes("|medical|medicine|medication") && api.includes("|copilot|github|microsoft")],
-];
-
   ["multilingual chat uses GLM-4.7-Flash with a safe legacy fallback", api.includes('@cf/zai-org/glm-4.7-flash') && api.includes('fallbackTextModel = "@cf/meta/llama-4-scout-17b-16e-instruct"')],
   ["voice transcription uses automatic multilingual Whisper", html.includes("assistant/transcribe") && api.includes('@cf/openai/whisper-large-v3-turbo') && api.includes('language:"auto"')],
   ["voice recording uses browser MediaRecorder rather than a forced device locale", html.includes("new MediaRecorder(stream") && html.includes("navigator.mediaDevices?.getUserMedia")],
