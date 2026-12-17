@@ -288,6 +288,75 @@ export async function onRequest({ request, env, waitUntil }) {
     }
     const user = await getUser(request, env);
     if (!user) return json({ error: "Authentication required." }, 401);
+    if (path === "dots" && method === "GET") {
+      await env.EXEC_DB.batch([
+        env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_profiles (user_id TEXT PRIMARY KEY, instructions TEXT NOT NULL DEFAULT '', proactive_enabled INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)"),
+        env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_responsibilities (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', cadence TEXT NOT NULL DEFAULT 'once', run_at TEXT, status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, last_run_at TEXT)"),
+        env.EXEC_DB.prepare("CREATE INDEX IF NOT EXISTS idx_dot_responsibilities_user ON dot_responsibilities(user_id, updated_at DESC)"),
+        env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_notes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL)")
+      ]);
+      const [profile, responsibilities, notes, activityRows] = await Promise.all([
+        env.EXEC_DB.prepare("SELECT instructions,proactive_enabled,updated_at FROM dot_profiles WHERE user_id=?1").bind(user.id).first(),
+        env.EXEC_DB.prepare("SELECT id,title,description,cadence,run_at,status,created_at,updated_at,last_run_at FROM dot_responsibilities WHERE user_id=?1 ORDER BY updated_at DESC LIMIT 100").bind(user.id).all(),
+        env.EXEC_DB.prepare("SELECT id,note,created_at FROM dot_notes WHERE user_id=?1 ORDER BY created_at DESC LIMIT 100").bind(user.id).all(),
+        env.EXEC_DB.prepare("SELECT event,metadata_json,created_at FROM activity_log WHERE user_id=?1 AND event LIKE 'Dot:%' ORDER BY created_at DESC LIMIT 30").bind(user.id).all()
+      ]);
+      return json({profile:profile||{instructions:"",proactive_enabled:0},responsibilities:responsibilities.results||[],notes:notes.results||[],activity:activityRows.results||[]});
+    }
+    if (path === "dots/profile" && method === "POST") {
+      await env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_profiles (user_id TEXT PRIMARY KEY, instructions TEXT NOT NULL DEFAULT '', proactive_enabled INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)").run();
+      const input=await bodyJson(request), now=new Date().toISOString();
+      const instructions=String(input.instructions||"").slice(0,6000), proactive=input.proactive_enabled?1:0;
+      await env.EXEC_DB.prepare("INSERT INTO dot_profiles(user_id,instructions,proactive_enabled,updated_at) VALUES(?1,?2,?3,?4) ON CONFLICT(user_id) DO UPDATE SET instructions=excluded.instructions,proactive_enabled=excluded.proactive_enabled,updated_at=excluded.updated_at").bind(user.id,instructions,proactive,now).run();
+      await activity(env,user.id,"Dot: Instructions updated",{});
+      return json({ok:true});
+    }
+    if (path === "dots/responsibilities" && method === "POST") {
+      await env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_responsibilities (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', cadence TEXT NOT NULL DEFAULT 'once', run_at TEXT, status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, last_run_at TEXT)").run();
+      const input=await bodyJson(request), title=String(input.title||"").trim();
+      if(!title||title.length>180)return json({error:"Enter a responsibility title (maximum 180 characters)."},400);
+      const cadence=["once","daily","weekly"].includes(input.cadence)?input.cadence:"once";
+      const runAt=input.run_at?String(input.run_at).slice(0,40):null;
+      const id=crypto.randomUUID(),now=new Date().toISOString();
+      await env.EXEC_DB.prepare("INSERT INTO dot_responsibilities(id,user_id,title,description,cadence,run_at,status,created_at,updated_at) VALUES(?1,?2,?3,?4,?5,?6,'active',?7,?7)").bind(id,user.id,title,String(input.description||"").slice(0,3000),cadence,runAt,now).run();
+      await activity(env,user.id,"Dot: Responsibility created",{title});
+      return json({responsibility:{id,title,description:String(input.description||""),cadence,run_at:runAt,status:"active",created_at:now,updated_at:now}},201);
+    }
+    const dotItem=path.match(/^dots\/responsibilities\/([a-f0-9-]+)$/i);
+    if(dotItem&&method==="PATCH"){
+      const input=await bodyJson(request), status=["active","paused","done"].includes(input.status)?input.status:null;
+      if(!status)return json({error:"Invalid responsibility status."},400);
+      const result=await env.EXEC_DB.prepare("UPDATE dot_responsibilities SET status=?1,updated_at=?2 WHERE id=?3 AND user_id=?4").bind(status,new Date().toISOString(),dotItem[1],user.id).run();
+      return json({ok:!!result.meta?.changes});
+    }
+    if(dotItem&&method==="DELETE"){
+      const result=await env.EXEC_DB.prepare("DELETE FROM dot_responsibilities WHERE id=?1 AND user_id=?2").bind(dotItem[1],user.id).run();
+      return json({ok:!!result.meta?.changes});
+    }
+    if(path==="dots/run"&&method==="POST"){
+      const input=await bodyJson(request), id=String(input.id||"");
+      const item=await env.EXEC_DB.prepare("SELECT id,title,description,cadence,run_at FROM dot_responsibilities WHERE id=?1 AND user_id=?2 AND status='active'").bind(id,user.id).first();
+      if(!item)return json({error:"Active responsibility not found."},404);
+      const now=new Date().toISOString();
+      await env.EXEC_DB.prepare("UPDATE dot_responsibilities SET last_run_at=?1,updated_at=?1 WHERE id=?2 AND user_id=?3").bind(now,id,user.id).run();
+      await activity(env,user.id,"Dot: Responsibility run started",{title:item.title});
+      const profile=await env.EXEC_DB.prepare("SELECT instructions FROM dot_profiles WHERE user_id=?1").bind(user.id).first();
+      return json({ok:true,title:item.title,description:item.description,instructions:profile?.instructions||"",cadence:item.cadence});
+    }
+    if(path==="dots/notes"&&method==="POST"){
+      await env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_notes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+      const input=await bodyJson(request),note=String(input.note||"").trim();
+      if(!note||note.length>4000)return json({error:"Note must contain 1–4000 characters."},400);
+      const id=crypto.randomUUID(),now=new Date().toISOString();
+      await env.EXEC_DB.prepare("INSERT INTO dot_notes(id,user_id,note,created_at) VALUES(?1,?2,?3,?4)").bind(id,user.id,note,now).run();
+      await activity(env,user.id,"Dot: Memory note saved",{});
+      return json({id,note,created_at:now},201);
+    }
+    const dotNote=path.match(/^dots\/notes\/([a-f0-9-]+)$/i);
+    if(dotNote&&method==="DELETE"){
+      const result=await env.EXEC_DB.prepare("DELETE FROM dot_notes WHERE id=?1 AND user_id=?2").bind(dotNote[1],user.id).run();
+      return json({ok:!!result.meta?.changes});
+    }
     if (path === "assistant/transcribe" && method === "POST") {
       if (!env.AI || typeof env.AI.run !== "function") return json({error:"Speech recognition is temporarily unavailable."},503);
       const input = await bodyJson(request, 12000000);
