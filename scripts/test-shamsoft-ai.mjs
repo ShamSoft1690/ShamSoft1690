@@ -6,6 +6,7 @@ const html = fs.readFileSync("ai-executive/index.html", "utf8");
 const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
 const capacitor = fs.readFileSync("capacitor.config.json", "utf8");
 const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
+const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
   ["assistant prompt prioritizes direct concise answers for faster replies", api.includes("Response speed and clarity: Start with the direct answer")],
