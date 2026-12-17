@@ -2600,7 +2600,83 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre><style id="shamsoft-voice-message-final-override">
+/* Final voice recorder presentation: intentionally overrides older chat compact rules. */
+#appShell #assistant.page.active #voiceControlPanel.voice-control-panel{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:15px!important;width:min(100%,570px)!important;max-width:570px!important;
+ margin:10px auto 14px!important;padding:18px 18px 16px!important;
+ border:1px solid rgba(92,157,144,.3)!important;border-radius:24px!important;
+ background:linear-gradient(145deg,#f5fbf8 0%,#e7f4ef 54%,#f8fbfa 100%)!important;
+ color:#173d38!important;box-shadow:0 16px 42px rgba(25,79,68,.14),inset 0 1px 0 rgba(255,255,255,.95)!important;
+ overflow:hidden!important
+}
+html[data-theme="dark"] #appShell #assistant.page.active #voiceControlPanel.voice-control-panel{
+ background:linear-gradient(145deg,#172b29 0%,#203e38 58%,#182c28 100%)!important;
+ color:#e8f5f0!important;border-color:rgba(131,196,177,.25)!important;
+ box-shadow:0 16px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.06)!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-recorder-top{
+ display:grid!important;grid-template-columns:auto auto 1fr!important;grid-template-rows:auto 48px!important;
+ align-items:center!important;column-gap:12px!important;row-gap:8px!important;min-height:90px!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-record-time{font-size:21px!important;font-weight:800!important;letter-spacing:.03em!important;color:inherit!important}
+#appShell #assistant.page.active #voiceControlPanel .voice-live-dot{
+ width:9px!important;height:9px!important;flex:none!important;background:#e35d59!important;
+ box-shadow:0 0 0 6px rgba(227,93,89,.12)!important;animation:shamVoiceMicPulse 1.25s ease-in-out infinite!important
+}
+#appShell #assistant.page.active #voiceControlPanel[data-state="paused"] .voice-live-dot{background:#d49b42!important;animation:none!important}
+#appShell #assistant.page.active #voiceControlPanel #voicePanelLabel{
+ grid-column:3!important;font-size:12px!important;font-weight:750!important;letter-spacing:.07em!important;
+ text-transform:uppercase!important;opacity:.78!important;flex:none!important;color:inherit!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-waveform{
+ grid-column:1/4!important;grid-row:2!important;display:flex!important;align-items:center!important;
+ justify-content:center!important;gap:4px!important;width:100%!important;height:44px!important;
+ margin:0!important;padding:0 3px!important;overflow:hidden!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-waveform i{
+ display:block!important;flex:1 1 4px!important;max-width:8px!important;height:34px!important;
+ min-height:5px!important;border-radius:99px!important;
+ background:linear-gradient(180deg,#62b5a4,#26796d)!important;
+ transform:scaleY(.12);transform-origin:center!important;transition:transform 65ms linear,opacity 65ms linear!important;
+ opacity:.62!important;animation:none!important
+}
+html[data-theme="dark"] #appShell #assistant.page.active #voiceControlPanel .voice-waveform i{
+ background:linear-gradient(180deg,#a1dfce,#4aab98)!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-waveform.paused i{transform:scaleY(.2)!important;opacity:.38!important}
+#appShell #assistant.page.active #voiceControlPanel .voice-recorder-actions{
+ display:grid!important;grid-template-columns:54px minmax(0,1fr) 54px!important;
+ align-items:center!important;gap:11px!important;width:100%!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-recorder-actions button{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ width:100%!important;min-width:0!important;height:49px!important;min-height:49px!important;
+ margin:0!important;padding:10px!important;border:1px solid rgba(49,112,99,.14)!important;
+ border-radius:16px!important;font-size:13px!important;font-weight:750!important;
+ transition:transform .16s ease,filter .16s ease!important
+}
+#appShell #assistant.page.active #voiceControlPanel .voice-recorder-actions button:active{transform:scale(.96)!important}
+#appShell #assistant.page.active #voiceControlPanel .voice-cancel-btn{background:rgba(255,255,255,.78)!important;color:#a84e4b!important}
+#appShell #assistant.page.active #voiceControlPanel .voice-pause-btn{background:#d9eee8!important;color:#205f55!important}
+#appShell #assistant.page.active #voiceControlPanel .voice-stop-btn{
+ background:linear-gradient(145deg,#287d70,#185e55)!important;color:#fff!important;
+ box-shadow:0 7px 16px rgba(27,105,92,.22)!important
+}
+html[data-theme="dark"] #appShell #assistant.page.active #voiceControlPanel .voice-cancel-btn{background:rgba(255,255,255,.08)!important;color:#ffaaa5!important}
+html[data-theme="dark"] #appShell #assistant.page.active #voiceControlPanel .voice-pause-btn{background:#315b52!important;color:#effbf7!important}
+#appShell #assistant.page.active #voiceControlPanel .voice-recorder-actions svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+@media(max-width:600px){
+ #appShell #assistant.page.active #voiceControlPanel.voice-control-panel{width:100%!important;max-width:100%!important;padding:15px 14px 13px!important;border-radius:20px!important}
+ #appShell #assistant.page.active #voiceControlPanel .voice-recorder-actions{grid-template-columns:48px minmax(0,1fr) 48px!important;gap:9px!important}
+ #appShell #assistant.page.active #voiceControlPanel .voice-recorder-actions button{height:46px!important;min-height:46px!important;border-radius:14px!important}
+ #appShell #assistant.page.active #voiceControlPanel .voice-recorder-top{min-height:82px!important;grid-template-rows:auto 42px!important}
+}
+@media(prefers-reduced-motion:reduce){#appShell #assistant.page.active #voiceControlPanel *,#appShell #assistant.page.active #voiceControlPanel *:before{animation:none!important;transition:none!important}}
+</style>
+
+</body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
