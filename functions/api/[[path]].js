@@ -768,7 +768,7 @@ CORE RULES (follow strictly):\n0. Response speed and clarity: Start with the dir
         try {
           result = await env.AI.run(modelId, {
             messages,
-            max_tokens: imageDataUrl ? 800 : 1800,
+            max_tokens: imageDataUrl ? 1000 : 2400,
             temperature: 0.45,
             top_p: 0.9
           });
