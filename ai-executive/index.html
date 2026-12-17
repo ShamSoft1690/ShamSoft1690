@@ -2522,64 +2522,7 @@ function printStudioPdf(){const title=document.getElementById('creationDocTitle'
 }
 </style>
 
-<style id="shamsoft-multilingual-rendering-v1">
-#assistant .assistant-message-content{unicode-bidi:plaintext;overflow-wrap:anywhere}
-#assistant .assistant-message-content.ss-script-rtl{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;line-height:2.05;letter-spacing:0}
-#assistant .assistant-message-content.ss-script-rtl pre,#assistant .assistant-message-content.ss-script-rtl code,#assistant .assistant-message-content.ss-script-rtl .sham-code-block{direction:ltr;text-align:left}
-.voice-language-label,#voiceLanguage{display:none!important}
-#voiceStatus{unicode-bidi:plaintext}
-</style>
-<script id="shamsoft-whisper-voice-v1">
-window.__ssVoiceRecorder=null;window.__ssVoiceChunks=[];window.__ssVoiceToken=0;
-window.toggleVoice=async function(){
- if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='recording')return window.stopVoice();
- if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='paused'){window.__ssVoiceRecorder.resume();voiceActive=true;voicePaused=false;voicePanel('listening');return}
- return window.startVoiceSegment();
-};
-window.startVoiceSegment=async function(){
- const status=document.getElementById('voiceStatus');
- if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){if(status)status.textContent='Is device par microphone recording supported nahi. App ko microphone permission dein.';return}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  const preferred=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
-  const mimeType=preferred.find(t=>MediaRecorder.isTypeSupported?.(t))||'';
-  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
-  const token=++window.__ssVoiceToken;window.__ssVoiceChunks=[];window.__ssVoiceRecorder=recorder;
-  voiceSessionText='';lastVoiceChunk='';voiceActive=true;voicePaused=false;voicePanel('listening');
-  if(status)status.textContent='Listening… Urdu, Arabic, Roman Urdu aur English naturally bol sakte hain.';
-  recorder.ondataavailable=e=>{if(e.data&&e.data.size)window.__ssVoiceChunks.push(e.data)};
-  recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());voiceActive=false;voicePanel('off');if(status)status.textContent='Microphone recording mein masla aaya. Dobara try karein.'};
-  recorder.onstop=async()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   if(token!==window.__ssVoiceToken)return;
-   const blob=new Blob(window.__ssVoiceChunks,{type:recorder.mimeType||'audio/webm'});
-   window.__ssVoiceRecorder=null;voiceActive=false;voicePaused=false;voicePanel('off');
-   if(!blob.size){if(status)status.textContent='Koi speech record nahi hui. Dobara try karein.';return}
-   if(blob.size>8*1024*1024){if(status)status.textContent='Recording 8 MB se bari hai. Chhoti recording karein.';return}
-   if(status)status.textContent='Speech ko samjha ja raha hai…';
-   try{
-    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Audio read nahi ho saka.'));reader.readAsDataURL(blob)});
-    const result=await api('assistant/transcribe',{method:'POST',body:JSON.stringify({audio_data_url:dataUrl})});
-    if(token!==window.__ssVoiceToken)return;
-    const transcript=String(result.text||'').trim();
-    if(!transcript)throw new Error('Speech clear nahi thi. Dobara bol kar dekhein.');
-    appendVoiceText(transcript);if(status)status.textContent='Voice text tayyar hai. Review karein aur Send dabayein.';
-   }catch(error){if(status)status.textContent=error?.message||'Speech recognition fail hui. Dobara try karein.'}
-  };
-  recorder.start(700);
- }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=error?.name==='NotAllowedError'?'Microphone permission allow karein.':'Microphone start nahi ho saka: '+(error?.message||'Unknown error')}
-};
-window.pauseVoice=async function(){
- const r=window.__ssVoiceRecorder;if(!r||r.state!=='recording')return;
- r.pause();voiceActive=false;voicePaused=true;voicePanel('paused');
- const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording paused. Resume ya Stop kar sakte hain.';
-};
-window.stopVoice=async function(){
- const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive'){const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording complete…';r.stop();return}
- voiceActive=false;voicePaused=false;voicePanel('off');
-};
-window.closeVoicePanel=async function(){window.__ssVoiceToken++;const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive')r.stop();else{voiceActive=false;voicePaused=false;voicePanel('off')}};
-</script>
+
 </body></html>');w.document.close();studioStatus('Print dialog opened. Choose Save as PDF.');}
 
 async function studioAskAI(prompt){
@@ -2736,5 +2679,63 @@ html.capacitor-native body>.main>#assistant.page.active .chat-compose-wrap{posit
 @media(max-width:600px){html.capacitor-native body>.main>#assistant.page.active .chat-header-bar{gap:5px!important;padding-left:7px!important;padding-right:7px!important}html.capacitor-native body>.main>#assistant.page.active .chat-header-logo{flex-basis:28px!important;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}html.capacitor-native body>.main>#assistant.page.active .chat-header-actions{gap:4px!important}}
 @media(max-width:380px){html.capacitor-native body>.main>#assistant.page.active .chat-title-wrap small{display:none!important}html.capacitor-native body>.main>#assistant.page.active .chat-new-btn span{display:none!important}html.capacitor-native body>.main>#assistant.page.active .chat-new-btn{width:38px!important;min-width:38px!important;padding:0!important}}
 </style>
+<style id="shamsoft-multilingual-rendering-v1">
+#assistant .assistant-message-content{unicode-bidi:plaintext;overflow-wrap:anywhere}
+#assistant .assistant-message-content.ss-script-rtl{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;line-height:2.05;letter-spacing:0}
+#assistant .assistant-message-content.ss-script-rtl pre,#assistant .assistant-message-content.ss-script-rtl code,#assistant .assistant-message-content.ss-script-rtl .sham-code-block{direction:ltr;text-align:left}
+.voice-language-label,#voiceLanguage{display:none!important}
+#voiceStatus{unicode-bidi:plaintext}
+</style>
+<script id="shamsoft-whisper-voice-v1">
+window.__ssVoiceRecorder=null;window.__ssVoiceChunks=[];window.__ssVoiceToken=0;
+window.toggleVoice=async function(){
+ if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='recording')return window.stopVoice();
+ if(window.__ssVoiceRecorder&&window.__ssVoiceRecorder.state==='paused'){window.__ssVoiceRecorder.resume();voiceActive=true;voicePaused=false;voicePanel('listening');return}
+ return window.startVoiceSegment();
+};
+window.startVoiceSegment=async function(){
+ const status=document.getElementById('voiceStatus');
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){if(status)status.textContent='Is device par microphone recording supported nahi. App ko microphone permission dein.';return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const preferred=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+  const mimeType=preferred.find(t=>MediaRecorder.isTypeSupported?.(t))||'';
+  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
+  const token=++window.__ssVoiceToken;window.__ssVoiceChunks=[];window.__ssVoiceRecorder=recorder;
+  voiceSessionText='';lastVoiceChunk='';voiceActive=true;voicePaused=false;voicePanel('listening');
+  if(status)status.textContent='Listening… Urdu, Arabic, Roman Urdu aur English naturally bol sakte hain.';
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)window.__ssVoiceChunks.push(e.data)};
+  recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());voiceActive=false;voicePanel('off');if(status)status.textContent='Microphone recording mein masla aaya. Dobara try karein.'};
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   if(token!==window.__ssVoiceToken)return;
+   const blob=new Blob(window.__ssVoiceChunks,{type:recorder.mimeType||'audio/webm'});
+   window.__ssVoiceRecorder=null;voiceActive=false;voicePaused=false;voicePanel('off');
+   if(!blob.size){if(status)status.textContent='Koi speech record nahi hui. Dobara try karein.';return}
+   if(blob.size>8*1024*1024){if(status)status.textContent='Recording 8 MB se bari hai. Chhoti recording karein.';return}
+   if(status)status.textContent='Speech ko samjha ja raha hai…';
+   try{
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Audio read nahi ho saka.'));reader.readAsDataURL(blob)});
+    const result=await api('assistant/transcribe',{method:'POST',body:JSON.stringify({audio_data_url:dataUrl})});
+    if(token!==window.__ssVoiceToken)return;
+    const transcript=String(result.text||'').trim();
+    if(!transcript)throw new Error('Speech clear nahi thi. Dobara bol kar dekhein.');
+    appendVoiceText(transcript);if(status)status.textContent='Voice text tayyar hai. Review karein aur Send dabayein.';
+   }catch(error){if(status)status.textContent=error?.message||'Speech recognition fail hui. Dobara try karein.'}
+  };
+  recorder.start(700);
+ }catch(error){voiceActive=false;voicePaused=false;voicePanel('off');if(status)status.textContent=error?.name==='NotAllowedError'?'Microphone permission allow karein.':'Microphone start nahi ho saka: '+(error?.message||'Unknown error')}
+};
+window.pauseVoice=async function(){
+ const r=window.__ssVoiceRecorder;if(!r||r.state!=='recording')return;
+ r.pause();voiceActive=false;voicePaused=true;voicePanel('paused');
+ const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording paused. Resume ya Stop kar sakte hain.';
+};
+window.stopVoice=async function(){
+ const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive'){const status=document.getElementById('voiceStatus');if(status)status.textContent='Recording complete…';r.stop();return}
+ voiceActive=false;voicePaused=false;voicePanel('off');
+};
+window.closeVoicePanel=async function(){window.__ssVoiceToken++;const r=window.__ssVoiceRecorder;if(r&&r.state!=='inactive')r.stop();else{voiceActive=false;voicePaused=false;voicePanel('off')}};
+</script>
 </body>
 </html>
