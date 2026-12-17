@@ -1789,6 +1789,30 @@ html[data-theme="light"] .voice-stop-btn,html:not([data-theme="dark"]) .voice-st
 html[data-theme="dark"] .voice-control-panel{background:#11191d;color:#f5f7f8;border-color:#2c383e}
 @media(max-width:480px){.voice-control-panel{padding:13px 14px;border-radius:24px;gap:12px}.voice-recorder-actions{grid-template-columns:56px minmax(0,1fr) 56px;gap:9px}.voice-cancel-btn,.voice-stop-btn{width:56px;height:56px;padding:15px}.voice-pause-btn{height:56px}.voice-waveform{gap:2px}.voice-waveform i{flex-basis:2.5px}}
 </style>
+<style id="shamsoft-voice-message-premium-v3">
+#voiceControlPanel.voice-control-panel{position:relative;display:flex;flex-direction:column;gap:14px;width:min(100%,560px);max-width:560px;margin:0 auto 12px;padding:16px 17px 14px;border:1px solid rgba(77,145,133,.28);border-radius:22px;background:linear-gradient(135deg,rgba(246,252,250,.98),rgba(232,245,241,.96) 55%,rgba(248,251,250,.98));color:#173d39;box-shadow:0 14px 36px rgba(23,72,64,.12),inset 0 1px rgba(255,255,255,.9);overflow:hidden}
+html[data-theme="dark"] #voiceControlPanel.voice-control-panel{background:linear-gradient(135deg,#182d2b,#203d38 58%,#172925);border-color:rgba(120,190,174,.24);color:#e6f4ef;box-shadow:0 16px 38px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.05)}
+#voiceControlPanel .voice-recorder-top{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:11px;min-height:64px}
+#voiceControlPanel .voice-record-time{font-size:19px;font-weight:750;letter-spacing:.02em;color:inherit}
+#voiceControlPanel .voice-live-dot{width:9px;height:9px;border-radius:50%;background:#e35d59;box-shadow:0 0 0 5px rgba(227,93,89,.13);animation:shamVoiceMicPulse 1.25s ease-in-out infinite}
+#voiceControlPanel[data-state="paused"] .voice-live-dot{background:#d49b42;animation:none}
+#voiceControlPanel #voicePanelLabel{font-size:12px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;opacity:.78}
+#voiceControlPanel .voice-waveform{grid-column:1/4;grid-row:2;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:38px;margin-top:6px;padding:0 4px;overflow:hidden}
+#voiceControlPanel .voice-waveform i{flex:1 1 4px;max-width:7px;height:28px;min-height:5px;border-radius:99px;background:linear-gradient(180deg,#56a99a,#26796f);transform:scaleY(.12);transform-origin:center;transition:transform 65ms linear,opacity 65ms linear;opacity:.62;animation:none}
+html[data-theme="dark"] #voiceControlPanel .voice-waveform i{background:linear-gradient(180deg,#9ad8c8,#4aab98)}
+#voiceControlPanel .voice-waveform.paused i{transform:scaleY(.2)!important;opacity:.38!important}
+#voiceControlPanel .voice-recorder-actions{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:12px;align-items:center}
+#voiceControlPanel .voice-recorder-actions button{height:48px;border:1px solid rgba(44,112,101,.16);border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:700;transition:transform .16s ease,filter .16s ease}
+#voiceControlPanel .voice-recorder-actions button:active{transform:scale(.96)}
+#voiceControlPanel .voice-cancel-btn{background:rgba(255,255,255,.72);color:#a84e4b}
+html[data-theme="dark"] #voiceControlPanel .voice-cancel-btn{background:rgba(255,255,255,.07);color:#ffaaa5}
+#voiceControlPanel .voice-pause-btn{background:#d9eee8;color:#205f55}
+html[data-theme="dark"] #voiceControlPanel .voice-pause-btn{background:#315b52;color:#effbf7}
+#voiceControlPanel .voice-stop-btn{background:linear-gradient(145deg,#287d70,#185e55);color:white;box-shadow:0 6px 14px rgba(27,105,92,.22)}
+#voiceControlPanel .voice-recorder-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes shamVoiceMicPulse{50%{box-shadow:0 0 0 9px rgba(227,93,89,.035);transform:scale(.88)}}
+@media(prefers-reduced-motion:reduce){#voiceControlPanel *,#voiceControlPanel *:before{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><svg class="prelogin-inline-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
@@ -2356,6 +2380,43 @@ function paintVoiceTimer(){const n=document.getElementById('voiceRecordTime');if
 function startVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerStartedAt=Date.now();voiceTimerHandle=setInterval(()=>{voiceElapsedSeconds+=Math.max(0,Math.floor((Date.now()-voiceTimerStartedAt)/1000));voiceTimerStartedAt=Date.now();paintVoiceTimer()},1000)}
 function pauseVoiceTimer(){if(voiceTimerHandle){voiceElapsedSeconds+=Math.max(0,Math.floor((Date.now()-voiceTimerStartedAt)/1000));clearInterval(voiceTimerHandle);voiceTimerHandle=null;paintVoiceTimer()}}
 function clearVoiceTimer(){clearInterval(voiceTimerHandle);voiceTimerHandle=null;voiceTimerStartedAt=0}
+let voiceAudioContext=null,voiceAnalyser=null,voiceAnalyserSource=null,voiceWaveFrame=0,voiceWaveData=null;
+function stopVoiceWave(){
+ if(voiceWaveFrame)cancelAnimationFrame(voiceWaveFrame);
+ voiceWaveFrame=0;
+ if(voiceAnalyserSource){try{voiceAnalyserSource.disconnect()}catch{}voiceAnalyserSource=null}
+ if(voiceAudioContext){const ctx=voiceAudioContext;voiceAudioContext=null;voiceAnalyser=null;voiceWaveData=null;try{ctx.close()}catch{}}
+}
+async function startVoiceWave(){
+ if(!voiceStream||!window.AudioContext&&!window.webkitAudioContext)return;
+ stopVoiceWave();
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ try{
+  voiceAudioContext=new AudioContextClass();
+  await voiceAudioContext.resume();
+  voiceAnalyser=voiceAudioContext.createAnalyser();
+  voiceAnalyser.fftSize=128;voiceAnalyser.smoothingTimeConstant=.78;
+  voiceAnalyserSource=voiceAudioContext.createMediaStreamSource(voiceStream);
+  voiceAnalyserSource.connect(voiceAnalyser);
+  voiceWaveData=new Uint8Array(voiceAnalyser.fftSize);
+  const bars=[...(document.querySelectorAll('#voiceWaveform i'))];
+  const draw=()=>{
+   if(!voiceAnalyser||!bars.length)return;
+   voiceAnalyser.getByteTimeDomainData(voiceWaveData);
+   let energy=0;for(let i=0;i<voiceWaveData.length;i++){const v=(voiceWaveData[i]-128)/128;energy+=v*v}
+   const level=Math.min(1,Math.sqrt(energy/voiceWaveData.length)*3.6);
+   bars.forEach((bar,index)=>{
+    const sample=voiceWaveData[Math.floor(index*voiceWaveData.length/bars.length)]||128;
+    const local=Math.abs(sample-128)/128;
+    const height=Math.max(.12,Math.min(1,.12+level*.7+local*.65));
+    bar.style.transform='scaleY('+height.toFixed(2)+')';
+    bar.style.opacity=String(.48+height*.5);
+   });
+   voiceWaveFrame=requestAnimationFrame(draw);
+  };
+  draw();
+ }catch(error){console.warn('Live voice waveform unavailable:',error);stopVoiceWave()}
+}
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),pauseLabel=panel?.querySelector('.voice-pause-label'),pauseIcon=panel?.querySelector('.voice-pause-icon'),mic=document.getElementById('assistantVoiceBtn');
  if(panel){panel.hidden=mode==='off';panel.dataset.state=mode}
@@ -2387,7 +2448,7 @@ async function startVoiceSegment(resume=false){
  voicePanel('starting');
  if(status)status.textContent='Starting microphone…';
  try{
-  if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
+  if(voiceRecorder&&voiceRecorder.state==='paused'){voiceRecorder.resume();voiceActive=true;voicePaused=false;startVoiceTimer();startVoiceWave();voicePanel('listening');if(status)status.textContent='Listening. Language will be detected automatically.';return}
   // Voice messages are captured with WebView MediaRecorder and transcribed by Whisper.
   // Do not gate microphone capture on the separate SpeechRecognition plugin permission.
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Android WebView does not support audio recording on this device. Update Android System WebView and retry.');
@@ -2399,7 +2460,7 @@ async function startVoiceSegment(resume=false){
   voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data)};
   voiceRecorder.onerror=()=>{voiceActive=false;clearVoiceTimer();voicePanel('error');if(status)status.textContent='Android audio recording failed. Please retry.'};
   voiceRecorder.onstop=async()=>{
-   voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('off');
+   voiceActive=false;voicePaused=false;clearVoiceTimer();stopVoiceWave();voicePanel('off');
    if(voiceDiscardRequested){voiceDiscardRequested=false;voiceChunks=[];voiceSessionText='';voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceElapsedSeconds=0;paintVoiceTimer();if(status)status.textContent='Voice recording discarded.';return}
    const blob=new Blob(voiceChunks,{type:voiceRecorder?.mimeType||'audio/webm'});voiceChunks=[];
    if(!blob.size){if(status)status.textContent='No speech detected. Tap the microphone to try again.';return}
@@ -2411,10 +2472,10 @@ async function startVoiceSegment(resume=false){
    }catch(error){if(status)status.textContent=error.message||'Voice transcription failed. Please try again.'}
    finally{voiceTranscribing=false;voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null}
   };
-  voiceRecorder.start(250);voiceActive=true;voicePaused=false;startVoiceTimer();voicePanel('listening');
+  voiceRecorder.start(250);voiceActive=true;voicePaused=false;startVoiceTimer();startVoiceWave();voicePanel('listening');
   if(status)status.textContent='Listening. Language will be detected automatically.';
  }catch(error){
-  voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('error');
+  voiceActive=false;voicePaused=false;clearVoiceTimer();stopVoiceWave();voicePanel('error');
   voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
   const reason=error?.name==='NotAllowedError'?'Android WebView did not grant microphone capture. Close and reopen the app after updating; if it continues, check Android microphone permission.':error?.name==='NotFoundError'?'No microphone input device was found.':error?.name==='NotReadableError'?'Microphone is busy or unavailable to Android WebView. Close other apps using the microphone and retry.':error?.message||'Microphone could not start. Check Android microphone permission and retry.';
   if(status)status.textContent=reason;
@@ -2428,15 +2489,17 @@ async function closeVoicePanel(){
 }
 async function pauseVoice(){
  if(!voiceActive||!voiceRecorder||voiceRecorder.state!=='recording')return;
- voiceRecorder.pause();pauseVoiceTimer();voicePaused=true;voiceActive=false;voicePanel('paused');
+ voiceRecorder.pause();pauseVoiceTimer();stopVoiceWave();voicePaused=true;voiceActive=false;voicePanel('paused');
  const status=document.getElementById('voiceStatus');if(status)status.textContent='Paused. Resume or stop your voice message.';
 }
 async function stopVoice(){
+ stopVoiceWave();
  if(voiceRecorder&&voiceRecorder.state!=='inactive'){pauseVoiceTimer();voiceRecorder.stop();return}
  voiceActive=false;voicePaused=false;clearVoiceTimer();voicePanel('off');
  const status=document.getElementById('voiceStatus');if(status)status.textContent=voiceSessionText?'Voice text ready. Review it, then press Send.':'No speech detected. Tap the microphone to try again.';
 }
 async function cancelVoice(){
+ stopVoiceWave();
  voiceDiscardRequested=true;voiceActive=false;voicePaused=false;clearVoiceTimer();
  if(voiceRecorder&&voiceRecorder.state!=='inactive'){voiceRecorder.stop();return}
  voiceDiscardRequested=false;voiceChunks=[];voiceSessionText='';voicePanel('off');voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceElapsedSeconds=0;paintVoiceTimer();
