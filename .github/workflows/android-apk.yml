@@ -58,6 +58,18 @@ jobs:
           python - <<'PY'
           import os, re, base64, json
           from pathlib import Path
+          # Android 15/16 edge-to-edge can cover the WebView toolbar on devices
+          # when the app targets API 35+. Keep compile SDK 35 but target API 34 so
+          # Android lays out the WebView below the system status bar.
+          variables = Path("android/variables.gradle")
+          if variables.exists():
+              v = variables.read_text()
+              v2, n = re.subn(r'targetSdkVersion\\s*=\\s*35', 'targetSdkVersion = 34', v, count=1)
+              if n == 1:
+                  variables.write_text(v2)
+                  print("Android target SDK set to 34 to disable forced edge-to-edge.")
+              else:
+                  print("Target SDK override not applied; variables.gradle did not match expected template.")
           gradle = Path("android/app/build.gradle")
           s = gradle.read_text()
           code = int(os.environ["BUILD_NUMBER"])
