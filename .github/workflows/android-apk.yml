@@ -55,14 +55,21 @@ jobs:
           import os, base64, json
           from pathlib import Path
           encoded = os.environ.get("FIREBASE_GOOGLE_SERVICES_JSON_BASE64", "").strip()
-          if not encoded:
-              print("Firebase Android config is not present. FCM registration will remain unavailable until FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is configured.")
-              raise SystemExit(0)
+          config_path = Path("google-services.json")
           try:
-              raw = base64.b64decode(encoded, validate=True)
+              if encoded:
+                  raw = base64.b64decode(encoded, validate=True)
+              elif config_path.is_file():
+                  # Reuse the Firebase file already stored in the repository root.
+                  raw = config_path.read_bytes()
+              else:
+                  print("Firebase Android config is not present. FCM registration will remain unavailable until google-services.json or FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is supplied.")
+                  raise SystemExit(0)
               config = json.loads(raw)
+          except SystemExit:
+              raise
           except Exception as exc:
-              raise SystemExit("Firebase config secret is not valid base64-encoded JSON: " + str(exc))
+              raise SystemExit("Firebase google-services.json is invalid: " + str(exc))
           package = "com.shamsoft.ai"
           matches = [c for c in config.get("client", []) if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == package]
           if not matches:
