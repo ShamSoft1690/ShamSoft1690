@@ -534,7 +534,7 @@ export async function onRequest({ request, env, waitUntil }) {
 
 CURRENT DATE: ${new Date().toISOString().slice(0,10)}. Treat this as the current date, not a training-data cutoff. For current or changing facts, use available source retrieval and state the source date; never claim that your knowledge ends at this date.
 
-CORE RULES (follow strictly):
+CORE RULES (follow strictly):\n0. Response speed and clarity: Start with the direct answer, avoid unnecessary preambles and repetition, and keep routine answers concise. Use detail when the user asks for it or when accuracy/safety requires it. Do not run unrelated reference providers; retrieve only sources relevant to the question.
 1. Language: Always reply in the language of the LATEST user message, not the older chat history. An English message or greeting such as 'hi' or 'hello' MUST receive an English reply, even if earlier messages were in Roman Urdu, Urdu or Hindi. Roman Urdu gets Roman Urdu; Urdu script gets Urdu script; Hindi gets Hindi. Match the latest message's language and tone.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
 3. Identity: Only mention your developer when the user explicitly asks who made, created, developed, coded or invented you, or asks whether Meta created you. State exactly that you were developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. If asked whether Meta created you, begin: "No, Meta did not create me." Never mention Meta unless the user asks about Meta. Never mention hosting providers, infrastructure, AI model vendors or technical runtime details in identity answers.
@@ -670,9 +670,27 @@ CORE RULES (follow strictly):
               }).filter(x => x.title && x.url);
             }]
           ];
-          const settled = await Promise.allSettled(providers.map(async ([name, fn]) => ({ name, items: await fn() })));
+          const queryText = message.toLowerCase();
+          const isHadithQuery = /\\b(hadith|hadees|sunnah|bukhari|muslim|tirmidhi|abudawud|nasai|ibn.?majah|fiqh|fatwa)\\b/.test(queryText);
+          const isQuranQuery = /\\b(quran|koran|ayah|ayat|surah|surat|verse|tafsir|tilawat|recitation)\\b/.test(queryText) || /قرآن|آیت|سورہ|تلاوت/.test(message);
+          const isMedicalQuery = /\\b(medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|drug|vaccine)\\b/.test(queryText);
+          const isNewsQuery = /\\b(latest|current|recent|today|news|breaking|this week|this month)\\b/.test(queryText);
+          const isResearchQuery = /\\b(research|study|studies|paper|papers|academic|scientific|citation|references)\\b/.test(queryText);
+          const isTechnicalQuery = /\\b(software|code|programming|api|documentation|github|cloudflare|android|ios|windows|chrome|browser|developer|technical)\\b/.test(queryText);
+          const isBookQuery = /\\b(book|books|author|novel|publication|archive)\\b/.test(queryText);
+          const providersToRun = providers.filter(([name]) => {
+            if (name === "Sunnah.com") return isHadithQuery;
+            if (name === "Quran Foundation") return isQuranQuery;
+            if (name === "PubMed") return isMedicalQuery;
+            if (name === "Global News (GDELT)") return isNewsQuery;
+            if (["OpenAlex", "Crossref", "arXiv"].includes(name)) return isResearchQuery || /\\b(science|scientific)\\b/.test(queryText);
+            if (["Hacker News", "Stack Exchange", "GitHub"].includes(name)) return isTechnicalQuery;
+            if (["Open Library", "Internet Archive"].includes(name)) return isBookQuery;
+            return true;
+          });
+          const settled = await Promise.allSettled(providersToRun.map(async ([name, fn]) => ({ name, items: await fn() })));
           settled.forEach((result, index) => {
-            const name = providers[index][0];
+            const name = providersToRun[index][0];
             if (result.status === "fulfilled") {
               const items = (result.value.items || []).filter(x => x.title && x.url).map(x => ({ ...x, snippet: clean(x.snippet).slice(0, 320) }));
               sources.push(...items);
@@ -726,7 +744,7 @@ CORE RULES (follow strictly):
         try {
           result = await env.AI.run(modelId, {
             messages,
-            max_tokens: imageDataUrl ? 900 : 1600,
+            max_tokens: imageDataUrl ? 800 : 1250,
             temperature: 0.35,
             top_p: 0.9
           });
