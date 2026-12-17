@@ -592,7 +592,7 @@ CORE RULES (follow strictly):
                 const englishTranslation = translations.find(x => /english/i.test(x.language_name || "") && /clear quran|mustafa khattab/i.test(x.name || "")) || translations.find(x => /english/i.test(x.language_name || ""));
                 const urduTafsir = tafsirs.find(x => /urdu/i.test(x.language_name || ""));
                 const englishTafsir = tafsirs.find(x => /english/i.test(x.language_name || "") && /ibn kathir/i.test(x.name || "")) || tafsirs.find(x => /english/i.test(x.language_name || ""));
-                const audioReciter = recitations.find(x => /mishari|mishary|afasy/i.test((x.reciter_name || "") + " " + (x.translated_name?.name || ""))) || recitations[0];
+                const audioReciter = recitations.find(x => /yasser\\s+al[-’]dosari|yasser\\s+aldosari|yasir\\s+al[-’]dosari/i.test((x.reciter_name || "") + " " + (x.translated_name?.name || ""))) || null;
                 const params = new URLSearchParams({ language: "ur", fields: "text_uthmani,chapter_id,verse_number,juz_number,page_number" });
                 const translationIds = [urduTranslation?.id, englishTranslation?.id].filter((id, index, all) => id && all.indexOf(id) === index);
                 const tafsirIds = [urduTafsir?.id, englishTafsir?.id].filter((id, index, all) => id && all.indexOf(id) === index);
