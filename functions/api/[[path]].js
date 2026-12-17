@@ -340,8 +340,11 @@ export async function onRequest({ request, env, waitUntil }) {
       const now=new Date().toISOString();
       await env.EXEC_DB.prepare("UPDATE dot_responsibilities SET last_run_at=?1,updated_at=?1 WHERE id=?2 AND user_id=?3").bind(now,id,user.id).run();
       await activity(env,user.id,"Dot: Responsibility run started",{title:item.title});
-      const profile=await env.EXEC_DB.prepare("SELECT instructions FROM dot_profiles WHERE user_id=?1").bind(user.id).first();
-      return json({ok:true,title:item.title,description:item.description,instructions:profile?.instructions||"",cadence:item.cadence});
+      const [profile,notes]=await Promise.all([
+        env.EXEC_DB.prepare("SELECT instructions FROM dot_profiles WHERE user_id=?1").bind(user.id).first(),
+        env.EXEC_DB.prepare("SELECT note FROM dot_notes WHERE user_id=?1 ORDER BY created_at DESC LIMIT 30").bind(user.id).all()
+      ]);
+      return json({ok:true,title:item.title,description:item.description,instructions:profile?.instructions||"",memories:(notes.results||[]).map(x=>x.note),cadence:item.cadence});
     }
     if(path==="dots/notes"&&method==="POST"){
       await env.EXEC_DB.prepare("CREATE TABLE IF NOT EXISTS dot_notes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL)").run();
