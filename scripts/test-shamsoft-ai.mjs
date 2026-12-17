@@ -11,7 +11,7 @@ const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 const checks = [
   ["assistant prompt prioritizes direct concise answers for faster replies", api.includes("Response speed and clarity: Start with the direct answer")],
   ["reference searches run only relevant specialist providers", api.includes("const providersToRun = providers.filter") && api.includes('if (name === "Quran Foundation") return isQuranQuery') && api.includes('if (name === "PubMed") return isMedicalQuery')],
-  ["normal text response budget supports fuller answers without changing vision path", api.includes("max_tokens: imageDataUrl ? 1000 : 2400,")],
+  ["normal text response budget supports fuller answers without changing vision path", api.includes("max_completion_tokens: imageDataUrl ? 1000 : 2400,")],
   ["Android chat header targets the actual sibling main DOM", html.includes("html.capacitor-native body>.main>#assistant.page.active>.chat-shell>.chat-header-bar")],
   ["Android hides the separate workspace logo/header row on the assistant page", html.includes("html.capacitor-native body>.main>.top{display:none!important")],
   ["Android pre-login header does not double-apply the status-bar inset when WebView overlays are disabled", html.includes('id="shamsoft-android-webview-header-safearea-v1"') && html.includes('html.capacitor-native #preLoginGate>.prelogin-header{') && html.includes('padding-top:16px!important;')],
