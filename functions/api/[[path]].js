@@ -78,7 +78,7 @@ async function sendPushToUser(env, userId, title, body) {
       const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FCM_PROJECT_ID) + "/messages:send", {
         method: "POST",
         headers: { authorization: "Bearer " + auth.access_token, "content-type": "application/json" },
-        body: JSON.stringify({ message: { token, notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 220) }, android: { priority: "high" } } })
+        body: JSON.stringify({ message: { token, notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 220) }, android: { priority: "high", notification: { channel_id: "shamsoft-ai-updates", sound: "default" } } } })
       });
       if (response.status === 404 || response.status === 400) {
         await env.EXEC_DB.prepare("DELETE FROM push_devices WHERE token=?1").bind(token).run();
