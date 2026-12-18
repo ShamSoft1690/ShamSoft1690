@@ -724,40 +724,60 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
             }],
             ["Quran Foundation", async () => {
               if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
-              const qfClean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-              const results = [];
-              const searchData = await qfApi(env, "/search/api/v1/search?mode=quick&query=" + encodeURIComponent(q) + "&versesResultsNumber=5&get_text=true");
-              for (const verse of (searchData?.result?.verses || []).slice(0,5)) {
-                results.push({title:"Quran search · "+qfClean(verse.key),url:"https://quran.com/"+String(verse.key||"").replace(":","/"),snippet:qfClean(verse.name||verse.arabic),site:"Quran Foundation",type:"Quran search"});
+              const qfClean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim();
+              const catalogs = await qfResources(env);
+              const translations = catalogs.translations?.translations || [];
+              const tafsirs = catalogs.tafsirs?.tafsirs || [];
+              const pick = (items, lang, preferred) => {
+                const matches = items.filter(x => new RegExp(lang, "i").test(String(x.language_name || "") + " " + String(x.name || "") + " " + String(x.translated_name?.name || "")));
+                return matches.sort((a,b) => {
+                  const score = x => preferred.reduce((n, pattern, index) => n + (new RegExp(pattern, "i").test(String(x.name || "") + " " + String(x.translated_name?.name || "")) ? (preferred.length-index)*10 : 0),0);
+                  return score(b)-score(a);
+                })[0] || null;
+              };
+              const urduTranslation = pick(translations, "urdu|اردو", ["taqi usmani","fateh muhammad","junagarhi","maududi"]);
+              const englishTranslation = pick(translations, "english", ["clear quran","mustafa khattab","saheeh international"]);
+              const urduTafsir = pick(tafsirs, "urdu|اردو", ["maariful quran","ma'ariful quran","tafseer ibn kathir","ibn kathir","tafheem"]);
+              const translationIds = [urduTranslation?.id, englishTranslation?.id].filter((id,index,all)=>id&&all.indexOf(id)===index);
+              const tafsirIds = [urduTafsir?.id].filter(Boolean);
+              const romanTopicMap = [
+                [/\\b(sabr|sabar|patience|mushkil waqt|azmaish)\\b/i,"صبر"],[/\\b(namaz|salah|salat)\\b/i,"الصلاة"],[/\\b(roza|rozay|fasting)\\b/i,"الصيام"],[/\\b(zakat|sadqa|charity)\\b/i,"الزكاة"],[/\\b(walidain|maa baap|parents)\\b/i,"الوالدين"],[/\\b(nikah|shadi|marriage)\\b/i,"النكاح"],[/\\b(talaq|divorce)\\b/i,"الطلاق"],[/\\b(wirasat|warasat|inheritance)\\b/i,"الميراث"],[/\\b(sood|sud|interest|riba)\\b/i,"الربا"],[/\\b(ghibat|backbiting)\\b/i,"الغيبة"],[/\\b(jhoot|lie|lying)\\b/i,"الكذب"],[/\\b(shukr|shukar|gratitude)\\b/i,"الشكر"],[/\\b(dua|duain|supplication)\\b/i,"الدعاء"],[/\\b(ilm|knowledge)\\b/i,"العلم"],[/\\b(insaf|justice)\\b/i,"العدل"],[/\\b(zulm|oppression)\\b/i,"الظلم"],[/\\b(hijab|parda|modesty)\\b/i,"الحجاب"],[/\\b(rehmat|rahmat|mercy)\\b/i,"الرحمة"],[/\\b(maafi|forgiveness)\\b/i,"المغفرة"],[/\\b(qiyamat|akhirat|hereafter)\\b/i,"الآخرة"]
+              ];
+              const topicTerms = romanTopicMap.filter(([pattern])=>pattern.test(message)).map(([,term])=>term);
+              const queries = [...new Set([q, ...topicTerms].map(x=>String(x||"").trim()).filter(Boolean))].slice(0,3);
+              const verseKeys = new Set();
+              const explicitRefs = [...message.matchAll(/(?:\\b(?:surah|surat|sura|ayah|ayat|verse)\\s*)?(\\d{1,3})\\s*[:/]\\s*(\\d{1,3})\\b/gi)];
+              for (const m of explicitRefs) {
+                const chapter=Number(m[1]), ayah=Number(m[2]);
+                if(chapter>=1&&chapter<=114&&ayah>=1&&ayah<=286)verseKeys.add(chapter+":"+ayah);
               }
-              const verseMatch = message.match(/(?:\b(?:surah|surat|ayah|ayat|verse)\s*)?(\d{1,3})\s*[:/]\s*(\d{1,3})\b/i);
-              if (verseMatch && Number(verseMatch[1]) >= 1 && Number(verseMatch[1]) <= 114 && Number(verseMatch[2]) >= 1) {
-                const key = Number(verseMatch[1]) + ":" + Number(verseMatch[2]);
-                const catalogs = await qfResources(env);
-                const translations = catalogs.translations?.translations || [];
-                const tafsirs = catalogs.tafsirs?.tafsirs || [];
-                const recitations = catalogs.recitations?.recitations || [];
-                const urduTranslation = translations.find(x => /urdu/i.test(x.language_name || "")) || translations.find(x => /urdu|taqi usmani/i.test(x.name || ""));
-                const englishTranslation = translations.find(x => /english/i.test(x.language_name || "") && /clear quran|mustafa khattab/i.test(x.name || "")) || translations.find(x => /english/i.test(x.language_name || ""));
-                const urduTafsir = tafsirs.find(x => /urdu/i.test(x.language_name || ""));
-                const englishTafsir = tafsirs.find(x => /english/i.test(x.language_name || "") && /ibn kathir/i.test(x.name || "")) || tafsirs.find(x => /english/i.test(x.language_name || ""));
-                const normalizeReciterName = value => String(value || "").normalize("NFKD").toLowerCase().replace(/[’‘']/g, "'").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-                const audioReciter = recitations.find(x => /yasser al dosari|yasser aldosari|yasir al dosari|yasir aldosari/.test(normalizeReciterName((x.reciter_name || "") + " " + (x.translated_name?.name || "")))) || null;
-                const params = new URLSearchParams({ language: "ur", fields: "text_uthmani,chapter_id,verse_number,juz_number,page_number" });
-                const translationIds = [urduTranslation?.id, englishTranslation?.id].filter((id, index, all) => id && all.indexOf(id) === index);
-                const tafsirIds = [urduTafsir?.id, englishTafsir?.id].filter((id, index, all) => id && all.indexOf(id) === index);
-                if (translationIds.length) params.set("translations", translationIds.join(","));
-                if (tafsirIds.length) params.set("tafsirs", tafsirIds.join(","));
-                if (audioReciter) params.set("audio", String(audioReciter.id));
-                const verseData = await qfApi(env, "/content/api/v4/verses/by_key/" + encodeURIComponent(key) + "?" + params.toString());
-                const verse = verseData?.verse;
-                if (verse) {
-                  const translationText = (verse.translations || []).map(x => qfClean((x.resource_name || x.language_name || "Translation") + ": " + x.text)).join(" | ");
-                  const tafsirText = (verse.tafsirs || []).map(x => qfClean((x.name || x.resource_name || "Tafsir") + ": " + x.text)).join(" | ");
-                  const audioUrl = verse.audio?.url ? (/^https?:/i.test(verse.audio.url) ? verse.audio.url : "https://verses.quran.foundation/" + (String(verse.audio.url).startsWith("/") ? String(verse.audio.url).slice(1) : String(verse.audio.url))) : "";
-                  const details = [verse.text_uthmani, translationText, tafsirText, audioUrl ? "Recitation audio: " + audioUrl : ""].filter(Boolean).join(" | ");
-                  results.unshift({title:"Quran Foundation · Ayah "+key,url:"https://quran.com/"+key.replace(":","/"),snippet:qfClean(details).slice(0,1800),site:"Quran Foundation",type:"Quran text, translation, tafsir and audio"});
-                }
+              for (const query of queries) {
+                try {
+                  const params=new URLSearchParams({mode:"advanced",query,page:"1",size:"5",get_text:"1"});
+                  if(translationIds.length)params.set("translation_ids",translationIds.join(","));
+                  const data=await qfApi(env,"/search/api/v1/search?"+params.toString());
+                  for(const verse of (data?.result?.verses||[])){
+                    const key=String(verse.key||verse.verse_key||"");
+                    if(/^\\d{1,3}:\\d{1,3}$/.test(key))verseKeys.add(key);
+                    if(verseKeys.size>=4)break;
+                  }
+                } catch(error){console.warn("Quran Foundation search query unavailable",String(error?.message||error));}
+                if(verseKeys.size>=4)break;
+              }
+              const results=[];
+              for(const key of [...verseKeys].slice(0,4)){
+                try{
+                  const params=new URLSearchParams({language:"ur",fields:"text_uthmani,chapter_id,verse_number,juz_number,page_number"});
+                  if(translationIds.length)params.set("translations",translationIds.join(","));
+                  if(tafsirIds.length)params.set("tafsirs",tafsirIds.join(","));
+                  const data=await qfApi(env,"/content/api/v4/verses/by_key/"+encodeURIComponent(key)+"?"+params.toString());
+                  const verse=data?.verse;
+                  if(!verse?.text_uthmani)continue;
+                  const translationsText=(verse.translations||[]).map(x=>[x.resource_name||x.name||x.language_name||"Translation",qfClean(x.text)].filter(Boolean).join(": ")).join(" | ");
+                  const tafsirText=(verse.tafsirs||[]).map(x=>[x.resource_name||x.name||x.language_name||"Tafsir",qfClean(x.text)].filter(Boolean).join(": ")).join(" | ");
+                  const parts=["Arabic (verified Uthmani): "+verse.text_uthmani,translationsText?"Verified translation: "+translationsText:"",tafsirText?"Published tafsir: "+tafsirText:""].filter(Boolean);
+                  results.push({title:"Quran Foundation · "+key,url:"https://quran.com/"+key.replace(":","/"),snippet:qfClean(parts.join(" | ")).slice(0,2600),site:"Quran Foundation",type:"Verified Quran text, translation and tafsir"});
+                }catch(error){console.warn("Quran Foundation verse lookup unavailable for "+key,String(error?.message||error));}
               }
               return results;
             }],
@@ -822,7 +842,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
           ];
           const queryText = message.toLowerCase();
           const isHadithQuery = /\b(hadith|hadees|sunnah|bukhari|muslim|tirmidhi|abudawud|nasai|ibn.?majah|fiqh|fatwa)\b/.test(queryText);
-          const isQuranQuery = /\b(quran|koran|ayah|ayat|surah|surat|verse|tafsir|tilawat|recitation)\b/.test(queryText) || /قرآن|آیت|سورہ|تلاوت/.test(message);
+          const isQuranQuery = /\\b(quran|quraan|koran|qurani|ayah|ayat|ayaat|surah|sura|surat|verse|tafsir|tafseer|tilawat|recitation|quran ke mutabiq|quran kay mutabiq|quran mein|quran me|quran ke hawale|quran ke hawalay|quranic|islamic ruling|islamic view)\\b/i.test(queryText) || /قرآن|آیت|سورہ|تلاوت|تفسیر|ترجمہ|اسلامی حکم/.test(message);
           const isMedicalQuery = /\b(medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|drug|vaccine)\b/.test(queryText);
           const isNewsQuery = /\b(latest|current|recent|today|news|breaking|this week|this month)\b/.test(queryText);
           const isResearchQuery = /\b(research|study|studies|paper|papers|academic|scientific|citation|references)\b/.test(queryText);
@@ -864,6 +884,12 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
         messages[0].content += "\\n\\nAUTHENTICATED WORKSPACE ROLE: " + (user.role === "owner"
           ? "OWNER. This is the sole owner account created by the one-time bootstrap. The owner is authorized for owner-only workspace administration and approvals. Do not claim the owner lacks permission. For GitHub/Cloudflare or other external project actions, check whether a real integration is connected; if absent, explain that the integration is not configured rather than denying owner authority."
           : "MEMBER. This account has member-level access only. Do not provide owner-only controls, project administration, or approval decisions.");
+        const verifiedQuranSources = sources.filter(source => source.site === "Quran Foundation" && String(source.type || "").includes("Verified Quran"));
+        if (verifiedQuranSources.length) {
+          messages[0].content += "\\n\\nVERIFIED QURAN FOUNDATION MATERIAL: The following Quranic Arabic, translations and tafsir excerpts were retrieved from Quran Foundation's official APIs. Treat each as source material, not model memory. Preserve Arabic exactly; do not rewrite the vetted translation. Clearly label translation and tafsir separately, identify every quoted verse by its exact surah:ayah key, and cite its quran.com URL. Never infer that a tafsir excerpt proves a broader ruling. If scholars differ or the supplied material is insufficient, state that clearly and do not invent a reference.\\n" + verifiedQuranSources.map(x => x.title + " — " + x.snippet + " (" + x.url + ")").join("\\n");
+        } else if (isQuranQuery) {
+          messages[0].content += "\\n\\nQURAN SOURCE SAFETY: No verified Quran Foundation verse/translation/tafsir result was retrieved for this request. Do not quote Arabic from memory, invent an ayah number, or claim a translation/tafsir is verified. Give only cautious general context and explicitly say the exact reference needs verification.";
+        }
         if (sources.length) {
           messages[0].content += "\n\nFEDERATED REFERENCE SEARCH: These are results from multiple independent public source networks (encyclopedic knowledge, news, academic research, technical Q&A and community discussions). Prefer authoritative/relevant sources, distinguish primary research from community opinion, note publication dates where relevant, and cite source titles/URLs in your answer. Search coverage is broad but not exhaustive and providers may fail or rate-limit.\n" +
             sources.map((source, index) => (index + 1) + ". " + source.title + " — " + source.snippet + " (" + source.url + ")").join("\n");
