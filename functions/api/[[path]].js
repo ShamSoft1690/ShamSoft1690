@@ -31,7 +31,7 @@ function responseQualityIssues(reply, language) {
   if (language === "Roman Urdu" && (devanagari || arabicLetters > 0)) issues.push("wrong Roman Urdu script");
   if (language === "Hindi" && !devanagari && value.length > 20) issues.push("Hindi script mismatch");
   if (language === "Arabic" && arabicLetters === 0 && value.length > 20) issues.push("Arabic script mismatch");
-  if (/([\p{L}\p{N}]+(?:\s+[\p{L}\p{N}]+){2,8})\s+\1/iu.test(value)) issues.push("repeated phrase");
+  if (/([\p{L}\p{N}]+(?:\s+[\p{L}\p{N}]+){1,8})\s+\1/iu.test(value)) issues.push("repeated phrase");
   const words = value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
   if (words.length >= 18) {
     const counts = new Map(); words.forEach(word => counts.set(word, (counts.get(word) || 0) + 1));
@@ -424,7 +424,7 @@ export async function onRequest({ request, env, waitUntil }) {
       const detectedSpeechLanguage = String(result?.transcription_info?.language || result?.language || "").toLowerCase();
       const transcriptHasUrduScript = /[؀-ۿݐ-ݿ]/u.test(transcript);
       const transcriptHasLatin = /[A-Za-z]/u.test(transcript);
-      const romanUrduMarkers = (transcript.toLowerCase().match(/\\b(?:main|mein|mujhe|aap|kya|kyun|kaise|hai|hain|nahi|haan|karna|raha|rahi|mera|meri|aur|batao|samjhao)\\b/gu) || []).length;
+      const romanUrduMarkers = (transcript.toLowerCase().match(/\b(?:main|mein|mujhe|aap|kya|kyun|kaise|hai|hain|nahi|haan|karna|raha|rahi|mera|meri|aur|batao|samjhao)\b/gu) || []).length;
       let responseLanguage = "auto";
       if (/^ur|urdu/.test(detectedSpeechLanguage)) responseLanguage = transcriptHasUrduScript ? "Urdu" : (transcriptHasLatin && romanUrduMarkers >= 2 ? "Roman Urdu" : "Urdu");
       else if (/^hi|hindi/.test(detectedSpeechLanguage)) responseLanguage = "Hindi";
