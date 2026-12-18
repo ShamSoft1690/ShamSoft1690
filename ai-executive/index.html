@@ -2738,19 +2738,7 @@ function downloadProjectZip(kind){
  const raw=document.getElementById('creationProjectName').value.trim()||'My Mobile App',name=raw.replace(/[^a-z0-9-_ ]/gi,'').trim().slice(0,50)||'My App',pkg=document.getElementById('creationPackageId').value.trim()||'com.example.myapp',desc=document.getElementById('creationProjectDescription').value.trim()||'A starter application generated with ShamSoft AI.';
  if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*){1,5}$/.test(pkg)){studioStatus('Invalid package ID. Example: com.company.myapp',true);return;}
  const defaultHtml='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b776d"><link rel="manifest" href="manifest.webmanifest"><title>'+studioEsc(name)+'</title><link rel="stylesheet" href="style.css"></head><body><main><h1>'+studioEsc(name)+'</h1><p>'+studioEsc(desc)+'</p><button id="hello">Get started</button><p id="status" aria-live="polite"></p></main><script src="app.js"><\\/script>
-<style id="shamsoft-voice-ui-fix-v1">
-#voiceControlPanel[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
-.sham-live-voice{isolation:isolate;overflow:hidden}
-.sham-live-orb{position:relative;isolation:isolate;width:min(70vw,330px);border:1px solid rgba(255,255,255,.58);background:radial-gradient(circle at 31% 24%,#e0fff2 0%,#9be9d0 12%,#48c5a8 31%,#168f87 55%,#12616b 77%,#102f48 100%);box-shadow:0 34px 90px rgba(12,105,97,.26),0 12px 30px rgba(17,81,84,.18),inset 12px 15px 34px rgba(255,255,255,.72),inset -24px -30px 52px rgba(5,39,61,.48),inset 0 0 0 7px rgba(255,255,255,.09);animation:shamOrbFloat 6s ease-in-out infinite}
-.sham-live-orb:before{content:"";position:absolute;inset:2%;z-index:2;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 29% 18%,rgba(255,255,255,.75),rgba(255,255,255,.2) 13%,transparent 34%),radial-gradient(ellipse at 70% 78%,rgba(3,35,58,.38),transparent 48%),linear-gradient(145deg,rgba(255,255,255,.2),transparent 38%,rgba(8,57,76,.15));box-shadow:inset 0 2px 8px rgba(255,255,255,.65),inset 0 -12px 26px rgba(5,37,55,.22)}
-.sham-live-orb:after{content:"";position:absolute;inset:11%;z-index:1;border:1px solid rgba(220,255,245,.3);border-radius:50%;box-shadow:0 0 22px rgba(185,255,237,.16),inset 0 0 24px rgba(255,255,255,.13);transform:rotate(-22deg) scaleY(.94);pointer-events:none}
-.sham-live-orb canvas{position:absolute;inset:0;z-index:3;filter:drop-shadow(0 0 10px rgba(226,255,246,.18))}
-.sham-live-voice[data-state="listening"] .sham-live-orb{box-shadow:0 34px 100px rgba(15,156,130,.34),inset 12px 15px 34px rgba(255,255,255,.72),inset -24px -30px 52px rgba(5,39,61,.48)}
-.sham-live-voice[data-state="speaking"] .sham-live-orb{filter:saturate(1.18);transform:scale(1.035)}
-.sham-live-voice[data-state="thinking"] .sham-live-orb{filter:hue-rotate(12deg) saturate(.86)}
-@keyframes shamOrbFloat{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -8px;rotate:2deg}}
-@media(prefers-reduced-motion:reduce){.sham-live-orb{animation:none}}
-</style>
+
 </body></html>';const generated=document.getElementById('creationProjectCode').value.trim();const html=generated||defaultHtml;
  const css='*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.5 system-ui,sans-serif;background:#f4f8f7;color:#172b29;display:grid;place-items:center;padding:24px}main{width:min(100%,620px);padding:32px;border-radius:24px;background:white;box-shadow:0 16px 50px #153d3518}button{border:0;border-radius:12px;padding:12px 20px;background:#0b776d;color:white;font-weight:700}';
  const js="document.getElementById('hello').addEventListener('click',()=>{document.getElementById('status').textContent='Your app starter is running.'});";
@@ -3042,6 +3030,19 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 
 
 
+<style id="shamsoft-voice-ui-fix-v1">
+#voiceControlPanel[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+.sham-live-voice{isolation:isolate;overflow:hidden}
+.sham-live-orb{position:relative;isolation:isolate;width:min(70vw,330px);border:1px solid rgba(255,255,255,.58);background:radial-gradient(circle at 31% 24%,#e0fff2 0%,#9be9d0 12%,#48c5a8 31%,#168f87 55%,#12616b 77%,#102f48 100%);box-shadow:0 34px 90px rgba(12,105,97,.26),0 12px 30px rgba(17,81,84,.18),inset 12px 15px 34px rgba(255,255,255,.72),inset -24px -30px 52px rgba(5,39,61,.48),inset 0 0 0 7px rgba(255,255,255,.09);animation:shamOrbFloat 6s ease-in-out infinite}
+.sham-live-orb:before{content:"";position:absolute;inset:2%;z-index:2;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 29% 18%,rgba(255,255,255,.75),rgba(255,255,255,.2) 13%,transparent 34%),radial-gradient(ellipse at 70% 78%,rgba(3,35,58,.38),transparent 48%),linear-gradient(145deg,rgba(255,255,255,.2),transparent 38%,rgba(8,57,76,.15));box-shadow:inset 0 2px 8px rgba(255,255,255,.65),inset 0 -12px 26px rgba(5,37,55,.22)}
+.sham-live-orb:after{content:"";position:absolute;inset:11%;z-index:1;border:1px solid rgba(220,255,245,.3);border-radius:50%;box-shadow:0 0 22px rgba(185,255,237,.16),inset 0 0 24px rgba(255,255,255,.13);transform:rotate(-22deg) scaleY(.94);pointer-events:none}
+.sham-live-orb canvas{position:absolute;inset:0;z-index:3;filter:drop-shadow(0 0 10px rgba(226,255,246,.18))}
+.sham-live-voice[data-state="listening"] .sham-live-orb{box-shadow:0 34px 100px rgba(15,156,130,.34),inset 12px 15px 34px rgba(255,255,255,.72),inset -24px -30px 52px rgba(5,39,61,.48)}
+.sham-live-voice[data-state="speaking"] .sham-live-orb{filter:saturate(1.18);transform:scale(1.035)}
+.sham-live-voice[data-state="thinking"] .sham-live-orb{filter:hue-rotate(12deg) saturate(.86)}
+@keyframes shamOrbFloat{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -8px;rotate:2deg}}
+@media(prefers-reduced-motion:reduce){.sham-live-orb{animation:none}}
+</style>
 </body>
 </html>
 
