@@ -10,6 +10,16 @@ const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
+  ["chat layout keeps transcript flexible and composer anchored without hidden recorder panel", html.includes("shamsoft-ui-live-fix-20261219") && html.includes("#assistant.page.active .chat-body{display:flex!important;flex:1 1 auto!important") && html.includes("#assistant.page.active #voiceControlPanel[hidden]{display:none!important")],
+  ["Live AI and voice-message controls use distinct voice-wave and microphone icons", html.includes("liveButton.dataset.waveIcon='1'") && html.includes("M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4") && html.includes('id="assistantVoiceBtn"')],
+  ["mobile drawer supports edge swipes and closes from backdrop or Escape", html.includes("document.documentElement.dataset.shamGestures='1'") && html.includes("if(open&&dx<0)closeDrawer()") && html.includes("sidebarBackdrop") && html.includes("e.key==='Escape'")],
+  ["pull-down at chat top refreshes without interrupting active live voice", html.includes("location.reload()") && html.includes("const live=$('shamLiveVoice');if(atTop")],
+  ["Android status bar follows app theme with contrasting system icons", html.includes("applyNativeStatusBar") && html.includes("dark?'#101916':'#F7F8FA'") && html.includes("dark?'LIGHT':'DARK'")],
+  ["Live AI does not duplicate spoken response text beneath the orb", html.includes("#shamLiveTranscript{display:none!important}") && html.includes("setState('speaking','ShamSoft AI is responding…','')")],
+  ["Live AI iOS playback has Web Audio fallback when HTML audio playback is rejected", html.includes("audio.playsInline=true") && html.includes("decodeAudioData(bytes.buffer.slice(0))")],
+  ["live voice turn detection reduces silence wait while retaining a maximum segment limit", html.includes("now-state.lastVoiceAt>850&&now-state.segmentStarted>700") && html.includes("now-state.segmentStarted>18000")],
+  ["voice transcription routes additional Whisper-detected languages by language name", api.includes('new Intl.DisplayNames(["en"], {type:"language"})') && api.includes("response_language:responseLanguage")],
+
   ["ShamSoft PAW has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>ShamSoft PAW")],
   ["ShamSoft PAW includes execution loop, approval gate and exact status template", dotsHtml.includes("EXECUTION LOOP:") && dotsHtml.includes("APPROVAL GATE:") && dotsHtml.includes("**Status:** [In Progress | Ready for Approval | Completed | Blocked]")],
   ["Dots responsibilities and private memory use authenticated D1 endpoints", api.includes('path === "dots" && method === "GET"') && api.includes("dot_responsibilities") && api.includes("dot_notes")],
