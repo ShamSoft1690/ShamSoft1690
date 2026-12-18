@@ -1,5 +1,39 @@
 const enc = new TextEncoder();
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+function detectReplyLanguage(message, requested = "auto") {
+  const preference = String(requested || "auto").trim().toLowerCase();
+  if (preference && preference !== "auto") {
+    if (/roman\\s*urdu/.test(preference)) return "Roman Urdu";
+    if (/urdu/.test(preference)) return "Urdu";
+    if (/hindi/.test(preference)) return "Hindi";
+    if (/arabic/.test(preference)) return "Arabic";
+    if (/english/.test(preference)) return "English";
+    return String(requested).trim().slice(0, 40);
+  }
+  const value = String(message || "").normalize("NFC");
+  if (/[ऀ-ॿ]/u.test(value)) return "Hindi";
+  if (/[؀-ۿݐ-ݿ]/u.test(value)) return /[ٹڈڑںھہےچژگپۀہۂے]/u.test(value) ? "Urdu" : "Arabic";
+  const markers = (value.toLowerCase().match(/\\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\\b/gu) || [];
+  return markers.length >= 2 ? "Roman Urdu" : "English";
+}
+function responseQualityIssues(reply, language) {
+  const value = String(reply || "").trim(), issues = [];
+  const devanagari = /[ऀ-ॿ]/u.test(value);
+  const arabicLetters = (value.match(/[؀-ۿݐ-ݿ]/g) || []).length;
+  const latinLetters = (value.match(/[A-Za-z]/g) || []).length;
+  if (language === "Urdu" && (devanagari || (value.length > 24 && arabicLetters < 3 && latinLetters > 8))) issues.push("wrong Urdu script");
+  if (language === "Roman Urdu" && (devanagari || arabicLetters > 0)) issues.push("wrong Roman Urdu script");
+  if (language === "Hindi" && !devanagari && value.length > 20) issues.push("Hindi script mismatch");
+  if (language === "Arabic" && arabicLetters === 0 && value.length > 20) issues.push("Arabic script mismatch");
+  if (/([\\p{L}\\p{N}]+(?:\\s+[\\p{L}\\p{N}]+){2,8})\\s+\\1/iu.test(value)) issues.push("repeated phrase");
+  const words = value.toLocaleLowerCase().match(/[\\p{L}\\p{N}]+/gu) || [];
+  if (words.length >= 18) {
+    const counts = new Map(); words.forEach(word => counts.set(word, (counts.get(word) || 0) + 1));
+    if ([...counts.values()].some(count => count >= 8)) issues.push("excessive repeated word");
+  }
+  if (value.length > 100 && /(?:\\b[a-z]{1,3}\\s+){2,}[a-z]{1,5}[?!.]?$/i.test(value)) issues.push("broken trailing fragment");
+  return issues;
+}
 function extractAssistantText(result) {
   const choice = value => value?.choices?.[0]?.message?.content ?? value?.choices?.[0]?.text ?? value?.output?.[0]?.content ?? value?.output_text;
   const candidates = [result?.response, result?.result?.response, result?.text, result?.result?.text, choice(result), choice(result?.result), result?.result?.output_text];
@@ -684,7 +718,7 @@ export async function onRequest({ request, env, waitUntil }) {
 CURRENT DATE: ${new Date().toISOString().slice(0,10)}. Treat this as the current date, not a training-data cutoff. For current or changing facts, use available source retrieval and state the source date; never claim that your knowledge ends at this date.
 
 CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual goal before drafting. Give a complete, useful answer rather than a generic acknowledgement. Use the current conversation and relevant history; do not ask for information already supplied. For multi-part requests, address every numbered item. Explain important assumptions and limitations. If a task cannot be completed, say exactly what is missing and provide the most useful next step. Never claim an action, search, deployment, test, or verification that did not happen. For factual questions, distinguish established facts from estimates and uncertainty. For coding and technical questions, provide a working solution and explain the key steps; do not substitute vague advice for a requested implementation.\n0.2 Evidence and reasoning quality: Do not fabricate citations, quotes, source links, calculations, or technical behavior. When sources are supplied, connect each material claim to the relevant source and explain conflicts or uncertainty. For calculations, check units and arithmetic. For code, prefer the simplest complete implementation that fits the existing architecture.\\n0. Response speed and clarity: Start with the direct answer, avoid unnecessary preambles and repetition, and keep routine answers concise. Use detail when the user asks for it or when accuracy/safety requires it. Do not run unrelated reference providers; retrieve only sources relevant to the question.
-1. Language and script (highest priority): Detect the latest user's actual language and script; never infer language from the device locale alone. English messages and greetings such as hi/hello receive English. Pakistani Roman Urdu written in Latin letters receives natural Pakistani Roman Urdu only: never Hindi vocabulary, Indian Hindi grammar, Devanagari or awkward invented transliterations. Use familiar Pakistani wording (aap, main, yeh, kyun, kaise, jawab, maloomat, masla, madad, zaroori, shukriya) and normal English technical terms where clearer. Urdu written in Urdu script receives properly written Urdu script with right-to-left text. Arabic receives Arabic script and natural Arabic. Hindi receives Hindi only when the message is in Devanagari or clearly Hindi. Mixed-language messages should keep the dominant language and preserve meaningful English technical terms. A Latin-script message is not automatically English: recognize common Pakistani Roman Urdu markers such as kya, kyun, aap, main, mujhe, hai/hain, nahi, kaise, karna, raha/rahi, aur, mera/meri. Do not translate unless asked. Keep the current conversation language consistent until the user switches. For voice transcripts, follow the transcribed speech rather than the phone's locale or a forced recognition language.
+1. Language and script (highest priority): Detect the latest user's actual language and script; never infer language from device locale alone. English receives English. Pakistani Roman Urdu written in Latin letters receives natural Pakistani Roman Urdu only: never Hindi vocabulary, Indian Hindi grammar, Devanagari or awkward invented transliterations. Use familiar Pakistani wording (aap, main, yeh, kyun, kaise, jawab, maloomat, masla, madad, zaroori, shukriya) and normal English technical terms where clearer. Urdu written in Urdu script receives properly written Urdu script with right-to-left text. Arabic receives Arabic script and natural Arabic. Hindi receives Hindi only when the message is in Devanagari or clearly Hindi. Mixed-language messages keep the dominant language and preserve meaningful English technical terms. A Latin-script message is not automatically English: recognize common Pakistani Roman Urdu markers such as kya, kyun, aap, main, mujhe, hai/hain, nahi, kaise, karna, raha/rahi, aur, mera/meri. Do not translate unless asked. Keep the current conversation language consistent until the user switches. For voice transcripts, follow the transcribed speech rather than phone locale or a forced recognition language. STRICT SCRIPT CONTRACT: Urdu requests and Urdu-script messages require Urdu script, never Devanagari; Pakistani Roman Urdu requires Latin-script Pakistani Roman Urdu, never Devanagari or Urdu script; Hindi in Devanagari requires Devanagari. Do not switch scripts midway. Keep English technical terms only where natural. Never invent context such as the user's plans, location or activities. Never repeat ingredients, phrases, words, headings or sentences to fill space. Proofread every response for duplicated text, incomplete trailing fragments, malformed mixed-script words and broken formatting before returning it.
 2. Accuracy: Be factual and honest. If you do not know something or cannot verify it, say so clearly. Never invent facts, links, prices, or capabilities.
 3. Identity: Only mention your developer when the user explicitly asks who made, created, developed, coded or invented you, or asks whether Meta created you. State exactly that you were developed and coded by ShamSoft Founder Ehtisham Ul Haq and Co-founder Mrs. Ehtisham Ul Haq. If asked whether Meta created you, begin: "No, Meta did not create me." Never mention Meta unless the user asks about Meta. Never mention hosting providers, infrastructure, AI model vendors or technical runtime details in identity answers.
 4. Scope and project control: You can plan, summarize, explain, brainstorm, draft, and organize tasks. You can perform the limited public-source lookup described below. The authenticated account role is supplied separately in the system context. The initial bootstrap account is the only owner; self-registered accounts are members and must never be treated as owners. An owner has owner-level authority inside this ShamSoft AI workspace. Do not tell the owner they lack permission merely because an external connector is unavailable. However, owner status alone does not create GitHub, Cloudflare, device, email, calendar or messaging credentials: execute an external action only when a real, authenticated integration/tool is connected and available to this app. If it is not connected, state clearly that the owner is authorized but that specific integration is not configured, and offer an approval record or setup guidance. Never claim a project was changed, deployed, deleted or published unless the connected tool confirms it.
@@ -875,7 +909,8 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
 
         // Build messages: system + history (exclude the just-inserted user message if it is the last one so we can control format)
         const messages = [{ role: "system", content: SYSTEM_PROMPT }];
-        const requestedLanguage = String(input.response_language || "auto").trim().slice(0,40);
+        const requestedLanguage = detectReplyLanguage(message, input.response_language || "auto");
+        messages[0].content += "\\n\\nRESPONSE LANGUAGE LOCK: This turn's required response language and script are " + requestedLanguage + ". This applies equally to typed chat, transcribed voice messages and Live Voice turns. Follow it exactly unless the user explicitly asks to switch. Never mix Urdu and Hindi scripts. If the transcript is Devanagari but clearly contains Pakistani Urdu wording, preserve Pakistani Urdu and use Urdu script rather than Hindi.
         if (requestedLanguage.toLowerCase() === "roman urdu") {
           messages[0].content += "\\n\\nSTRICT ROMAN URDU STYLE (highest priority): Write exclusively in natural Pakistani Roman Urdu using Latin letters. Never use Devanagari or Urdu script for ordinary prose. IMPORTANT EXCEPTION: preserve verified Quranic ayat in Arabic script with full harakat exactly as sourced; never transliterate Quranic Arabic into Roman Urdu. Do not mix Hindi vocabulary, Indian Hindi sentence patterns, artificial transliterations, or invented hybrid words. Prefer everyday Pakistani usage: \"aap\", \"aapka\", \"main\", \"yeh\", \"kyun\", \"kaise\", \"theek hai\", \"samajh gaya\", \"jawab\", \"maloomat\", \"masla\", \"hal\", \"zaroori\", \"meherbani\", \"maazrat\", \"kar sakta hun\", \"kar sakti hun\". Avoid Hindi-leaning forms such as \"kripya\", \"kshama\", \"uttar\", \"samasya\", \"sahayata\", \"avashyak\", \"parinaam\", \"dhanyavaad\". Use familiar English technical terms when they are clearer; do not invent Urdu-sounding versions of technical words. Keep spelling consistent within a response (for example: \"hai\", \"hain\", \"nahi\", \"kyun\", \"liye\", \"karna\"). Prefer Pakistani Urdu vocabulary and sentence structure, not Indian Hindi. Avoid Hindi-leaning words such as kripya, kshama, uttar, samasya, sahayata, avashyak, parinaam and dhanyavaad. Prefer meherbani, jawab, masla, madad, zaroori, natija and shukriya where natural. Before sending, silently proofread for Hindi vocabulary, Indian sentence patterns, awkward transliteration and inconsistent spelling; replace them with natural Pakistani Roman Urdu or standard English technical terms. If a word has no natural Roman Urdu equivalent, use the standard English term rather than inventing one. This explicit preference overrides the script of the latest input unless the user asks for another language.";
         } else if (requestedLanguage && requestedLanguage.toLowerCase() !== "auto") {
@@ -959,7 +994,29 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
         }
 
         // Light post-processing: strip accidental system leakage
-        reply = reply.replace(/^(As ShamSoft AI|As an AI|I am ShamSoft AI)[,:\s]+/i, "").trim();
+        reply = reply.replace(/^(As ShamSoft AI|As an AI|I am ShamSoft AI)[,:\\s]+/i, "").trim();
+        // Shared quality gate for typed chat, voice-message transcripts and Live Voice.
+        const qualityIssues = responseQualityIssues(reply, requestedLanguage);
+        if (qualityIssues.length) {
+          console.warn("ShamSoft AI response quality retry", { language: requestedLanguage, issues: qualityIssues });
+          const repairMessages = messages.concat([
+            { role: "assistant", content: reply },
+            { role: "user", content: "Rewrite your immediately preceding answer from scratch. Preserve correct meaning and useful facts, but fix: " + qualityIssues.join(", ") + ". REQUIRED LANGUAGE AND SCRIPT: " + requestedLanguage + ". Use one consistent script, natural fluent wording, complete sentences, no duplicated phrases or words, no invented context, and clean formatting. Return only the corrected answer." }
+          ]);
+          try {
+            const repaired = await env.AI.run(modelUsed.includes("fallback") ? fallbackTextModel : modelId, {
+              messages: repairMessages,
+              max_completion_tokens: imageDataUrl ? 1000 : 2400,
+              temperature: 0.25,
+              top_p: 0.85,
+              ...(imageDataUrl ? {} : { chat_template_kwargs: { enable_thinking: false } })
+            });
+            const repairedText = extractAssistantText(repaired);
+            if (repairedText && responseQualityIssues(repairedText, requestedLanguage).length === 0) reply = repairedText.trim();
+          } catch (repairError) {
+            console.warn("ShamSoft AI quality repair unavailable", String(repairError?.message || repairError));
+          }
+        }
       } else {
         reply = "Main aapka task queue manage kar sakta hoon. Task add karne ke liye 'Add task: ...' likhein. General AI chat ke liye Cloudflare Workers AI binding abhi connect karni baqi hai.";
       }
