@@ -2789,7 +2789,7 @@ function printStudioPdf(){
   document.addEventListener('touchend',()=>{
    if(!started)return;started=false;const dx=ex-sx,dy=ey-sy,side=document.querySelector('#appShell>.side'),open=!!side?.classList.contains('open');
    if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.25){
-    if(open&&dx<0)closeDrawer();
+    if(open)closeDrawer();
     else if(!open&&((sx<30&&dx>0)||(sx>innerWidth-30&&dx<0)))window.toggleMobileSidebar?.(true);
    }
    if(dy>95&&Math.abs(dy)>Math.abs(dx)*1.35&&sy<90){
