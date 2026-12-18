@@ -884,10 +884,11 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
         messages[0].content += "\\n\\nAUTHENTICATED WORKSPACE ROLE: " + (user.role === "owner"
           ? "OWNER. This is the sole owner account created by the one-time bootstrap. The owner is authorized for owner-only workspace administration and approvals. Do not claim the owner lacks permission. For GitHub/Cloudflare or other external project actions, check whether a real integration is connected; if absent, explain that the integration is not configured rather than denying owner authority."
           : "MEMBER. This account has member-level access only. Do not provide owner-only controls, project administration, or approval decisions.");
+        const userAskedQuran = /\b(quran|quraan|koran|qurani|ayah|ayat|ayaat|surah|sura|surat|verse|tafsir|tafseer|tilawat|recitation|islamic ruling|islamic view)\b/i.test(message) || /قرآن|آیت|سورہ|تلاوت|تفسیر|ترجمہ|اسلامی حکم/.test(message);
         const verifiedQuranSources = sources.filter(source => source.site === "Quran Foundation" && String(source.type || "").includes("Verified Quran"));
         if (verifiedQuranSources.length) {
           messages[0].content += "\n\nVERIFIED QURAN FOUNDATION MATERIAL: The following Quranic Arabic, translations and tafsir excerpts were retrieved from Quran Foundation's official APIs. Treat each as source material, not model memory. Preserve Arabic exactly; do not rewrite the vetted translation. Clearly label translation and tafsir separately, identify every quoted verse by its exact surah:ayah key, and cite its quran.com URL. Never infer that a tafsir excerpt proves a broader ruling. If scholars differ or the supplied material is insufficient, state that clearly and do not invent a reference.\n" + verifiedQuranSources.map(x => x.title + " — " + x.snippet + " (" + x.url + ")").join("\n");
-        } else if (isQuranQuery) {
+        } else if (userAskedQuran) {
           messages[0].content += "\n\nQURAN SOURCE SAFETY: No verified Quran Foundation verse/translation/tafsir result was retrieved for this request. Do not quote Arabic from memory, invent an ayah number, or claim a translation/tafsir is verified. Give only cautious general context and explicitly say the exact reference needs verification.";
         }
         if (sources.length) {
