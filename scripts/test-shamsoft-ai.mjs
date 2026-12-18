@@ -19,6 +19,8 @@ const checks = [
   ["Live AI iOS playback has Web Audio fallback when HTML audio playback is rejected", html.includes("audio.playsInline=true") && html.includes("decodeAudioData(bytes.buffer.slice(0))")],
   ["live voice turn detection reduces silence wait while retaining a maximum segment limit", html.includes("now-state.lastVoiceAt>850&&now-state.segmentStarted>700") && html.includes("now-state.segmentStarted>18000")],
   ["voice transcription routes additional Whisper-detected languages by language name", api.includes('new Intl.DisplayNames(["en"], {type:"language"})') && api.includes("response_language:responseLanguage")],
+  ["web-only UI and backend changes do not trigger Android APK builds", !wf.includes("'ai-executive/index.html'") && !wf.includes("'functions/api/**'") && wf.includes("'capacitor.config.json'")],
+
 
   ["ShamSoft PAW has a dedicated page linked from the main workspace", html.includes("location.href='/dots.html'") && dotsHtml.includes("<title>ShamSoft PAW")],
   ["ShamSoft PAW includes execution loop, approval gate and exact status template", dotsHtml.includes("EXECUTION LOOP:") && dotsHtml.includes("APPROVAL GATE:") && dotsHtml.includes("**Status:** [In Progress | Ready for Approval | Completed | Blocked]")],
