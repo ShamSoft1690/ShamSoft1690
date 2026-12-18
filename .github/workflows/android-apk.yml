@@ -4,13 +4,10 @@ on:
   push:
     branches: [ai-executive-v1]
     paths:
-      - 'ai-executive/index.html'
-      - 'functions/api/**'
-      - 'package.json'
       - 'capacitor.config.json'
+      - 'package.json'
       - 'scripts/prepare-android-branding.py'
-      - 'scripts/test-shamsoft-ai.mjs'
-      - '.github/workflows/android-apk.yml'
+      - 'android/**'
 permissions:
   contents: read
 jobs:
