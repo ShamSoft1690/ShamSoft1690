@@ -148,7 +148,7 @@ const languageTools = vm.runInNewContext(helperSource + ";({detectReplyLanguage,
 assert.equal(languageTools.detectReplyLanguage("مچھلی فرائی کی ترکیب اردو میں"), "Urdu");
 assert.equal(languageTools.detectReplyLanguage("Fish fry recipe in Urdu", "English"), "Urdu");
 assert.equal(languageTools.detectReplyLanguage("Tell me in Roman Urdu", "English"), "Roman Urdu");
-assert.equal(languageTools.detectReplyLanguage("Mujhe fish fry ki recipe Urdu mein batao"), "Roman Urdu");
+assert.equal(languageTools.detectReplyLanguage("Mujhe fish fry ki recipe Urdu mein batao"), "Urdu");
 assert.equal(languageTools.detectReplyLanguage("मुझे मछली फ्राई की रेसिपी बताओ"), "Hindi");
 assert.ok(languageTools.responseQualityIssues("यह اردو جواب ہے", "Urdu").includes("wrong Urdu script"));
 assert.ok(languageTools.responseQualityIssues("یہ چائے کا چائے کا چائے کا جواب ہے", "Urdu").includes("repeated phrase"));
