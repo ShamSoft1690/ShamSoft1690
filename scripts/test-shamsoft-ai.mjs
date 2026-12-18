@@ -136,6 +136,19 @@ const checks = [
 
 ];
 
+checks.push(
+  ["backend enforces a single response language and script for typed, voice and Live Voice", api.includes("RESPONSE LANGUAGE LOCK") && api.includes("STRICT SCRIPT CONTRACT")],
+  ["shared response quality gate retries mixed-script, repeated and broken replies", api.includes("function responseQualityIssues(reply, language)") && api.includes("ShamSoft AI response quality retry") && api.includes("Rewrite your immediately preceding answer from scratch")],
+  ["voice transcription explicitly preserves Pakistani Urdu and Roman Urdu rather than converting to Hindi", api.includes("Pakistani Urdu in a Roman Urdu conversational style") && api.includes("NOT Devanagari Hindi")],
+  ["live voice and recorded voice continue through the same language-detected assistant request", html.includes("await sendAssistant()") && html.includes("response_language:detectShamsoftReplyLanguage(message)") && api.includes('path === "assistant/transcribe"'))
+);
+const helperSource = api.slice(api.indexOf("function detectReplyLanguage"), api.indexOf("function extractAssistantText"));
+const languageTools = vm.runInNewContext(helperSource + ";({detectReplyLanguage,responseQualityIssues})");
+assert.equal(languageTools.detectReplyLanguage("مچھلی فرائی کی ترکیب اردو میں"), "Urdu");
+assert.equal(languageTools.detectReplyLanguage("Mujhe fish fry ki recipe Urdu mein batao"), "Roman Urdu");
+assert.equal(languageTools.detectReplyLanguage("मुझे मछली फ्राई की रेसिपी बताओ"), "Hindi");
+assert.ok(languageTools.responseQualityIssues("यह اردو جواب ہے", "Urdu").includes("wrong Urdu script"));
+assert.ok(languageTools.responseQualityIssues("یہ چائے کا چائے کا چائے کا جواب ہے", "Urdu").includes("repeated phrase"));
 for (const [name, ok] of checks) {
   console.log((ok ? "PASS " : "FAIL ") + name);
   assert.ok(ok, name);
