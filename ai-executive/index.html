@@ -2733,7 +2733,101 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre>
+<style id="shamsoft-ui-live-fix-20261219">
+/* Stable full-height chat: transcript consumes remaining space; composer stays at bottom. */
+#assistant.page.active>.chat-shell{height:100%;min-height:0;max-height:100%;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#assistant.page.active .chat-body{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important}
+#assistant.page.active .chat-welcome{flex:0 0 auto!important}
+#assistant.page.active .chat-messages{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+#assistant.page.active .chat-compose-wrap{position:relative!important;flex:0 0 auto!important;min-height:0!important;margin-top:auto!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+#assistant.page.active #voiceControlPanel[hidden]{display:none!important;position:absolute!important;visibility:hidden!important;pointer-events:none!important}
+#assistant.page.active #imagePreview[hidden],#assistant.page.active #attachmentMenu[hidden]{display:none!important}
+#assistant.page.active #assistantMessages:empty{display:none!important}
+#assistant.page.active .chat-body:has(#assistantMessages:not(:empty)) .chat-welcome{display:none!important}
+#assistant.page.active .chat-messages:empty{display:none!important}
+#assistant.page.active .chat-message-content:lang(ur),#assistant.page.active .assistant-message-content:lang(ur),
+#assistant.page.active .chat-message-content:lang(ar),#assistant.page.active .assistant-message-content:lang(ar),
+#assistant.page.active [dir="rtl"] .assistant-message-content{font-size:.94em!important;line-height:1.85!important}
+#assistant.page.active #liveVoiceOpenBtn{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#assistant.page.active #liveVoiceOpenBtn svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+#assistant.page.active #liveVoiceOpenBtn svg path{d:path("M3 10v4 M7 6v12 M11 3v18 M15 7v10 M19 10v4")!important}
+#shamLiveTranscript{display:none!important}
+.sham-live-orb{backdrop-filter:blur(18px) saturate(1.35)!important;-webkit-backdrop-filter:blur(18px) saturate(1.35)!important;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.78),rgba(134,239,214,.42) 20%,rgba(44,179,159,.28) 48%,rgba(13,76,91,.58) 78%)!important;border:1px solid rgba(255,255,255,.62)!important}
+@media(max-width:900px){
+ #assistant.page.active{min-height:0!important;height:100%!important;overflow:hidden!important}
+ #assistant.page.active>.chat-shell{min-height:0!important}
+ #assistant.page.active .chat-body{min-height:0!important}
+ #assistant.page.active .chat-compose-wrap{padding-left:12px!important;padding-right:12px!important}
+}
+</style>
+<script id="shamsoft-ui-live-fix-runtime-20261219">
+(function(){
+ const $=id=>document.getElementById(id);
+ function updateChatLayout(){
+  const page=$('assistant'),shell=page?.querySelector('.chat-shell'),body=$('chatBody'),composer=page?.querySelector('.chat-compose-wrap');
+  if(!page||!shell||!body||!composer)return;
+  shell.style.minHeight='0';shell.style.height='100%';shell.style.display='flex';shell.style.flexDirection='column';
+  body.style.flex='1 1 auto';body.style.minHeight='0';body.style.height='auto';
+  composer.style.flex='0 0 auto';composer.style.marginTop='auto';
+  const recorder=$('voiceControlPanel');if(recorder?.hidden){recorder.style.display='none';recorder.style.position='absolute'}
+  const liveButton=$('liveVoiceOpenBtn');
+  if(liveButton&&!liveButton.dataset.waveIcon){
+   liveButton.dataset.waveIcon='1';
+   liveButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4"/></svg>';
+   liveButton.setAttribute('aria-label','Start live voice conversation');
+   liveButton.title='Live voice conversation';
+  }
+ }
+ function closeDrawer(){if(typeof window.toggleMobileSidebar==='function')window.toggleMobileSidebar(false);else{document.querySelector('#appShell>.side')?.classList.remove('open');$('sidebarBackdrop')?.classList.remove('show')}}
+ function bindGestures(){
+  if(document.documentElement.dataset.shamGestures==='1')return;
+  document.documentElement.dataset.shamGestures='1';
+  let sx=0,sy=0,ex=0,ey=0,started=false;
+  document.addEventListener('touchstart',e=>{const t=e.touches?.[0];if(!t)return;sx=t.clientX;sy=t.clientY;ex=sx;ey=sy;started=true},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!started)return;const t=e.touches?.[0];if(t){ex=t.clientX;ey=t.clientY}},{passive:true});
+  document.addEventListener('touchend',()=>{
+   if(!started)return;started=false;const dx=ex-sx,dy=ey-sy,side=document.querySelector('#appShell>.side'),open=!!side?.classList.contains('open');
+   if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.25){
+    if(open&&dx<0)closeDrawer();
+    else if(!open&&((sx<30&&dx>0)||(sx>innerWidth-30&&dx<0)))window.toggleMobileSidebar?.(true);
+   }
+   if(dy>95&&Math.abs(dy)>Math.abs(dx)*1.35&&sy<90){
+    const body=$('chatBody'),atTop=!body||body.scrollTop<=0;
+    if(atTop&&!document.querySelector('#appShell>.side.open')&&!$('shamLiveVoice')?.hidden===false){location.reload()}
+   }
+  },{passive:true});
+  $('sidebarBackdrop')?.addEventListener('click',closeDrawer);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+ }
+ function applyNativeStatusBar(){
+  if(!window.Capacitor?.isNativePlatform?.())return;
+  const dark=document.documentElement.dataset.theme==='dark'||document.body.classList.contains('dark');
+  const bar=window.Capacitor?.Plugins?.StatusBar;
+  try{bar?.setOverlaysWebView?.({overlay:false});bar?.setBackgroundColor?.({color:dark?'#101916':'#F7F8FA'});bar?.setStyle?.({style:dark?'LIGHT':'DARK'});}catch(e){console.warn('Status bar theme sync skipped',e)}
+ }
+ function bindThemeStatus(){
+  applyNativeStatusBar();
+  new MutationObserver(applyNativeStatusBar).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+  new MutationObserver(applyNativeStatusBar).observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',applyNativeStatusBar);
+ }
+ function installIOSAudioFallback(){
+  const root=$('shamLiveVoice');if(!root||root.dataset.iosAudioFallback==='1')return;root.dataset.iosAudioFallback='1';
+  const observer=new MutationObserver(()=>{
+   if(root.dataset.state==='speaking')$('shamLiveTranscript')?.replaceChildren();
+  });
+  observer.observe(root,{attributes:true,attributeFilter:['data-state']});
+ }
+ function init(){updateChatLayout();bindGestures();bindThemeStatus();installIOSAudioFallback();
+  const mo=new MutationObserver(updateChatLayout);const target=$('assistant');if(target)mo.observe(target,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
+  window.addEventListener('resize',updateChatLayout,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(updateChatLayout,160),{passive:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+</body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
