@@ -33,10 +33,11 @@ function responseQualityIssues(reply, language) {
   if (language === "Arabic" && arabicLetters === 0 && value.length > 20) issues.push("Arabic script mismatch");
   if (/([\p{L}\p{N}]+(?:\s+[\p{L}\p{N}]+){1,8})\s+\1/iu.test(value)) issues.push("repeated phrase");
   const words = value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
-  if (words.length >= 18) {
-    const counts = new Map(); words.forEach(word => counts.set(word, (counts.get(word) || 0) + 1));
-    if ([...counts.values()].some(count => count >= 8)) issues.push("excessive repeated word");
-  }
+  const counts = new Map(); words.forEach(word => counts.set(word, (counts.get(word) || 0) + 1));
+  if ([...counts.values()].some(count => count >= 5 && words.length >= 10)) issues.push("excessive repeated word");
+  const sentences = value.split(/[.!?؟۔\n]+/u).map(part => part.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()).filter(part => part.length >= 18);
+  const sentenceCounts = new Map(); sentences.forEach(sentence => sentenceCounts.set(sentence, (sentenceCounts.get(sentence) || 0) + 1));
+  if ([...sentenceCounts.values()].some(count => count >= 2)) issues.push("duplicated sentence");
   if (value.length > 100 && /(?:\b[a-z]{1,3}\s+){2,}[a-z]{1,5}[?!.]?$/i.test(value)) issues.push("broken trailing fragment");
   return issues;
 }
