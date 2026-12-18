@@ -2,15 +2,15 @@ const enc = new TextEncoder();
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 function detectReplyLanguage(message, requested = "auto") {
   const value = String(message || "").normalize("NFC");
-  const explicitTargets = [...value.matchAll(/\\b(?:in|into|reply(?:\\s+in)?|answer(?:\\s+in)?|write(?:\\s+in)?|speak(?:\\s+in)?|respond(?:\\s+in)?)\\s+(roman\\s+urdu|urdu|hindi|arabic|english)\\b|\\b(roman\\s+urdu|urdu|hindi|arabic|english)\\s+(?:mein|me|in)\\b/giu)];
+  const explicitTargets = [...value.matchAll(/\b(?:in|into|reply(?:\s+in)?|answer(?:\s+in)?|write(?:\s+in)?|speak(?:\s+in)?|respond(?:\s+in)?)\s+(roman\s+urdu|urdu|hindi|arabic|english)\b|\b(roman\s+urdu|urdu|hindi|arabic|english)\s+(?:mein|me|in)\b/giu)];
   if (explicitTargets.length) {
     const target = (explicitTargets[explicitTargets.length - 1][1] || explicitTargets[explicitTargets.length - 1][2]).toLowerCase();
-    if (/roman\\s*urdu/.test(target)) return "Roman Urdu";
+    if (/roman\s*urdu/.test(target)) return "Roman Urdu";
     return target[0].toUpperCase() + target.slice(1);
   }
   const preference = String(requested || "auto").trim().toLowerCase();
   if (preference && preference !== "auto") {
-    if (/roman\\s*urdu/.test(preference)) return "Roman Urdu";
+    if (/roman\s*urdu/.test(preference)) return "Roman Urdu";
     if (/urdu/.test(preference)) return "Urdu";
     if (/hindi/.test(preference)) return "Hindi";
     if (/arabic/.test(preference)) return "Arabic";
@@ -19,7 +19,7 @@ function detectReplyLanguage(message, requested = "auto") {
   }
   if (/[ऀ-ॿ]/u.test(value)) return "Hindi";
   if (/[؀-ۿݐ-ݿ]/u.test(value)) return /[ٹڈڑںھہےچژگپۀہۂے]/u.test(value) ? "Urdu" : "Arabic";
-  const markers = value.toLowerCase().match(/\\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\\b/gu) || [];
+  const markers = value.toLowerCase().match(/\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\b/gu) || [];
   return markers.length >= 2 ? "Roman Urdu" : "English";
 }
 function responseQualityIssues(reply, language) {
@@ -31,13 +31,13 @@ function responseQualityIssues(reply, language) {
   if (language === "Roman Urdu" && (devanagari || arabicLetters > 0)) issues.push("wrong Roman Urdu script");
   if (language === "Hindi" && !devanagari && value.length > 20) issues.push("Hindi script mismatch");
   if (language === "Arabic" && arabicLetters === 0 && value.length > 20) issues.push("Arabic script mismatch");
-  if (/([\\p{L}\\p{N}]+(?:\\s+[\\p{L}\\p{N}]+){2,8})\\s+\\1/iu.test(value)) issues.push("repeated phrase");
-  const words = value.toLocaleLowerCase().match(/[\\p{L}\\p{N}]+/gu) || [];
+  if (/([\p{L}\p{N}]+(?:\s+[\p{L}\p{N}]+){2,8})\s+\1/iu.test(value)) issues.push("repeated phrase");
+  const words = value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
   if (words.length >= 18) {
     const counts = new Map(); words.forEach(word => counts.set(word, (counts.get(word) || 0) + 1));
     if ([...counts.values()].some(count => count >= 8)) issues.push("excessive repeated word");
   }
-  if (value.length > 100 && /(?:\\b[a-z]{1,3}\\s+){2,}[a-z]{1,5}[?!.]?$/i.test(value)) issues.push("broken trailing fragment");
+  if (value.length > 100 && /(?:\b[a-z]{1,3}\s+){2,}[a-z]{1,5}[?!.]?$/i.test(value)) issues.push("broken trailing fragment");
   return issues;
 }
 function extractAssistantText(result) {
