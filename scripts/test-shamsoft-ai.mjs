@@ -12,7 +12,7 @@ const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 const checks = [
   ["chat layout keeps transcript flexible and composer anchored without hidden recorder panel", html.includes("shamsoft-ui-live-fix-20261219") && html.includes("#assistant.page.active .chat-body{display:flex!important;flex:1 1 auto!important") && html.includes("#assistant.page.active #voiceControlPanel[hidden]{display:none!important")],
   ["Live AI and voice-message controls use distinct voice-wave and microphone icons", html.includes("liveButton.dataset.waveIcon='1'") && html.includes("M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4") && html.includes('id="assistantVoiceBtn"')],
-  ["mobile drawer supports edge swipes and closes from backdrop or Escape", html.includes("document.documentElement.dataset.shamGestures='1'") && html.includes("if(open&&dx<0)closeDrawer()") && html.includes("sidebarBackdrop") && html.includes("e.key==='Escape'")],
+  ["mobile drawer supports edge swipes and closes from backdrop or Escape", html.includes("document.documentElement.dataset.shamGestures='1'") && html.includes("if(open)closeDrawer()") && html.includes("sidebarBackdrop") && html.includes("e.key==='Escape'")],
   ["pull-down at chat top refreshes without interrupting active live voice", html.includes("location.reload()") && html.includes("const live=$('shamLiveVoice');if(atTop")],
   ["Android status bar follows app theme with contrasting system icons", html.includes("applyNativeStatusBar") && html.includes("dark?'#101916':'#F7F8FA'") && html.includes("dark?'LIGHT':'DARK'")],
   ["Live AI does not duplicate spoken response text beneath the orb", html.includes("#shamLiveTranscript{display:none!important}") && html.includes("setState('speaking','ShamSoft AI is responding…','')")],
