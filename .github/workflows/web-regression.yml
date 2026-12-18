@@ -1,0 +1,26 @@
+name: ShamSoft AI Web Regression Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [ai-executive-v1]
+    paths:
+      - 'ai-executive/index.html'
+      - 'functions/api/**'
+      - 'scripts/test-shamsoft-ai.mjs'
+      - '.github/workflows/web-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend JavaScript syntax
+        run: node --check 'functions/api/[[path]].js'
+      - name: Run ShamSoft AI regression tests
+        run: node scripts/test-shamsoft-ai.mjs
