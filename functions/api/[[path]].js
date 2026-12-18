@@ -1,6 +1,13 @@
 const enc = new TextEncoder();
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 function detectReplyLanguage(message, requested = "auto") {
+  const value = String(message || "").normalize("NFC");
+  const explicitTargets = [...value.matchAll(/\\b(?:in|into|reply(?:\\s+in)?|answer(?:\\s+in)?|write(?:\\s+in)?|speak(?:\\s+in)?|respond(?:\\s+in)?)\\s+(roman\\s+urdu|urdu|hindi|arabic|english)\\b|\\b(roman\\s+urdu|urdu|hindi|arabic|english)\\s+(?:mein|me|in)\\b/giu)];
+  if (explicitTargets.length) {
+    const target = (explicitTargets[explicitTargets.length - 1][1] || explicitTargets[explicitTargets.length - 1][2]).toLowerCase();
+    if (/roman\\s*urdu/.test(target)) return "Roman Urdu";
+    return target[0].toUpperCase() + target.slice(1);
+  }
   const preference = String(requested || "auto").trim().toLowerCase();
   if (preference && preference !== "auto") {
     if (/roman\\s*urdu/.test(preference)) return "Roman Urdu";
@@ -10,7 +17,6 @@ function detectReplyLanguage(message, requested = "auto") {
     if (/english/.test(preference)) return "English";
     return String(requested).trim().slice(0, 40);
   }
-  const value = String(message || "").normalize("NFC");
   if (/[ऀ-ॿ]/u.test(value)) return "Hindi";
   if (/[؀-ۿݐ-ݿ]/u.test(value)) return /[ٹڈڑںھہےچژگپۀہۂے]/u.test(value) ? "Urdu" : "Arabic";
   const markers = (value.toLowerCase().match(/\\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\\b/gu) || [];
