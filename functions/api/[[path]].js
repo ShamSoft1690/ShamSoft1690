@@ -431,6 +431,10 @@ export async function onRequest({ request, env, waitUntil }) {
       else if (/^hi|hindi/.test(detectedSpeechLanguage)) responseLanguage = "Hindi";
       else if (/^ar|arabic/.test(detectedSpeechLanguage)) responseLanguage = "Arabic";
       else if (/^en|english/.test(detectedSpeechLanguage)) responseLanguage = "English";
+      else if (detectedSpeechLanguage && detectedSpeechLanguage !== "auto") {
+        try { responseLanguage = new Intl.DisplayNames(["en"], {type:"language"}).of(detectedSpeechLanguage) || detectedSpeechLanguage; }
+        catch { responseLanguage = detectedSpeechLanguage; }
+      }
       return json({ok:true,text:transcript,model:"@cf/openai/whisper-large-v3-turbo",language:detectedSpeechLanguage||"auto",response_language:responseLanguage});
     }
     if (path === "assistant/tts" && method === "POST") {
