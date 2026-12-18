@@ -19,7 +19,7 @@ function detectReplyLanguage(message, requested = "auto") {
   }
   if (/[ऀ-ॿ]/u.test(value)) return "Hindi";
   if (/[؀-ۿݐ-ݿ]/u.test(value)) return /[ٹڈڑںھہےچژگپۀہۂے]/u.test(value) ? "Urdu" : "Arabic";
-  const markers = (value.toLowerCase().match(/\\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\\b/gu) || [];
+  const markers = value.toLowerCase().match(/\\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\\b/gu) || [];
   return markers.length >= 2 ? "Roman Urdu" : "English";
 }
 function responseQualityIssues(reply, language) {
