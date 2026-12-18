@@ -421,7 +421,16 @@ export async function onRequest({ request, env, waitUntil }) {
       });
       const transcript = String(result?.text || result?.transcription_info?.text || "").trim();
       if (!transcript) return json({error:"No clear speech was detected. Please record again."},422);
-      return json({ok:true,text:transcript,model:"@cf/openai/whisper-large-v3-turbo",language:"auto"});
+      const detectedSpeechLanguage = String(result?.transcription_info?.language || result?.language || "").toLowerCase();
+      const transcriptHasUrduScript = /[؀-ۿݐ-ݿ]/u.test(transcript);
+      const transcriptHasLatin = /[A-Za-z]/u.test(transcript);
+      const romanUrduMarkers = (transcript.toLowerCase().match(/\\b(?:main|mein|mujhe|aap|kya|kyun|kaise|hai|hain|nahi|haan|karna|raha|rahi|mera|meri|aur|batao|samjhao)\\b/gu) || []).length;
+      let responseLanguage = "auto";
+      if (/^ur|urdu/.test(detectedSpeechLanguage)) responseLanguage = transcriptHasUrduScript ? "Urdu" : (transcriptHasLatin && romanUrduMarkers >= 2 ? "Roman Urdu" : "Urdu");
+      else if (/^hi|hindi/.test(detectedSpeechLanguage)) responseLanguage = "Hindi";
+      else if (/^ar|arabic/.test(detectedSpeechLanguage)) responseLanguage = "Arabic";
+      else if (/^en|english/.test(detectedSpeechLanguage)) responseLanguage = "English";
+      return json({ok:true,text:transcript,model:"@cf/openai/whisper-large-v3-turbo",language:detectedSpeechLanguage||"auto",response_language:responseLanguage});
     }
     if (path === "assistant/tts" && method === "POST") {
       if (!env.INWORLD_API_KEY) return json({error:"Expressive multilingual voice is not configured yet. Add INWORLD_API_KEY in Cloudflare Pages secrets."},503);
