@@ -2379,12 +2379,14 @@ async function buildPromptArtifact(kind,reply,original){
 }
 function detectShamsoftReplyLanguage(value){
  const text=String(value||'').normalize('NFC').trim();if(!text)return 'auto';
+ const explicit=[...text.matchAll(/\\b(?:in|into|reply(?:\\s+in)?|answer(?:\\s+in)?|write(?:\\s+in)?|speak(?:\\s+in)?|respond(?:\\s+in)?)\\s+(roman\\s+urdu|urdu|hindi|arabic|english)\\b|\\b(roman\\s+urdu|urdu|hindi|arabic|english)\\s+(?:mein|me|in)\\b/giu)];
+ if(explicit.length){const target=(explicit[explicit.length-1][1]||explicit[explicit.length-1][2]).toLowerCase();return /roman\\s*urdu/.test(target)?'Roman Urdu':target[0].toUpperCase()+target.slice(1);}
  const devanagari=(text.match(/[ऀ-ॿ]/gu)||[]).length,arabic=(text.match(/[؀-ۿݐ-ݿ]/gu)||[]).length,latin=(text.match(/[A-Za-z]/gu)||[]).length;
  if(devanagari>0&&devanagari>=arabic)return 'Hindi';
  if(arabic>0&&arabic>=latin)return /[ٹڈڑںھہےچژگپۀہۂے]/u.test(text)?'Urdu':'Arabic';
- const markers=(text.toLowerCase().match(/\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|tumhein|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\b/gu)||[]).length;
+ const markers=(text.toLowerCase().match(/\\b(?:main|mein|mujhe|mujhay|mujh|aap|ap|tum|tumhein|kya|kia|kyun|kaise|kaisay|hai|hain|hoon|hun|nahi|nahin|haan|han|acha|achha|theek|karna|krna|karo|raha|rahi|rahe|mera|meri|mere|apka|aapka|ka|ki|ke|ko|se|liye|aur|batao|samjhao|masla|madad|shukriya|zaroor|chahiye|sakta|sakti|gaya|gayi)\\b/gu)||[];
  const words=(text.match(/[A-Za-z]+/g)||[]).length;
- return markers>=2||(markers===1&&words<=8)?'Roman Urdu':'English';
+ return markers.length>=2||(markers.length===1&&words<=8)?'Roman Urdu':'English';
 }
 async function sendAssistant(){
  const el=document.getElementById("assistantInput"),message=el.value.trim();if(!message&&!selectedImage)return;const send=document.getElementById("assistantSend");if(send.disabled)return;
