@@ -2770,7 +2770,7 @@ function printStudioPdf(){
   shell.style.minHeight='0';shell.style.height='100%';shell.style.display='flex';shell.style.flexDirection='column';
   body.style.flex='1 1 auto';body.style.minHeight='0';body.style.height='auto';
   composer.style.flex='0 0 auto';composer.style.marginTop='auto';
-  page.querySelectorAll('.assistant-message-content').forEach(node=>{const value=node.textContent||'';if(/[\\u0600-\\u06ff\\u0750-\\u077f]/u.test(value)){node.dir='rtl';node.classList.add('sham-rtl-text')}else{node.dir='auto';node.classList.remove('sham-rtl-text')}});\n  const recorder=$('voiceControlPanel');if(recorder?.hidden){recorder.style.display='none';recorder.style.position='absolute'}
+  page.querySelectorAll('.assistant-message-content').forEach(node=>{const value=node.textContent||'';if(/[؀-ۿݐ-ݿ]/u.test(value)){node.dir='rtl';node.classList.add('sham-rtl-text')}else{node.dir='auto';node.classList.remove('sham-rtl-text')}});\n  const recorder=$('voiceControlPanel');if(recorder?.hidden){recorder.style.display='none';recorder.style.position='absolute'}
   const liveButton=$('liveVoiceOpenBtn');
   if(liveButton&&!liveButton.dataset.waveIcon){
    liveButton.dataset.waveIcon='1';
