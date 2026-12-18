@@ -1992,7 +1992,7 @@ html[data-theme="dark"] #appShell #assistant.page.active #voiceControlPanel .voi
       <input id="imageInput" type="file" accept="image/*" hidden onchange="previewImage(event)">
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden onchange="previewImage(event)">
       <textarea class="chat-input" id="assistantInput" rows="1" spellcheck="true" autocorrect="on" autocapitalize="sentences" dir="auto" placeholder="Message ShamSoft AI…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAssistant()}" oninput="autoResize(this)"></textarea>
-      <button type="button" class="chat-icon-btn chat-mic-btn" id="assistantVoiceBtn" onclick="toggleVoice()" title="Voice input" aria-label="Start voice input">
+      <button type="button" class="chat-icon-btn chat-mic-btn" id="assistantVoiceBtn" onclick="toggleVoice(event)" title="Voice input" aria-label="Start voice input">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path></svg>
       </button>
       <button type="button" class="chat-icon-btn" id="liveVoiceOpenBtn" onclick="startShamLiveVoice()" title="Start live voice conversation" aria-label="Start live voice conversation">
@@ -2497,7 +2497,7 @@ async function startVoiceWave(){
 }
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),pauseLabel=panel?.querySelector('.voice-pause-label'),pauseIcon=panel?.querySelector('.voice-pause-icon'),mic=document.getElementById('assistantVoiceBtn');
- if(panel){panel.hidden=mode==='off';panel.dataset.state=mode}
+ if(panel){panel.hidden=mode==='off';panel.dataset.state=mode;panel.setAttribute('aria-hidden',String(mode==='off'))}
  if(label)label.textContent=mode==='starting'?'Starting microphone…':mode==='paused'?'Paused':mode==='error'?'Microphone unavailable':mode==='off'?'':'Recording';
  if(pause){if(pauseLabel)pauseLabel.textContent=mode==='paused'?'Resume':'Pause';if(pauseIcon)pauseIcon.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title);pause.disabled=mode==='starting'||mode==='error'}
  const wave=document.getElementById('voiceWaveform');if(wave)wave.classList.toggle('paused',mode!=='listening');
@@ -2514,7 +2514,8 @@ function appendVoiceText(text){
 function getNativeSpeechRecognition(){const cap=window.Capacitor;if(!cap?.isNativePlatform?.())return null;if(cap.Plugins?.SpeechRecognition)return cap.Plugins.SpeechRecognition;if(typeof cap.registerPlugin==='function'){window.__ssSpeechRecognitionPlugin=window.__ssSpeechRecognitionPlugin||cap.registerPlugin('SpeechRecognition');return window.__ssSpeechRecognitionPlugin;}return null;}
 
 function selectedVoiceLanguage(){return 'auto'}
-async function toggleVoice(){
+async function toggleVoice(event){
+ if(!event||event.isTrusted!==true)return;
  if(voiceActive)return stopVoice();
  if(voiceStartPromise)return voiceStartPromise;
  voiceStartPromise=(async()=>{if(voicePaused){voicePaused=false;return startVoiceSegment(true)}return startVoiceSegment(false)})();
@@ -2736,13 +2737,34 @@ function exportStudioPptx(){
 function downloadProjectZip(kind){
  const raw=document.getElementById('creationProjectName').value.trim()||'My Mobile App',name=raw.replace(/[^a-z0-9-_ ]/gi,'').trim().slice(0,50)||'My App',pkg=document.getElementById('creationPackageId').value.trim()||'com.example.myapp',desc=document.getElementById('creationProjectDescription').value.trim()||'A starter application generated with ShamSoft AI.';
  if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*){1,5}$/.test(pkg)){studioStatus('Invalid package ID. Example: com.company.myapp',true);return;}
- const defaultHtml='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b776d"><link rel="manifest" href="manifest.webmanifest"><title>'+studioEsc(name)+'</title><link rel="stylesheet" href="style.css"></head><body><main><h1>'+studioEsc(name)+'</h1><p>'+studioEsc(desc)+'</p><button id="hello">Get started</button><p id="status" aria-live="polite"></p></main><script src="app.js"><\\/script></body></html>';const generated=document.getElementById('creationProjectCode').value.trim();const html=generated||defaultHtml;
+ const defaultHtml='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b776d"><link rel="manifest" href="manifest.webmanifest"><title>'+studioEsc(name)+'</title><link rel="stylesheet" href="style.css"></head><body><main><h1>'+studioEsc(name)+'</h1><p>'+studioEsc(desc)+'</p><button id="hello">Get started</button><p id="status" aria-live="polite"></p></main><script src="app.js"><\\/script>
+<style id="shamsoft-voice-ui-fix-v1">
+#voiceControlPanel[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+.sham-live-voice{isolation:isolate;overflow:hidden}
+.sham-live-orb{position:relative;isolation:isolate;width:min(70vw,330px);border:1px solid rgba(255,255,255,.58);background:radial-gradient(circle at 31% 24%,#e0fff2 0%,#9be9d0 12%,#48c5a8 31%,#168f87 55%,#12616b 77%,#102f48 100%);box-shadow:0 34px 90px rgba(12,105,97,.26),0 12px 30px rgba(17,81,84,.18),inset 12px 15px 34px rgba(255,255,255,.72),inset -24px -30px 52px rgba(5,39,61,.48),inset 0 0 0 7px rgba(255,255,255,.09);animation:shamOrbFloat 6s ease-in-out infinite}
+.sham-live-orb:before{content:"";position:absolute;inset:2%;z-index:2;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 29% 18%,rgba(255,255,255,.75),rgba(255,255,255,.2) 13%,transparent 34%),radial-gradient(ellipse at 70% 78%,rgba(3,35,58,.38),transparent 48%),linear-gradient(145deg,rgba(255,255,255,.2),transparent 38%,rgba(8,57,76,.15));box-shadow:inset 0 2px 8px rgba(255,255,255,.65),inset 0 -12px 26px rgba(5,37,55,.22)}
+.sham-live-orb:after{content:"";position:absolute;inset:11%;z-index:1;border:1px solid rgba(220,255,245,.3);border-radius:50%;box-shadow:0 0 22px rgba(185,255,237,.16),inset 0 0 24px rgba(255,255,255,.13);transform:rotate(-22deg) scaleY(.94);pointer-events:none}
+.sham-live-orb canvas{position:absolute;inset:0;z-index:3;filter:drop-shadow(0 0 10px rgba(226,255,246,.18))}
+.sham-live-voice[data-state="listening"] .sham-live-orb{box-shadow:0 34px 100px rgba(15,156,130,.34),inset 12px 15px 34px rgba(255,255,255,.72),inset -24px -30px 52px rgba(5,39,61,.48)}
+.sham-live-voice[data-state="speaking"] .sham-live-orb{filter:saturate(1.18);transform:scale(1.035)}
+.sham-live-voice[data-state="thinking"] .sham-live-orb{filter:hue-rotate(12deg) saturate(.86)}
+@keyframes shamOrbFloat{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -8px;rotate:2deg}}
+@media(prefers-reduced-motion:reduce){.sham-live-orb{animation:none}}
+</style>
+</body></html>';const generated=document.getElementById('creationProjectCode').value.trim();const html=generated||defaultHtml;
  const css='*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.5 system-ui,sans-serif;background:#f4f8f7;color:#172b29;display:grid;place-items:center;padding:24px}main{width:min(100%,620px);padding:32px;border-radius:24px;background:white;box-shadow:0 16px 50px #153d3518}button{border:0;border-radius:12px;padding:12px 20px;background:#0b776d;color:white;font-weight:700}';
  const js="document.getElementById('hello').addEventListener('click',()=>{document.getElementById('status').textContent='Your app starter is running.'});";
  const manifest=JSON.stringify({name:name,short_name:name.slice(0,12),start_url:'.',display:'standalone',background_color:'#f4f8f7',theme_color:'#0b776d'},null,2);
  const files=[{name:'index.html',content:html},{name:'style.css',content:css},{name:'app.js',content:js},{name:'manifest.webmanifest',content:manifest},{name:'README.md',content:'# '+name+'\n\n'+desc+'\n\nPackage ID: '+pkg+'\nGenerated by ShamSoft AI Creation Studio.\n\nOpen index.html in a browser or serve this folder with a static web server.'}];
  if(kind==='android'){files.push({name:'capacitor.config.json',content:JSON.stringify({appId:pkg,appName:name,webDir:'.',server:{androidScheme:'https'}},null,2)},{name:'ANDROID-BUILD.md',content:'# Android starter project\n\nThis is editable Capacitor-ready source, not a compiled APK.\n\nInstall Node.js and Android Studio. Install Capacitor packages, run npx cap add android and npx cap sync android, then open android in Android Studio, configure signing, build and test the APK. Review permissions and privacy before publishing.'},{name:'package.json',content:JSON.stringify({name:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-'),version:'1.0.0',private:true,scripts:{android:'npx cap open android',sync:'npx cap sync android'},dependencies:{'@capacitor/core':'^7.0.0','@capacitor/android':'^7.0.0'},devDependencies:{'@capacitor/cli':'^7.0.0'}},null,2)});}
- studioDownload(studioZip(files),(name.toLowerCase().replace(/[^a-z0-9-_]+/g,'-')||'project')+(kind==='android'?'-android-starter.zip':'-project.zip'));studioStatus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' created. APK not compiled.');
+ studioDownload(studioZip(files),(name.toLowerCase().replace(/[^a-z0-9-_]+/g,'-')||'project')+(kind==='android'?'-android-starter.zip':'-project.zip'));studioSt
+// Keep Voice Message closed unless the user explicitly taps its microphone.
+(function(){
+ const closeIdleVoicePanel=()=>{const panel=document.getElementById('voiceControlPanel');if(panel&&!voiceActive&&!voicePaused&&!voiceTranscribing){panel.hidden=true;panel.dataset.state='off';panel.setAttribute('aria-hidden','true');}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',closeIdleVoicePanel,{once:true});else closeIdleVoicePanel();
+ window.addEventListener('pagehide',()=>{voiceDiscardRequested=true;if(voiceRecorder&&voiceRecorder.state!=='inactive'){try{voiceRecorder.stop()}catch(_){}}else{voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;}closeIdleVoicePanel();});
+})();
+atus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' created. APK not compiled.');
 }
 </script><style id="shamsoft-android-dark-chat-language-v5">
 @media(max-width:900px){
