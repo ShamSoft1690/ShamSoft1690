@@ -724,7 +724,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
             }],
             ["Quran Foundation", async () => {
               if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
-              const qfClean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim();
+              const qfClean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
               const catalogs = await qfResources(env);
               const translations = catalogs.translations?.translations || [];
               const tafsirs = catalogs.tafsirs?.tafsirs || [];
@@ -741,12 +741,12 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
               const translationIds = [urduTranslation?.id, englishTranslation?.id].filter((id,index,all)=>id&&all.indexOf(id)===index);
               const tafsirIds = [urduTafsir?.id].filter(Boolean);
               const romanTopicMap = [
-                [/\\b(sabr|sabar|patience|mushkil waqt|azmaish)\\b/i,"صبر"],[/\\b(namaz|salah|salat)\\b/i,"الصلاة"],[/\\b(roza|rozay|fasting)\\b/i,"الصيام"],[/\\b(zakat|sadqa|charity)\\b/i,"الزكاة"],[/\\b(walidain|maa baap|parents)\\b/i,"الوالدين"],[/\\b(nikah|shadi|marriage)\\b/i,"النكاح"],[/\\b(talaq|divorce)\\b/i,"الطلاق"],[/\\b(wirasat|warasat|inheritance)\\b/i,"الميراث"],[/\\b(sood|sud|interest|riba)\\b/i,"الربا"],[/\\b(ghibat|backbiting)\\b/i,"الغيبة"],[/\\b(jhoot|lie|lying)\\b/i,"الكذب"],[/\\b(shukr|shukar|gratitude)\\b/i,"الشكر"],[/\\b(dua|duain|supplication)\\b/i,"الدعاء"],[/\\b(ilm|knowledge)\\b/i,"العلم"],[/\\b(insaf|justice)\\b/i,"العدل"],[/\\b(zulm|oppression)\\b/i,"الظلم"],[/\\b(hijab|parda|modesty)\\b/i,"الحجاب"],[/\\b(rehmat|rahmat|mercy)\\b/i,"الرحمة"],[/\\b(maafi|forgiveness)\\b/i,"المغفرة"],[/\\b(qiyamat|akhirat|hereafter)\\b/i,"الآخرة"]
+                [/\b(sabr|sabar|patience|mushkil waqt|azmaish)\b/i,"صبر"],[/\b(namaz|salah|salat)\b/i,"الصلاة"],[/\b(roza|rozay|fasting)\b/i,"الصيام"],[/\b(zakat|sadqa|charity)\b/i,"الزكاة"],[/\b(walidain|maa baap|parents)\b/i,"الوالدين"],[/\b(nikah|shadi|marriage)\b/i,"النكاح"],[/\b(talaq|divorce)\b/i,"الطلاق"],[/\b(wirasat|warasat|inheritance)\b/i,"الميراث"],[/\b(sood|sud|interest|riba)\b/i,"الربا"],[/\b(ghibat|backbiting)\b/i,"الغيبة"],[/\b(jhoot|lie|lying)\b/i,"الكذب"],[/\b(shukr|shukar|gratitude)\b/i,"الشكر"],[/\b(dua|duain|supplication)\b/i,"الدعاء"],[/\b(ilm|knowledge)\b/i,"العلم"],[/\b(insaf|justice)\b/i,"العدل"],[/\b(zulm|oppression)\b/i,"الظلم"],[/\b(hijab|parda|modesty)\b/i,"الحجاب"],[/\b(rehmat|rahmat|mercy)\b/i,"الرحمة"],[/\b(maafi|forgiveness)\b/i,"المغفرة"],[/\b(qiyamat|akhirat|hereafter)\b/i,"الآخرة"]
               ];
               const topicTerms = romanTopicMap.filter(([pattern])=>pattern.test(message)).map(([,term])=>term);
               const queries = [...new Set([q, ...topicTerms].map(x=>String(x||"").trim()).filter(Boolean))].slice(0,3);
               const verseKeys = new Set();
-              const explicitRefs = [...message.matchAll(/(?:\\b(?:surah|surat|sura|ayah|ayat|verse)\\s*)?(\\d{1,3})\\s*[:/]\\s*(\\d{1,3})\\b/gi)];
+              const explicitRefs = [...message.matchAll(/(?:\b(?:surah|surat|sura|ayah|ayat|verse)\s*)?(\d{1,3})\s*[:/]\s*(\d{1,3})\b/gi)];
               for (const m of explicitRefs) {
                 const chapter=Number(m[1]), ayah=Number(m[2]);
                 if(chapter>=1&&chapter<=114&&ayah>=1&&ayah<=286)verseKeys.add(chapter+":"+ayah);
@@ -758,7 +758,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
                   const data=await qfApi(env,"/search/api/v1/search?"+params.toString());
                   for(const verse of (data?.result?.verses||[])){
                     const key=String(verse.key||verse.verse_key||"");
-                    if(/^\\d{1,3}:\\d{1,3}$/.test(key))verseKeys.add(key);
+                    if(/^\d{1,3}:\d{1,3}$/.test(key))verseKeys.add(key);
                     if(verseKeys.size>=4)break;
                   }
                 } catch(error){console.warn("Quran Foundation search query unavailable",String(error?.message||error));}
@@ -842,7 +842,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
           ];
           const queryText = message.toLowerCase();
           const isHadithQuery = /\b(hadith|hadees|sunnah|bukhari|muslim|tirmidhi|abudawud|nasai|ibn.?majah|fiqh|fatwa)\b/.test(queryText);
-          const isQuranQuery = /\\b(quran|quraan|koran|qurani|ayah|ayat|ayaat|surah|sura|surat|verse|tafsir|tafseer|tilawat|recitation|quran ke mutabiq|quran kay mutabiq|quran mein|quran me|quran ke hawale|quran ke hawalay|quranic|islamic ruling|islamic view)\\b/i.test(queryText) || /قرآن|آیت|سورہ|تلاوت|تفسیر|ترجمہ|اسلامی حکم/.test(message);
+          const isQuranQuery = /\b(quran|quraan|koran|qurani|ayah|ayat|ayaat|surah|sura|surat|verse|tafsir|tafseer|tilawat|recitation|quran ke mutabiq|quran kay mutabiq|quran mein|quran me|quran ke hawale|quran ke hawalay|quranic|islamic ruling|islamic view)\b/i.test(queryText) || /قرآن|آیت|سورہ|تلاوت|تفسیر|ترجمہ|اسلامی حکم/.test(message);
           const isMedicalQuery = /\b(medical|medicine|medication|symptom|diagnosis|treatment|disease|health|doctor|clinical|drug|vaccine)\b/.test(queryText);
           const isNewsQuery = /\b(latest|current|recent|today|news|breaking|this week|this month)\b/.test(queryText);
           const isResearchQuery = /\b(research|study|studies|paper|papers|academic|scientific|citation|references)\b/.test(queryText);
@@ -886,9 +886,9 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
           : "MEMBER. This account has member-level access only. Do not provide owner-only controls, project administration, or approval decisions.");
         const verifiedQuranSources = sources.filter(source => source.site === "Quran Foundation" && String(source.type || "").includes("Verified Quran"));
         if (verifiedQuranSources.length) {
-          messages[0].content += "\\n\\nVERIFIED QURAN FOUNDATION MATERIAL: The following Quranic Arabic, translations and tafsir excerpts were retrieved from Quran Foundation's official APIs. Treat each as source material, not model memory. Preserve Arabic exactly; do not rewrite the vetted translation. Clearly label translation and tafsir separately, identify every quoted verse by its exact surah:ayah key, and cite its quran.com URL. Never infer that a tafsir excerpt proves a broader ruling. If scholars differ or the supplied material is insufficient, state that clearly and do not invent a reference.\\n" + verifiedQuranSources.map(x => x.title + " — " + x.snippet + " (" + x.url + ")").join("\\n");
+          messages[0].content += "\n\nVERIFIED QURAN FOUNDATION MATERIAL: The following Quranic Arabic, translations and tafsir excerpts were retrieved from Quran Foundation's official APIs. Treat each as source material, not model memory. Preserve Arabic exactly; do not rewrite the vetted translation. Clearly label translation and tafsir separately, identify every quoted verse by its exact surah:ayah key, and cite its quran.com URL. Never infer that a tafsir excerpt proves a broader ruling. If scholars differ or the supplied material is insufficient, state that clearly and do not invent a reference.\n" + verifiedQuranSources.map(x => x.title + " — " + x.snippet + " (" + x.url + ")").join("\n");
         } else if (isQuranQuery) {
-          messages[0].content += "\\n\\nQURAN SOURCE SAFETY: No verified Quran Foundation verse/translation/tafsir result was retrieved for this request. Do not quote Arabic from memory, invent an ayah number, or claim a translation/tafsir is verified. Give only cautious general context and explicitly say the exact reference needs verification.";
+          messages[0].content += "\n\nQURAN SOURCE SAFETY: No verified Quran Foundation verse/translation/tafsir result was retrieved for this request. Do not quote Arabic from memory, invent an ayah number, or claim a translation/tafsir is verified. Give only cautious general context and explicitly say the exact reference needs verification.";
         }
         if (sources.length) {
           messages[0].content += "\n\nFEDERATED REFERENCE SEARCH: These are results from multiple independent public source networks (encyclopedic knowledge, news, academic research, technical Q&A and community discussions). Prefer authoritative/relevant sources, distinguish primary research from community opinion, note publication dates where relevant, and cite source titles/URLs in your answer. Search coverage is broad but not exhaustive and providers may fail or rate-limit.\n" +
