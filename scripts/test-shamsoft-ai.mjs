@@ -112,6 +112,7 @@ const checks = [
   ["final voice recorder styling overrides legacy important chat rules", html.includes("shamsoft-voice-message-final-override") && html.includes("#appShell #assistant.page.active #voiceControlPanel.voice-control-panel") && html.includes("flex-direction:column!important") && html.includes("grid-template-columns:48px minmax(0,1fr) 48px!important")],
   ["Whisper prompt preserves Pakistani Roman Urdu in Latin script and prevents Hindi script substitution", api.includes("write the Urdu words in Latin/Roman Urdu letters") && api.includes("NOT Devanagari Hindi") && api.includes("for Arabic use Arabic script")],
   ["chat response language is automatically detected from each typed prompt", html.includes("response_language:detectShamsoftReplyLanguage(message)") && html.includes("function detectShamsoftReplyLanguage(value)") && !html.includes("shamsoft-ai-reply-language")],
+  ["explicit requested output language overrides the language of the command in the UI", html.includes("explicit.length") && html.includes("Roman Urdu") && html.includes("target[0].toUpperCase()")],
   ["Capacitor 7 native speech plugin is installed", fs.readFileSync("package.json","utf8").includes('"@capacitor-community/speech-recognition": "7.0.1"')],
   ["Push and local notification plugins are installed", fs.readFileSync("package.json","utf8").includes('"@capacitor/push-notifications"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/local-notifications"')],
   ["Camera, network and filesystem plugins are installed", fs.readFileSync("package.json","utf8").includes('"@capacitor/camera"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/network"') && fs.readFileSync("package.json","utf8").includes('"@capacitor/filesystem"')],
@@ -145,6 +146,8 @@ checks.push(
 const helperSource = api.slice(api.indexOf("function detectReplyLanguage"), api.indexOf("function extractAssistantText"));
 const languageTools = vm.runInNewContext(helperSource + ";({detectReplyLanguage,responseQualityIssues})");
 assert.equal(languageTools.detectReplyLanguage("مچھلی فرائی کی ترکیب اردو میں"), "Urdu");
+assert.equal(languageTools.detectReplyLanguage("Fish fry recipe in Urdu", "English"), "Urdu");
+assert.equal(languageTools.detectReplyLanguage("Tell me in Roman Urdu", "English"), "Roman Urdu");
 assert.equal(languageTools.detectReplyLanguage("Mujhe fish fry ki recipe Urdu mein batao"), "Roman Urdu");
 assert.equal(languageTools.detectReplyLanguage("मुझे मछली फ्राई की रेसिपी बताओ"), "Hindi");
 assert.ok(languageTools.responseQualityIssues("यह اردو جواب ہے", "Urdu").includes("wrong Urdu script"));
