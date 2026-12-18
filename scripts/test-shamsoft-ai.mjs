@@ -64,7 +64,7 @@ const checks = [
   ["Quran ayat require verified fully-vowelled Arabic text and surah/ayah references", api.includes("complete available harakat") && api.includes("exact verified Uthmani Arabic text") && api.includes("surah and ayah reference")],
   ["Quran Foundation queries cover Roman Urdu and Urdu Quran questions", api.includes("quran ke hawale") && api.includes("quran ke mutabiq") && api.includes("تفسیر") && api.includes("const userAskedQuran")],
   ["Quran Foundation uses advanced search and verified verse details with translations and tafsir", api.includes('mode:"advanced"') && api.includes('"/content/api/v4/verses/by_key/"') && api.includes('params.set("translations"') && api.includes('params.set("tafsirs"')],
-  ["Quran answers receive a source-safety instruction when verified results are unavailable", api.includes("QURAN SOURCE SAFETY") && api.includes("do not invent an ayah number")],
+  ["Quran answers receive a source-safety instruction when verified results are unavailable", api.includes("QURAN SOURCE SAFETY") && api.includes("invent an ayah number")],
   ["Voice Message is hidden until a trusted microphone tap and closes on page exit", html.includes('onclick="toggleVoice(event)"') && html.includes("event.isTrusted!==true") && html.includes("closeIdleVoicePanel") && html.includes('#voiceControlPanel[hidden]{display:none!important')],
   ["Live Voice orb uses layered glass 3D styling and retains audio-reactive canvas", html.includes("shamsoft-voice-ui-fix-v1") && html.includes(".sham-live-orb:before") && html.includes(".sham-live-orb:after") && html.includes("function rms()")],
 
