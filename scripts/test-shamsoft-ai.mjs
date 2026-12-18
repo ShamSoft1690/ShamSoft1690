@@ -129,7 +129,7 @@ const checks = [
   ["native network status monitor displays an offline recovery screen", html.includes("shamsoft-native-network-recovery-v1") && html.includes("networkStatusChange") && html.includes("Retry connection")],
   ["AI answer quality prompt explicitly requires complete goal-focused responses", api.includes("0.1 Answer quality: Understand the user's actual goal")],
   ["conversation history uses stable ordering and a longer context window", api.includes("ORDER BY created_at DESC,rowid DESC LIMIT 30")],
-  ["Live Voice is a separate mode and leaves the existing voice-message recorder available", html.includes('id="liveVoiceOpenBtn"') && html.includes('id="voiceControlPanel"') && html.includes("function toggleVoice()")],
+  ["Live Voice is a separate mode and leaves the existing voice-message recorder available", html.includes('id="liveVoiceOpenBtn"') && html.includes('id="voiceControlPanel"') && html.includes("function toggleVoice(event)")],
   ["Live Voice uses real microphone capture and audio-level reactive animation", html.includes("function beginSegment()") && html.includes("createMediaStreamSource(state.stream)") && html.includes("function rms()")],
   ["Live Voice uses automatic Whisper transcription and the existing authenticated assistant endpoint", html.includes("api('assistant/transcribe'") && html.includes("await sendAssistant()")],
   ["Live Voice uses configured Inworld TTS and supports spoken interruption", html.includes("api('assistant/tts'") && html.includes("state.tts.pause()") && html.includes("window.stopShamLiveVoice=function")],
