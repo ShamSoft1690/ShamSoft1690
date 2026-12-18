@@ -2748,7 +2748,7 @@ function printStudioPdf(){
 #assistant.page.active .chat-messages:empty{display:none!important}
 #assistant.page.active .chat-message-content:lang(ur),#assistant.page.active .assistant-message-content:lang(ur),
 #assistant.page.active .chat-message-content:lang(ar),#assistant.page.active .assistant-message-content:lang(ar),
-#assistant.page.active [dir="rtl"] .assistant-message-content{font-size:.94em!important;line-height:1.85!important}
+#assistant.page.active [dir="rtl"] .assistant-message-content,#assistant.page.active .assistant-message-content.sham-rtl-text{font-size:.94em!important;line-height:1.85!important}
 #assistant.page.active #liveVoiceOpenBtn{display:inline-flex!important;align-items:center!important;justify-content:center!important}
 #assistant.page.active #liveVoiceOpenBtn svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 #assistant.page.active #liveVoiceOpenBtn svg path{d:path("M3 10v4 M7 6v12 M11 3v18 M15 7v10 M19 10v4")!important}
@@ -2770,7 +2770,7 @@ function printStudioPdf(){
   shell.style.minHeight='0';shell.style.height='100%';shell.style.display='flex';shell.style.flexDirection='column';
   body.style.flex='1 1 auto';body.style.minHeight='0';body.style.height='auto';
   composer.style.flex='0 0 auto';composer.style.marginTop='auto';
-  const recorder=$('voiceControlPanel');if(recorder?.hidden){recorder.style.display='none';recorder.style.position='absolute'}
+  page.querySelectorAll('.assistant-message-content').forEach(node=>{const value=node.textContent||'';if(/[\\u0600-\\u06ff\\u0750-\\u077f]/u.test(value)){node.dir='rtl';node.classList.add('sham-rtl-text')}else{node.dir='auto';node.classList.remove('sham-rtl-text')}});\n  const recorder=$('voiceControlPanel');if(recorder?.hidden){recorder.style.display='none';recorder.style.position='absolute'}
   const liveButton=$('liveVoiceOpenBtn');
   if(liveButton&&!liveButton.dataset.waveIcon){
    liveButton.dataset.waveIcon='1';
