@@ -51,6 +51,7 @@ const checks = [
   ["assistant read-aloud sends detected message language to TTS", html.includes("language_hint:detectShamsoftReplyLanguage(value)") && api.includes('const languageHint = String(input.language_hint || "auto")')],
   ["Roman Urdu voice synthesis uses Pakistani pronunciation guidance", api.includes("The text is Pakistani Roman Urdu; use Pakistani Urdu pronunciation, not Hindi.")],
   ["chat input enables native spelling and keyboard suggestions", html.includes('spellcheck="true"') && html.includes('autocorrect="on"') && html.includes('autocapitalize="sentences"') && html.includes('dir="auto"')],
+  ["hidden app shell stays hidden behind login and setup screens", html.includes('#appShell[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}')],
   ["authenticated app hides pre-login logo strip", html.includes('#preLoginGate[hidden]{display:none!important}')],
   ["sent message controls are visually outside the user bubble", html.includes('#assistant.page.active .assistant-message.user .assistant-message-content{') && html.includes('#assistant.page.active .assistant-message.user .message-actions{')],
   ["long-press and context menu expose prompt editing", html.includes("touchstart") && html.includes("function showUserMessageMenu") && html.includes("contextmenu")],
