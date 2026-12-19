@@ -200,6 +200,20 @@ function extractQuranReferences(text) {
   }
   return [...refs];
 }
+async function runAiWithTimeout(ai, model, input, timeoutMs = 20000) {
+  let timer;
+  try {
+    return await Promise.race([
+      ai.run(model, input),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("AI service timed out after " + Math.round(timeoutMs / 1000) + " seconds. Please retry.")), timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function getVerifiedQuranRecitations(env, reply) {
   const references = extractQuranReferences(reply);
   if (!references.length || !env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) return [];
@@ -412,7 +426,7 @@ export async function onRequest({ request, env, waitUntil }) {
         return json({error:"Valid audio recording required (maximum 8 MB)."},400);
       }
       failureStage = "assistant_speech_transcription";
-      const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+      const result = await runAiWithTimeout(env.AI, "@cf/openai/whisper-large-v3-turbo", {
         audio,
         task:"transcribe",
         vad_filter:true,
@@ -597,7 +611,7 @@ export async function onRequest({ request, env, waitUntil }) {
       if (!env.AI || typeof env.AI.run !== "function") return json({error:"Image editing is unavailable because the AI service is not connected."},503);
       if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
       failureStage = "image_edit_inference";
-      const result = await env.AI.run("black-forest-labs/flux-1-kontext-pro", {prompt, input_image:imageDataUrl, output_format:"png"});
+      const result = await runAiWithTimeout(env.AI, "black-forest-labs/flux-1-kontext-pro", {prompt, input_image:imageDataUrl, output_format:"png"});
       let image = result?.image || result?.result?.image || "";
       if (!image && result?.data) image = result.data;
       if (typeof image !== "string" || !image) throw new Error("The image model returned no image.");
@@ -685,7 +699,7 @@ export async function onRequest({ request, env, waitUntil }) {
         failureStage = "image_generation";
         const imgPrompt = message.replace(/^(?:please\s+)?(?:(?:create|generate|make|draw|show)\s+(?:an?\s+)?(?:image|picture|photo|illustration)\s*(?:of|for|showing)?\s*|(?:image|tasveer|photo)\s*(?:bana(?:o|do)?|generate\s*karo)\s*|tasveer\s*bana(?:o|do)?\s*)/i, "").trim() || message;
         try {
-          const imgResult = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: imgPrompt.slice(0, 2048) });
+          const imgResult = await runAiWithTimeout(env.AI, "@cf/black-forest-labs/flux-1-schnell", { prompt: imgPrompt.slice(0, 2048) });
           let b64 = null;
           if (typeof imgResult === "string") b64 = imgResult;
           else if (imgResult?.image) b64 = imgResult.image;
@@ -975,7 +989,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
 
         let result;
         try {
-          result = await env.AI.run(modelId, {
+          result = await runAiWithTimeout(env.AI, modelId, {
             messages,
             max_completion_tokens: imageDataUrl ? 1000 : 2400,
             temperature: 0.45,
@@ -996,7 +1010,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
               }
               return m;
             }) : messages;
-            result = await env.AI.run(fallbackTextModel, { messages: fallbackMessages, max_tokens: imageDataUrl ? 900 : 1500, temperature: 0.4, top_p: 0.9 });
+            result = await runAiWithTimeout(env.AI, fallbackTextModel, { messages: fallbackMessages, max_tokens: imageDataUrl ? 900 : 1500, temperature: 0.4, top_p: 0.9 });
             reply = extractAssistantText(result);
             if (!reply) {
               const keys = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
@@ -1024,7 +1038,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
             { role: "user", content: "Rewrite your immediately preceding answer from scratch. Preserve correct meaning and useful facts, but fix: " + qualityIssues.join(", ") + ". REQUIRED LANGUAGE AND SCRIPT: " + requestedLanguage + ". Use one consistent script, natural fluent wording, complete sentences, no duplicated phrases or words, no invented context, and clean formatting. Return only the corrected answer." }
           ]);
           try {
-            const repaired = await env.AI.run(modelUsed.includes("fallback") ? fallbackTextModel : modelId, {
+            const repaired = await runAiWithTimeout(env.AI, modelUsed.includes("fallback") ? fallbackTextModel : modelId, {
               messages: repairMessages,
               max_completion_tokens: imageDataUrl ? 1000 : 2400,
               temperature: 0.25,
