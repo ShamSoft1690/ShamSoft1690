@@ -2112,6 +2112,7 @@ async function api(path,options={}){
  const native=!!cap?.isNativePlatform?.();
  const headers={'content-type':'application/json',...(options.headers||{})};
  let status=200,data={};
+ const timedFetch=(url,init)=>{const controller=new AbortController();let timer;return Promise.race([fetch(url,{...init,signal:controller.signal}),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('Server response timed out. Please try again.'))},20000)})]).catch(error=>{if(error?.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw error}).finally(()=>clearTimeout(timer))};
  if(native){
   try{
    if(!__nativeApiTransport){
@@ -2129,20 +2130,16 @@ async function api(path,options={}){
     status=Number(result?.status||0);
     try{data=JSON.parse(result?.body||'{}')}catch{data={error:'The server returned an unreadable response.'}}
    }else{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
-    try{const res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers});status=res.status;try{data=await res.json()}catch{data={}}}
-    catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
-    finally{clearTimeout(timer)}
+    try{const res=await timedFetch('/api/'+path,{...options,credentials:'same-origin',headers});status=res.status;try{data=await res.json()}catch{data={}}}
+    catch(e){if(/timed out/i.test(String(e?.message||'')))throw e;throw new Error('Network connection failed. Please check your connection and retry.')}
    }
   }catch(e){if(e?.message)throw e;throw new Error('Android secure network request failed. Please retry.')}
  }else{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{
-   const res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers});
+   const res=await timedFetch('/api/'+path,{...options,credentials:'same-origin',headers});
    status=res.status;
    try{data=await res.json()}catch{data={error:'The server returned an unreadable response.'}}
-  }catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
-  finally{clearTimeout(timer)}
+  }catch(e){if(/timed out/i.test(String(e?.message||'')))throw e;throw new Error('Network connection failed. Please check your connection and retry.')}
  }
  if(status<200||status>=300){const error=new Error(data.error||('Request failed ('+status+')'));error.stage=data.stage||'';error.errorId=data.error_id||'';throw error}
  return data;
@@ -3160,7 +3157,7 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
  function animate(){if(!state.active)return;const c=$('shamLiveCanvas'),ctx=c?.getContext('2d');if(ctx){const w=c.width,h=c.height,t=Date.now()/1000,level=Math.min(1,rms()*8);ctx.clearRect(0,0,w,h);for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(w/2,h/2,90+i*19+Math.sin(t*2+i)*7+level*30,90+i*19+Math.cos(t*2+i)*7+level*30,t*.12+i*.35,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,'+(0.08+i*.025+level*.08)+')';ctx.lineWidth=2+i*.3;ctx.stroke();}} 
   const level=rms(),now=Date.now();
   if(!state.muted&&!state.busy&&state.recorder?.state==='recording'){
-   if(level>.035){state.voiceSeen=true;state.lastVoiceAt=now;}
+   if(level>.018){state.voiceSeen=true;state.lastVoiceAt=now;}
    if(state.voiceSeen&&now-state.lastVoiceAt>850&&now-state.segmentStarted>700)finishSegment();
    if(now-state.segmentStarted>18000)finishSegment();
   }else if(!state.muted&&state.busy&&state.tts&&level>.075){if(!state.interruptSince)state.interruptSince=now;if(now-state.interruptSince>320){state.tts.pause();state.tts.currentTime=0;state.tts=null;state.busy=false;setState('listening','You interrupted. Go ahead.','I’m listening to you.');beginSegment();}}else state.interruptSince=0;
