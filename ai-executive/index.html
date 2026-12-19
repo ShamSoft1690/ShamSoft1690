@@ -2106,7 +2106,6 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
 <div id="codeViewer" class="media-viewer-backdrop" hidden role="dialog" aria-modal="true" aria-label="Code viewer"><section class="media-viewer code-viewer"><header><b id="codeViewerTitle">Code</b><button type="button" onclick="closeCodeViewer()" aria-label="Close code">✕</button></header><div class="code-viewer-toolbar"><button type="button" class="btn" onclick="copyCodeViewer()">Copy code</button></div><pre id="codeViewerContent" class="code-viewer-content"></pre></section></div>
 <script>
 let tasks=[];let currentFilter='all';let authed=false;let currentUser=null;let authConfigured=true;let pendingPrompt='';let currentChatId=null;let conversations=[];
-let __nativeApiTransport=null;
 async function api(path,options={}){
  const cap=window.Capacitor;
  const native=!!cap?.isNativePlatform?.();
