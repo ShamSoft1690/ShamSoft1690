@@ -10,6 +10,9 @@ const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
+  ["native API calls use CapacitorHttp directly, parse response.data and enforce a timeout", html.includes("cap.Plugins?.CapacitorHttp") && html.includes("http.request({") && html.includes("parseJson(result?.data)") && html.includes("withTimeout(http.request")],
+  ["image attachment state is exposed consistently to the send control", html.includes("window.selectedImage=selectedImage") && html.includes("window.selectedImage=null")],
+  ["chat send uses one delegated click handler without the competing document capture interceptor", !html.includes("shamsoft-send-capture-recovery-v2") && html.includes("shamsoft-send-control-recovery-runtime-v1")],
   ["chat layout keeps transcript flexible and composer anchored without hidden recorder panel", html.includes("shamsoft-ui-live-fix-20261219") && html.includes("#assistant.page.active .chat-body{display:flex!important;flex:1 1 auto!important") && html.includes("#assistant.page.active #voiceControlPanel[hidden]{display:none!important")],
   ["Live AI and voice-message controls use distinct voice-wave and microphone icons", html.includes("liveButton.dataset.waveIcon='1'") && html.includes("M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4") && html.includes('id="assistantVoiceBtn"')],
   ["mobile drawer supports edge swipes and closes from backdrop or Escape", html.includes("document.documentElement.dataset.shamGestures='1'") && html.includes("if(open)closeDrawer()") && html.includes("sidebarBackdrop") && html.includes("e.key==='Escape'")],
