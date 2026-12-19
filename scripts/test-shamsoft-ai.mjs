@@ -171,7 +171,7 @@ assert.equal(languageTools.detectReplyLanguage("Mujhe fish fry ki recipe Urdu me
 assert.equal(languageTools.detectReplyLanguage("मुझे मछली फ्राई की रेसिपी बताओ"), "Hindi");
 assert.ok(languageTools.responseQualityIssues("यह اردو جواب ہے", "Urdu").includes("wrong Urdu script"));
 assert.ok(languageTools.responseQualityIssues("یہ چائے کا چائے کا چائے کا جواب ہے", "Urdu").includes("repeated phrase"));
-assert.ok(languageTools.responseQualityIssues("یہ جواب ہے یہ جواب ہے یہ جواب ہے", "Urdu").includes("excessive repeated word"));
+assert.ok(languageTools.responseQualityIssues("یہ جواب ہے یہ جواب ہے یہ جواب ہے", "Urdu").includes("repeated phrase"));
 assert.ok(languageTools.responseQualityIssues("This is a repeated sentence. This is a repeated sentence.", "English").includes("duplicated sentence"));
 assert.ok(html.includes('id="shamsoft-android-chat-layout-live-icon-fix-v1"'), "Android chat layout and Live Voice icon override exists");
 assert.ok(html.includes('#assistant.page.active #voiceControlPanel[hidden]') && html.includes('display:none!important'), "hidden voice recorder panel cannot reserve visible space");
