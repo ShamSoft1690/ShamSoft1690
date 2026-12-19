@@ -2117,29 +2117,31 @@ async function api(path,options={}){
     __nativeApiTransport=typeof cap.registerPlugin==='function'?cap.registerPlugin('ApiTransport'):cap.Plugins?.ApiTransport;
    }
    if(__nativeApiTransport?.request){
-    const result=await __nativeApiTransport.request({
+    const request=__nativeApiTransport.request({
      url:new URL('/api/'+String(path).replace(/^\/+/, ''),location.origin).toString(),
      method:String(options.method||'GET').toUpperCase(),
      headers,
      body:typeof options.body==='string'?options.body:null,
-     timeout:30000
+     timeout:20000
     });
+    const result=await Promise.race([request,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Server response timed out. Please try again.')),22000))]);
     status=Number(result?.status||0);
     try{data=JSON.parse(result?.body||'{}')}catch{data={error:'The server returned an unreadable response.'}}
    }else{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
     try{const res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers});status=res.status;try{data=await res.json()}catch{data={}}}
     catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
     finally{clearTimeout(timer)}
    }
   }catch(e){if(e?.message)throw e;throw new Error('Android secure network request failed. Please retry.')}
  }else{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
-  let res;
-  try{res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers})}
-  catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  try{
+   const res=await fetch('/api/'+path,{...options,signal:controller.signal,credentials:'same-origin',headers});
+   status=res.status;
+   try{data=await res.json()}catch{data={error:'The server returned an unreadable response.'}}
+  }catch(e){if(e.name==='AbortError')throw new Error('Server response timed out. Please try again.');throw new Error('Network connection failed. Please check your connection and retry.')}
   finally{clearTimeout(timer)}
-  status=res.status;try{data=await res.json()}catch{data={}}
  }
  if(status<200||status>=300){const error=new Error(data.error||('Request failed ('+status+')'));error.stage=data.stage||'';error.errorId=data.error_id||'';throw error}
  return data;
