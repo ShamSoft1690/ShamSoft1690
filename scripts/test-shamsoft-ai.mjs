@@ -55,7 +55,7 @@ const checks = [
   ["Roman Urdu voice synthesis uses Pakistani pronunciation guidance", api.includes("The text is Pakistani Roman Urdu; use Pakistani Urdu pronunciation, not Hindi.")],
   ["chat input enables native spelling and keyboard suggestions", html.includes('spellcheck="true"') && html.includes('autocorrect="on"') && html.includes('autocapitalize="sentences"') && html.includes('dir="auto"')],
   ["hidden app shell stays hidden behind login and setup screens", html.includes('#appShell[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}')],
-  ["native fetch timeout releases stalled Android chat requests without relying only on abort", html.includes("Promise.race([fetch(url,{...init,signal:controller.signal})") && html.includes("Server response timed out. Please try again.")],
+  ["native CapacitorHttp timeout releases stalled Android chat requests independently of fetch abort", html.includes("withTimeout(http.request") && html.includes("Server response timed out. Please try again.")],
   ["Live AI detects quieter microphone input on Android WebView", html.includes("if(level>.018){state.voiceSeen=true;state.lastVoiceAt=now;}")],
   ["authenticated app hides pre-login logo strip", html.includes('#preLoginGate[hidden]{display:none!important}')],
   ["sent message controls are visually outside the user bubble", html.includes('#assistant.page.active .assistant-message.user .assistant-message-content{') && html.includes('#assistant.page.active .assistant-message.user .message-actions{')],
