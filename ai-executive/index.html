@@ -3217,6 +3217,39 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 })();
 </script>
 
+
+<script id="shamsoft-auth-navigation-recovery-v1">
+(function(){
+ function bindAuthNavigation(){
+  const gate=document.getElementById('preLoginGate'),auth=document.getElementById('authGate'),prompt=document.getElementById('preLoginInput');
+  if(!gate||!auth)return;
+  gate.style.pointerEvents='auto';gate.style.zIndex='1000';
+  gate.querySelectorAll('button,textarea').forEach(el=>{el.style.pointerEvents='auto';el.style.position='relative';el.style.zIndex='2';});
+  function openAuth(register){
+   try{
+    if(prompt)window.pendingPrompt=prompt.value.trim();
+    gate.hidden=true;auth.hidden=false;
+    if(typeof window.authMode==='function')window.authMode(!window.authConfigured);
+    if(register&&typeof window.showRegister==='function')window.showRegister();
+    else {const email=document.getElementById('loginEmail');if(email)email.focus();}
+   }catch(error){
+    console.error('Auth navigation recovery:',error);gate.hidden=false;auth.hidden=true;
+    const note=document.querySelector('.prelogin-foot');if(note)note.textContent='Unable to open sign in: '+(error&&error.message?error.message:'Please reload and retry.');
+   }
+  }
+  const bindings=[[gate.querySelector('.prelogin-login'),false],[gate.querySelector('.prelogin-register'),true],[gate.querySelector('.prelogin-compose button'),false]];
+  bindings.forEach(([button,register])=>{
+   if(!button||button.dataset.authRecoveryBound)return;
+   button.dataset.authRecoveryBound='1';button.removeAttribute('onclick');
+   button.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();openAuth(register)},true);
+  });
+  if(prompt&&!prompt.dataset.authRecoveryBound){prompt.dataset.authRecoveryBound='1';prompt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();openAuth(false)}});}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindAuthNavigation,{once:true});else bindAuthNavigation();
+ window.addEventListener('pageshow',bindAuthNavigation);
+})();
+</script>
+
 </body>
 </html>
 
