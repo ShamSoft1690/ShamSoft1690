@@ -3220,6 +3220,43 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 </script>
 
 
+<script id="shamsoft-send-capture-recovery-v2">
+(function(){
+ if(window.__shamSendCaptureV2)return;
+ window.__shamSendCaptureV2=true;
+ document.addEventListener('click',function(event){
+  const target=event.target;
+  const button=target&&target.closest?target.closest('#assistantSend'):null;
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(button.disabled)return;
+  const input=document.getElementById('assistantInput');
+  if(!input)return;
+  if(!input.value.trim()&&!window.selectedImage){input.focus();return;}
+  try{
+   if(typeof sendAssistant!=='function'){
+    const status=document.getElementById('aiStatus');
+    if(status)status.textContent='Chat is still initializing. Please refresh once.';
+    return;
+   }
+   const result=sendAssistant();
+   if(result&&typeof result.catch==='function')result.catch(function(error){
+    console.error('ShamSoft send capture error:',error);
+    button.disabled=false;button.textContent='↑';
+    const status=document.getElementById('aiStatus');
+    if(status)status.textContent='Send failed: '+(error&&error.message?error.message:'Please retry.');
+   });
+  }catch(error){
+   console.error('ShamSoft send capture error:',error);
+   button.disabled=false;button.textContent='↑';
+   const status=document.getElementById('aiStatus');
+   if(status)status.textContent='Send failed: '+(error&&error.message?error.message:'Please retry.');
+  }
+ },true);
+})();
+</script>
+
 <script id="shamsoft-auth-navigation-recovery-v1">
 (function(){
  function bindAuthNavigation(){
