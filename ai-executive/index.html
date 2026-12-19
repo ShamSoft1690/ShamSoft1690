@@ -2049,7 +2049,7 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
       <button type="button" class="chat-icon-btn" id="liveVoiceOpenBtn" onclick="startShamLiveVoice()" title="Start live voice conversation" aria-label="Start live voice conversation">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-4 0h8"/></svg>
       </button>
-      <button type="button" class="chat-send" id="assistantSend" onclick="sendAssistant()" title="Send">↑</button>
+      <button type="button" class="chat-send" id="assistantSend" title="Send" aria-label="Send message">↑</button>
     </div>
     <div class="chat-status-row">
       <span id="aiStatus" class="chat-status-pill">Connecting…</span>
@@ -2733,7 +2733,63 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre>
+<style id="shamsoft-send-control-recovery-v1">
+#assistant.page.active .chat-compose-wrap{position:relative!important;z-index:40!important;isolation:isolate!important}
+#assistant.page.active .chat-compose{position:relative!important;z-index:41!important;pointer-events:auto!important}
+#assistant.page.active #assistantSend{position:relative!important;z-index:50!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
+#assistant.page.active #assistantInput{pointer-events:auto!important;touch-action:pan-y!important}
+</style>
+<script id="shamsoft-send-control-recovery-runtime-v1">
+(function(){
+ function bindSendControl(){
+  const button=document.getElementById('assistantSend');
+  const input=document.getElementById('assistantInput');
+  if(!button||!input)return;
+  if(button.dataset.ssSendBound==='1')return;
+  button.dataset.ssSendBound='1';
+  button.removeAttribute('onclick');
+  button.disabled=false;
+  button.addEventListener('click',function(event){
+   event.preventDefault();
+   event.stopPropagation();
+   const prompt=input.value.trim();
+   if(!prompt&&!window.selectedImage){input.focus();return;}
+   if(button.disabled)return;
+   if(typeof window.sendAssistant!=='function'){
+    const status=document.getElementById('aiStatus');
+    if(status)status.textContent='Chat control is still initializing. Please reload once.';
+    return;
+   }
+   try{
+    const result=window.sendAssistant();
+    if(result&&typeof result.catch==='function')result.catch(function(error){
+     console.error('ShamSoft Send control error:',error);
+     const status=document.getElementById('aiStatus');
+     if(status)status.textContent='Message could not be sent. Please try again.';
+     button.disabled=false;
+    });
+   }catch(error){
+    console.error('ShamSoft Send control error:',error);
+    button.disabled=false;
+    const status=document.getElementById('aiStatus');
+    if(status)status.textContent='Message could not be sent. Please try again.';
+   }
+  },{passive:false});
+  input.addEventListener('keydown',function(event){
+   if(event.key==='Enter'&&!event.shiftKey){
+    event.preventDefault();
+    if(!button.disabled)button.click();
+   }
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSendControl,{once:true});
+ else bindSendControl();
+ window.addEventListener('pageshow',bindSendControl);
+})();
+</script>
+
+</body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
