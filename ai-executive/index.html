@@ -3230,7 +3230,7 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
    try{
     if(prompt)window.pendingPrompt=prompt.value.trim();
     gate.hidden=true;auth.hidden=false;
-    if(typeof window.authMode==='function')window.authMode(!window.authConfigured);
+    if(typeof window.authMode==='function')window.authMode(false);
     if(register&&typeof window.showRegister==='function')window.showRegister();
     else {const email=document.getElementById('loginEmail');if(email)email.focus();}
    }catch(error){
