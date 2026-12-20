@@ -10,6 +10,7 @@ const branding = fs.readFileSync("scripts/prepare-android-branding.py", "utf8");
 const wf = fs.readFileSync(".github/workflows/android-apk.yml", "utf8");
 
 const checks = [
+  ["chat send locks immediately and protects all preflight DOM work with catch/finally recovery", html.includes('if(!el||!send)return;const message=el.value.trim();if(!message&&!selectedImage)return;if(send.disabled)return;send.disabled=true;send.textContent="…";') && html.includes('async function sendAssistant(){') && html.includes('send.disabled=false;send.textContent="➤";send.title="Send";el.focus();')],
   ["native API calls use CapacitorHttp directly, parse response.data and enforce a timeout", html.includes("cap.Plugins?.CapacitorHttp") && html.includes("http.request({") && html.includes("parseJson(result?.data)") && html.includes("withTimeout(http.request")],
   ["image attachment state is exposed consistently to the send control", html.includes("window.selectedImage=selectedImage") && html.includes("window.selectedImage=null")],
   ["chat send uses one delegated click handler without the competing document capture interceptor", !html.includes("shamsoft-send-capture-recovery-v2") && html.includes("shamsoft-send-control-recovery-runtime-v1")],
