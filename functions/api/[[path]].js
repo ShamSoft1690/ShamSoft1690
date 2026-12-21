@@ -266,6 +266,8 @@ export async function onRequest({ request, env, waitUntil }) {
     if (origin && origin !== url.origin) return json({ error: "Origin rejected" }, 403);
   }
   let failureStage = "request_validation";
+  const requestId = (request.headers.get("x-request-id") || crypto.randomUUID()).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 80);
+  if (path === "assistant" || path === "conversations") console.info("ShamSoft request received", { requestId, path, method });
   try {
     if (path === "status" && method === "GET") {
       const row = await env.EXEC_DB.prepare("SELECT COUNT(*) AS n FROM app_users").first();
@@ -648,6 +650,7 @@ export async function onRequest({ request, env, waitUntil }) {
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       failureStage = "user_message_save";
+      console.info("ShamSoft assistant stage", { requestId, stage: failureStage, userId: user.id, chatId });
       const now = new Date().toISOString(), editMessageId = String(input.edit_message_id || "");
       const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
       let userMessageId = "";
@@ -661,6 +664,8 @@ export async function onRequest({ request, env, waitUntil }) {
         userMessageId = crypto.randomUUID();
         await env.EXEC_DB.prepare("INSERT INTO assistant_messages(id,user_id,chat_id,role,content,created_at) VALUES(?1,?2,?3,'user',?4,?5)").bind(userMessageId,user.id,chatId,userContentForStore,now).run();
       }
+
+      console.info("ShamSoft assistant stage complete", { requestId, stage: "user_message_saved", userMessageId });
 
       // Fast-path intents (reliable, no model call)
       const taskIntent = /^(?:please\s+)?(?:add|create|make|schedule|track)\s+(?:a\s+)?task\s*[:：-]?\s+(.+)$/i.exec(message)
@@ -1087,7 +1092,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
     return json({ error: "Not found." }, 404);
   } catch (error) {
     const errorId = crypto.randomUUID();
-    console.error("ShamSoft AI Executive API failure", { errorId, path, method, stage: failureStage, message: String(error?.message || error), stack: String(error?.stack || "").slice(0, 1600) });
-    return json({ error: error?.message === "Request too large" ? "Image or request is too large. Please try a smaller image." : "Server error. Please try again.", error_id: errorId, stage: failureStage }, error?.message === "Request too large" ? 413 : 500);
+    console.error("ShamSoft AI Executive API failure", { requestId, errorId, path, method, stage: failureStage, message: String(error?.message || error), stack: String(error?.stack || "").slice(0, 1600) });
+    return json({ error: error?.message === "Request too large" ? "Image or request is too large. Please try a smaller image." : "Server error. Please try again.", error_id: errorId, request_id: requestId, stage: failureStage }, error?.message === "Request too large" ? 413 : 500);
   }
 }
