@@ -651,12 +651,16 @@ export async function onRequest({ request, env, waitUntil }) {
       if (chatId) { const owned = await env.EXEC_DB.prepare("SELECT id FROM conversations WHERE id=?1 AND user_id=?2").bind(chatId,user.id).first(); if (!owned) return json({error:"Conversation not found."},404); }
       else { failureStage = "conversation_create"; chatId = crypto.randomUUID(); const created = new Date().toISOString(); await env.EXEC_DB.prepare("INSERT INTO conversations(id,user_id,title,created_at,updated_at) VALUES(?1,?2,'New chat',?3,?3)").bind(chatId,user.id,created).run(); }
       const imageDataUrl = typeof input.image_data_url === "string" ? input.image_data_url : "";
+      const audioDataUrl = typeof input.audio_data_url === "string" ? input.audio_data_url : "";
       if (imageDataUrl && (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5400000)) return json({error:"Image must be a valid PNG, JPEG, WebP or GIF under 4 MB."},400);
+      if (audioDataUrl && (!/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)*;base64,[A-Za-z0-9+/=]+$/i.test(audioDataUrl) || audioDataUrl.length > 1200000)) return json({error:"Voice messages must be valid audio and no larger than about 850 KB. Please record a shorter message."},400);
       if ((!message && !imageDataUrl) || message.length > 4000) return json({ error: "Write a message (maximum 4,000 characters) or attach an image." }, 400);
       failureStage = "user_message_save";
       console.info("ShamSoft assistant stage", { requestId, stage: failureStage, userId: user.id, chatId });
       const now = new Date().toISOString(), editMessageId = String(input.edit_message_id || "");
-      const userContentForStore = message || (imageDataUrl ? "[Image attached]" : "");
+      const userContentForStore = audioDataUrl
+        ? "[SHAMSOFT_AUDIO]" + JSON.stringify({ transcript: message, audio_data_url: audioDataUrl })
+        : (message || (imageDataUrl ? "[Image attached]" : ""));
       let userMessageId = "";
       if (editMessageId) {
         const original = await env.EXEC_DB.prepare("SELECT id,created_at FROM assistant_messages WHERE id=?1 AND user_id=?2 AND chat_id=?3 AND role='user'").bind(editMessageId,user.id,chatId).first();
@@ -985,7 +989,13 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
               ]
             });
           } else {
-            messages.push({ role: m.role, content: m.content || "" });
+            const storedContent = String(m.content || "");
+            let historyContent = storedContent;
+            if (storedContent.startsWith("[SHAMSOFT_AUDIO]")) {
+              try { historyContent = JSON.parse(storedContent.slice("[SHAMSOFT_AUDIO]".length)).transcript || "Voice message"; }
+              catch { historyContent = "Voice message"; }
+            }
+            messages.push({ role: m.role, content: historyContent });
           }
         }
 
