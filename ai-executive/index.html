@@ -2115,7 +2115,7 @@ async function api(path,options={}){
  let status=200,data={};
  const timeoutMs=String(path).startsWith('assistant')?90000:20000;
  const withTimeout=(promise,ms=timeoutMs)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Request timed out after '+Math.round(ms/1000)+' seconds. Please retry.')),ms)})]).finally(()=>clearTimeout(timer))};
- const timedFetch=(requestUrl,init)=>{const controller=new AbortController();return withTimeout(fetch(requestUrl,{...init,signal:controller.signal}),timeoutMs).catch(error=>{if(error?.name==='AbortError')throw new Error('Request timed out. Please retry.');throw error}).finally(()=>controller.abort())};
+ const timedFetch=(requestUrl,init)=>withTimeout(fetch(requestUrl,{...init}),timeoutMs).catch(error=>{if(error?.name==='AbortError')throw new Error('Request timed out. Please retry.');throw error});
  const parseJson=value=>{if(value&&typeof value==='object')return value;if(typeof value==='string'){try{return JSON.parse(value)}catch{}}return {error:'The server returned an unreadable response.'}};
  if(native){
   try{
