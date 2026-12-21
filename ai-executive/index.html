@@ -2025,7 +2025,6 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
       </div>
     </div>
     <div id="assistantMessages" class="chat-messages" aria-live="polite"></div>
-v>
   </div>
 
   <div class="chat-compose-wrap">
@@ -2038,7 +2037,7 @@ v>
         <button type="button" class="voice-pause-btn" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording"><span class="voice-pause-icon">Ⅱ</span><span class="voice-pause-label">Pause</span></button>
         <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message" title="Finish voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
       </div>
-    </di
+    </div>
 
     <div id="imagePreview" class="chat-attach-preview" hidden>
       <img id="previewImg" alt="Selected">
@@ -2483,14 +2482,14 @@ document.addEventListener('click',e=>{const menu=document.getElementById('attach
 async function setSelectedImage(blob,name,previewUrl){
  if(!blob||!blob.type?.startsWith('image/'))throw new Error('Please choose an image file.');
  if(blob.size>4*1024*1024)throw new Error('Image must be 4 MB or smaller.');
+ const preview=document.getElementById('imagePreview'),previewImg=document.getElementById('previewImg'),imageName=document.getElementById('imageName');
+ if(!preview||!previewImg||!imageName)throw new Error('Image preview is unavailable. Please refresh the app and try again.');
  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(blob)});
  if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);
  const url=previewUrl||URL.createObjectURL(blob);
  selectedImage={name:name||'Selected image',url,dataUrl};window.selectedImage=selectedImage;
- document.getElementById('previewImg').src=url;
- document.getElementById('imageName').textContent=selectedImage.name;
- document.getElementById('imagePreview').hidden=false;
- document.getElementById('voiceStatus').textContent='Image ready to attach.';
+ previewImg.src=url;imageName.textContent=selectedImage.name;preview.hidden=false;
+ const status=document.getElementById('voiceStatus');if(status)status.textContent='Image ready to attach.';
 }
 function previewImage(e){const file=e.target.files&&e.target.files[0];if(!file)return;setSelectedImage(file,file.name).catch(error=>{document.getElementById('voiceStatus').textContent=error.message})}
 async function pickChatImage(){
@@ -2519,7 +2518,7 @@ async function takeChatPhoto(){
   document.getElementById('cameraInput').click();
  }catch(error){document.getElementById('voiceStatus').textContent=error?.message||'Could not open camera. Please try again.'}
 }
-function clearImage(){if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);selectedImage=null;window.selectedImage=null;document.getElementById('imageInput').value='';document.getElementById('cameraInput').value='';document.getElementById('imagePreview').hidden=true}
+function clearImage(){if(selectedImage?.url?.startsWith('blob:'))URL.revokeObjectURL(selectedImage.url);selectedImage=null;window.selectedImage=null;const imageInput=document.getElementById('imageInput'),cameraInput=document.getElementById('cameraInput'),preview=document.getElementById('imagePreview');if(imageInput)imageInput.value='';if(cameraInput)cameraInput.value='';if(preview)preview.hidden=true}
 let voiceSessionText='',voiceStartPromise=null,lastVoiceChunk='',lastVoiceResultIndex=-1,voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceTranscribing=false,voiceDiscardRequested=false,voiceElapsedSeconds=0,voiceTimerHandle=null,voiceTimerStartedAt=0;
 function formatVoiceDuration(seconds){const n=Math.max(0,Math.floor(seconds||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 function paintVoiceTimer(){const n=document.getElementById('voiceRecordTime');if(n)n.textContent=formatVoiceDuration(voiceElapsedSeconds)}
