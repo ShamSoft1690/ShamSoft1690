@@ -2133,13 +2133,13 @@ async function api(path,options={}){
     data=parseJson(result?.data);
    }else{
     const res=await timedFetch(url,{...options,credentials:'same-origin',headers});
-    status=res.status;try{data=await res.json()}catch{data={error:'The server returned an unreadable response.'}}
+    status=res.status;const responseText=await res.text();try{data=JSON.parse(responseText)}catch{const contentType=res.headers.get('content-type')||'unknown content type';data={error:'Unreadable API response (HTTP '+status+', '+contentType+'): '+String(responseText||'[empty body]').replace(/\\s+/g,' ').slice(0,180)}}
    }
   }catch(e){if(e?.message)throw e;throw new Error('Android secure network request failed. Please retry.')}
  }else{
   try{
    const res=await timedFetch(url,{...options,credentials:'same-origin',headers});
-   status=res.status;try{data=await res.json()}catch{data={error:'The server returned an unreadable response.'}}
+   status=res.status;const responseText=await res.text();try{data=JSON.parse(responseText)}catch{const contentType=res.headers.get('content-type')||'unknown content type';data={error:'Unreadable API response (HTTP '+status+', '+contentType+'): '+String(responseText||'[empty body]').replace(/\\s+/g,' ').slice(0,180)}}
   }catch(e){if(/timed out/i.test(String(e?.message||'')))throw e;throw new Error('Network connection failed. Please check your connection and retry.')}
  }
  if(status<200||status>=300){const error=new Error(data.error||('Request failed ('+status+')'));error.stage=data.stage||'';error.errorId=data.error_id||'';throw error}
