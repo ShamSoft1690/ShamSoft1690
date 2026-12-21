@@ -7,6 +7,7 @@ on:
       - 'capacitor.config.json'
       - 'package.json'
       - 'scripts/prepare-android-branding.py'
+      - 'scripts/configure-admob-android.py'
       - 'android/**'
 permissions:
   contents: read
@@ -280,6 +281,8 @@ jobs:
           gradle.write_text(s)
           print("Persistent signing configured; secret values were not printed.")
           PY
+      - name: Configure Google Mobile Ads Next-Gen (test ads only)
+        run: python scripts/configure-admob-android.py
       - name: Build installable APK
         run: cd android && ./gradlew assembleDebug --no-daemon
       - name: Upload APK
