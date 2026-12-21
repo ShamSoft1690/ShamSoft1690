@@ -2111,7 +2111,7 @@ async function api(path,options={}){
  const native=!!cap?.isNativePlatform?.();
  const requestId=(typeof crypto?.randomUUID==='function'?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2));
  const headers={'content-type':'application/json','x-request-id':requestId,...(options.headers||{})};
- const url=new URL('/api/'+String(path).replace(/^\\/+/, ''),location.origin).toString();
+ const url=new URL('/api/'+String(path).replace(/^\/+/, ''),location.origin).toString();
  let status=200,data={};
  const timeoutMs=String(path).startsWith('assistant')?90000:20000;
  const withTimeout=(promise,ms=timeoutMs)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Request timed out after '+Math.round(ms/1000)+' seconds. Please retry.')),ms)})]).finally(()=>clearTimeout(timer))};
