@@ -2028,14 +2028,18 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
   </div>
 
   <div class="chat-compose-wrap">
-    <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden>
-      <div class="voice-recorder-top"><span class="voice-record-time" id="voiceRecordTime">0:00</span><span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Recording</span>
-        <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      </div>
-      <div class="voice-recorder-actions">
-        <button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></svg></button>
-        <button type="button" class="voice-pause-btn" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording"><span class="voice-pause-icon">Ⅱ</span><span class="voice-pause-label">Pause</span></button>
-        <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message" title="Finish voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
+    <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden aria-hidden="true">
+      <div class="voice-recorder-card">
+        <div class="voice-overlay-heading"><span>Voice message</span><button type="button" id="voiceCloseBtn" onclick="toggleVoice(event)" aria-label="Minimize voice recorder" title="Minimize">×</button></div>
+        <div class="voice-recorder-top"><span class="voice-record-time" id="voiceRecordTime">0:00</span><span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Recording</span>
+          <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="voice-recorder-actions">
+          <button type="button" class="voice-cancel-btn" onclick="cancelVoice()" id="voiceCancelBtn" aria-label="Discard voice message" title="Discard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></svg></button>
+          <button type="button" class="voice-pause-btn" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording"><span class="voice-pause-icon">Ⅱ</span><span class="voice-pause-label">Pause</span></button>
+          <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message" title="Finish voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
+        </div>
+        <p class="voice-overlay-hint">Recording stays active while you minimize this panel.</p>
       </div>
     </div>
 
@@ -2750,7 +2754,48 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre>
+<style id="shamsoft-voice-fullscreen-overlay-v1">
+/* Voice recorder is a modal overlay: it never consumes chat/composer layout space. */
+#appShell #assistant.page.active #voiceControlPanel.voice-control-panel{
+ position:fixed!important;inset:0!important;z-index:2147482500!important;
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+ max-height:none!important;min-height:0!important;margin:0!important;
+ padding:max(22px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom))!important;
+ border:0!important;border-radius:0!important;
+ background:rgba(5,13,12,.74)!important;color:#f5faf8!important;
+ box-shadow:none!important;backdrop-filter:blur(16px) saturate(1.15)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(1.15)!important;
+ overflow:auto!important;overscroll-behavior:contain!important;
+ animation:ssVoiceOverlayIn .2s ease-out both!important
+}
+#appShell #assistant.page.active #voiceControlPanel[hidden],
+#appShell #assistant.page.active #voiceControlPanel.is-minimized{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#voiceControlPanel .voice-recorder-card{
+ display:flex!important;flex-direction:column!important;gap:18px!important;
+ width:min(100%,480px)!important;max-width:480px!important;box-sizing:border-box!important;
+ margin:auto!important;padding:22px 20px 18px!important;border:1px solid rgba(151,210,195,.24)!important;
+ border-radius:28px!important;background:linear-gradient(145deg,#142a27,#1a3933 60%,#132722)!important;
+ color:#effaf5!important;box-shadow:0 24px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.07)!important
+}
+#voiceControlPanel .voice-overlay-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;font-size:16px!important;font-weight:750!important;letter-spacing:.01em!important}
+#voiceControlPanel #voiceCloseBtn{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:50%!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-size:26px!important;line-height:1!important}
+#voiceControlPanel .voice-recorder-top{min-height:108px!important;grid-template-rows:auto 52px!important}
+#voiceControlPanel .voice-record-time{font-size:23px!important;color:#d9eee7!important}
+#voiceControlPanel #voicePanelLabel{color:#d9eee7!important}
+#voiceControlPanel .voice-waveform{height:48px!important}
+#voiceControlPanel .voice-waveform i{background:linear-gradient(180deg,#a3e6d2,#48b9a5)!important}
+#voiceControlPanel .voice-recorder-actions{grid-template-columns:58px minmax(0,1fr) 58px!important;gap:12px!important}
+#voiceControlPanel .voice-recorder-actions button{height:58px!important;min-height:58px!important}
+#voiceControlPanel .voice-pause-btn{background:#315b52!important;color:#f5fffb!important}
+#voiceControlPanel .voice-stop-btn{background:#f5fffb!important;color:#12352e!important}
+#voiceControlPanel .voice-overlay-hint{margin:0!important;text-align:center!important;color:rgba(230,247,240,.68)!important;font-size:12px!important;line-height:1.5!important}
+@keyframes ssVoiceOverlayIn{from{opacity:0}to{opacity:1}}
+@media(max-width:600px){#voiceControlPanel .voice-recorder-card{width:min(100%,420px)!important;padding:20px 16px 17px!important;border-radius:25px!important;gap:18px!important}}
+@media(prefers-reduced-motion:reduce){#voiceControlPanel{animation:none!important}}
+</style>
+</body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
