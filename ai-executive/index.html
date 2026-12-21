@@ -3199,22 +3199,19 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 <script id="shamsoft-send-control-recovery-runtime-v1">
 (function(){
  function showSendState(message,error){
-  let status=document.getElementById('aiStatus');
+  const status=document.getElementById('aiStatus');
   if(status){status.textContent=message;status.className='chat-status-pill';status.style.display='inline-flex';status.style.visibility='visible';}
   let toast=document.getElementById('ssSendDiagnosticToast');
   if(!toast){toast=document.createElement('div');toast.id='ssSendDiagnosticToast';toast.style.cssText='position:fixed;z-index:2147483647;left:12px;right:12px;bottom:82px;padding:12px 14px;border-radius:12px;background:#17232a;color:#fff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 4px 24px #0005;display:none;pointer-events:none';document.body.appendChild(toast);}
   toast.textContent=message;toast.style.display='block';
   if(error)console.error('ShamSoft send control:',error);
  }
- function sendTap(event){
-  const now=Date.now();if(now-(window.__ssLastSendTapAt||0)<700)return;window.__ssLastSendTapAt=now;
-  if(event){event.preventDefault();event.stopPropagation();}
+ function sendTap(){
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
-  showSendState('Send button received tap');
   if(!button||!input){showSendState('Send control error · input/button missing');return;}
   if(button.disabled){showSendState('Send control busy · please wait');return;}
   if(!input.value.trim()&&!window.selectedImage){showSendState('Type a message first');input.focus();return;}
-  showSendState('Send tapped · preparing request');
+  showSendState('Sending message…');
   try{
    const sendFn=window.sendAssistant;
    if(typeof sendFn!=='function')throw new Error('Send handler is not available');
@@ -3225,14 +3222,11 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
    button.disabled=false;showSendState('Send failed · '+String(error?.message||'Please retry.'),error);
   }
  }
- window.__ssSendTap=sendTap;
  function bindSendControl(){
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
-  if(button){button.onclick=sendTap;button.addEventListener('pointerup',sendTap,{capture:true});button.addEventListener('touchend',sendTap,{capture:true,passive:false});button.dataset.ssSendBound='1';}
-  if(input)input.onkeydown=function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTap(event);}};
+  if(button&&!button.dataset.ssSendBound){button.dataset.ssSendBound='1';button.addEventListener('click',sendTap);}
+  if(input&&!input.dataset.ssSendKeyBound){input.dataset.ssSendKeyBound='1';input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTap();}});}
  }
- document.addEventListener('pointerup',function(event){const target=event.target?.closest?.('#assistantSend');if(target)sendTap(event);},true);
- document.addEventListener('touchend',function(event){const target=event.target?.closest?.('#assistantSend');if(target)sendTap(event);},true);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSendControl,{once:true});else bindSendControl();
  window.addEventListener('pageshow',bindSendControl);
 })();
