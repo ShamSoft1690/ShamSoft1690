@@ -2719,7 +2719,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.Capacitor?.Plugins?.SplashScreen?.hide?.();
  }catch(e){console.warn('Native startup configuration skipped',e)}
 });
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=9',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=10',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));initTheme();render();bootAuth();
 
 function openCreationStudio(){const m=document.getElementById('creationStudioModal');if(m){m.hidden=false;switchCreationTab('image');document.getElementById('attachmentMenu').hidden=true;}}
 function closeCreationStudio(){const m=document.getElementById('creationStudioModal');if(m)m.hidden=true;}
