@@ -3207,6 +3207,7 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
   if(error)console.error('ShamSoft send control:',error);
  }
  function sendTap(event){
+  const now=Date.now();if(now-(window.__ssLastSendTapAt||0)<700)return;window.__ssLastSendTapAt=now;
   if(event){event.preventDefault();event.stopPropagation();}
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
   showSendState('Send button received tap');
