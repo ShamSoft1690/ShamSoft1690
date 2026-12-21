@@ -2896,9 +2896,19 @@ atus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' crea
   });
   observer.observe(root,{attributes:true,attributeFilter:['data-state']});
  }
+ let layoutFrame=0;
+ function scheduleChatLayout(){if(layoutFrame)return;layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;updateChatLayout()})}
  function init(){updateChatLayout();bindGestures();bindThemeStatus();installIOSAudioFallback();
-  const mo=new MutationObserver(updateChatLayout);const target=$('assistant');if(target)mo.observe(target,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
-  window.addEventListener('resize',updateChatLayout,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(updateChatLayout,160),{passive:true});
+  const target=$('assistant');
+  if(target){
+   // Watch message insertions separately from page visibility. Observing every
+   // descendant class mutation caused repeated full-message layout scans.
+   const contentObserver=new MutationObserver(scheduleChatLayout);
+   contentObserver.observe(target,{childList:true,subtree:true});
+   const pageObserver=new MutationObserver(scheduleChatLayout);
+   pageObserver.observe(target,{attributes:true,attributeFilter:['hidden','class']});
+  }
+  window.addEventListener('resize',scheduleChatLayout,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(scheduleChatLayout,160),{passive:true});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
