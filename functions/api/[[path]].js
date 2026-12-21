@@ -1014,7 +1014,7 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
             temperature: 0.45,
             top_p: 0.9,
             ...(imageDataUrl ? {} : { chat_template_kwargs: { enable_thinking: false } })
-          });
+          }, imageDataUrl ? 60000 : 20000);
           reply = extractAssistantText(result);
           if (!reply) {
             const keys = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
@@ -1022,14 +1022,10 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
           }
         } catch (primaryErr) {
           try {
-            const fallbackMessages = imageDataUrl ? messages.map(m => {
-              if (Array.isArray(m.content)) {
-                const textPart = m.content.find(c => c.type === "text");
-                return { role: m.role, content: (textPart?.text || "") + " [The image could not be processed by the vision model.]" };
-              }
-              return m;
-            }) : messages;
-            result = await runAiWithTimeout(env.AI, fallbackTextModel, { messages: fallbackMessages, max_tokens: imageDataUrl ? 900 : 1500, temperature: 0.4, top_p: 0.9 });
+            // Llama 4 Scout is also vision-capable: preserve image_url content on fallback.
+            // Give image inference more time for large uploads; keep text-only requests fast.
+            const fallbackMessages = messages;
+            result = await runAiWithTimeout(env.AI, fallbackTextModel, { messages: fallbackMessages, max_tokens: imageDataUrl ? 900 : 1500, temperature: 0.4, top_p: 0.9 }, imageDataUrl ? 60000 : 20000);
             reply = extractAssistantText(result);
             if (!reply) {
               const keys = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
