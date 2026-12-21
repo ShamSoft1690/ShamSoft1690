@@ -2,6 +2,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 
+// Keep Android smoke checks aligned with the user-facing timeout behavior.
+
 const html = fs.readFileSync("ai-executive/index.html", "utf8");
 const dotsHtml = fs.readFileSync("ai-executive/dots.html", "utf8");
 const api = fs.readFileSync("functions/api/[[path]].js", "utf8");
