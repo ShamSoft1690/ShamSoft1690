@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Configure the ShamSoft AI Android wrapper for Google Mobile Ads Next-Gen."""
+"""Configure the ShamSoft AI Android wrapper for Google Mobile Ads Next-Gen.
+
+This script is executed only by the isolated Android APK build workflow.
+"""
 from pathlib import Path
 import re
 import sys
