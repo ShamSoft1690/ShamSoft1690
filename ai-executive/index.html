@@ -2622,6 +2622,7 @@ async function startVoiceSegment(resume=false){
    voiceTranscribing=true;if(status)status.textContent='Detecting language and transcribing…';
    try{
     const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read voice recording.'));reader.readAsDataURL(blob)});
+    if(dataUrl.length>1200000){if(status)status.textContent='Voice message is too large to save. Please record a shorter message.';return}
     const result=await api('assistant/transcribe',{method:'POST',body:JSON.stringify({audio_data_url:dataUrl})});
     window.shamsoftPendingVoiceAudio=dataUrl;window.shamsoftVoiceResponseLanguage=result.response_language||null;appendVoiceText(result.text||'');if(status)status.textContent=result.text?'Voice message ready. Review it, then press Send.':'No clear speech was detected. Please try again.';
    }catch(error){if(status)status.textContent=error.message||'Voice transcription failed. Please try again.'}
