@@ -2016,14 +2016,6 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
       </div>
     </div>
     <div id="assistantMessages" class="chat-messages" aria-live="polite"></div>
-  </div>
-
-  <div class="chat-compose-wrap">
-    <div id="imagePreview" class="chat-attach-preview" hidden>
-      <img id="previewImg" alt="Selected">
-      <div><b id="imageName"></b><small>Will be sent for analysis</small></div>
-      <button type="button" class="chat-icon-btn" onclick="clearImage()">✕</button>
-    </div>
         <div class="voice-control-panel" id="voiceControlPanel" data-state="listening" hidden>
       <div class="voice-recorder-top"><span class="voice-record-time" id="voiceRecordTime">0:00</span><span class="voice-live-dot" aria-hidden="true"></span><span id="voicePanelLabel">Recording</span>
         <div class="voice-waveform" id="voiceWaveform" role="img" aria-label="Voice recording waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -2033,6 +2025,14 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
         <button type="button" class="voice-pause-btn" onclick="pauseVoice()" id="voicePauseBtn" aria-label="Pause recording"><span class="voice-pause-icon">Ⅱ</span><span class="voice-pause-label">Pause</span></button>
         <button type="button" class="voice-stop-btn" onclick="stopVoice()" id="voiceStopBtn" aria-label="Finish voice message" title="Finish voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
       </div>
+    </div>
+  </div>
+
+  <div class="chat-compose-wrap">
+    <div id="imagePreview" class="chat-attach-preview" hidden>
+      <img id="previewImg" alt="Selected">
+      <div><b id="imageName"></b><small>Will be sent for analysis</small></div>
+      <button type="button" class="chat-icon-btn" onclick="clearImage()">✕</button>
     </div>
         <div class="chat-compose">
       <button type="button" class="chat-attach-main" id="attachmentMenuBtn" onclick="toggleAttachmentMenu()" title="Add attachments" aria-label="Add attachments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -2554,11 +2554,11 @@ async function startVoiceWave(){
 }
 function voicePanel(mode){
  const panel=document.getElementById('voiceControlPanel'),label=document.getElementById('voicePanelLabel'),pause=document.getElementById('voicePauseBtn'),pauseLabel=panel?.querySelector('.voice-pause-label'),pauseIcon=panel?.querySelector('.voice-pause-icon'),mic=document.getElementById('assistantVoiceBtn');
- if(panel){panel.hidden=mode==='off';panel.dataset.state=mode;panel.setAttribute('aria-hidden',String(mode==='off'))}
+ if(panel){panel.hidden=mode==='off';panel.dataset.state=mode;panel.classList.remove('is-minimized');panel.setAttribute('aria-hidden',String(mode==='off'));if(mic){mic.setAttribute('aria-expanded',String(mode!=='off'));mic.setAttribute('aria-label',mode==='off'?'Start voice input':'Minimize voice recording controls');mic.title=mode==='off'?'Voice input':'Minimize voice recording controls';}}
  if(label)label.textContent=mode==='starting'?'Starting microphone…':mode==='paused'?'Paused':mode==='error'?'Microphone unavailable':mode==='off'?'':'Recording';
  if(pause){if(pauseLabel)pauseLabel.textContent=mode==='paused'?'Resume':'Pause';if(pauseIcon)pauseIcon.textContent=mode==='paused'?'▶':'Ⅱ';pause.title=mode==='paused'?'Resume recording':'Pause recording';pause.setAttribute('aria-label',pause.title);pause.disabled=mode==='starting'||mode==='error'}
  const wave=document.getElementById('voiceWaveform');if(wave)wave.classList.toggle('paused',mode!=='listening');
- if(mic){mic.classList.toggle('listening',mode==='listening'||mode==='starting');mic.setAttribute('aria-label',mode==='listening'?'Stop voice recording':'Start voice input')}
+ if(mic)mic.classList.toggle('listening',mode==='listening'||mode==='starting');
 }
 function appendVoiceText(text){
  const value=String(text||'').replace(/\\s+/g,' ').trim(),input=document.getElementById('assistantInput');
@@ -2573,7 +2573,11 @@ function getNativeSpeechRecognition(){const cap=window.Capacitor;if(!cap?.isNati
 function selectedVoiceLanguage(){return 'auto'}
 async function toggleVoice(event){
  if(!event||event.isTrusted!==true)return;
- if(voiceActive)return stopVoice();
+ if(voiceActive||voicePaused){
+  const panel=document.getElementById('voiceControlPanel');
+  if(panel){const minimized=panel.classList.toggle('is-minimized');panel.setAttribute('aria-hidden',String(minimized));const mic=document.getElementById('assistantVoiceBtn');if(mic){mic.setAttribute('aria-expanded',String(!minimized));mic.setAttribute('aria-label',minimized?'Show voice recording controls':'Minimize voice recording controls');mic.title=minimized?'Show voice recording controls':'Minimize voice recording controls';}}
+  return;
+ }
  if(voiceStartPromise)return voiceStartPromise;
  voiceStartPromise=(async()=>{if(voicePaused){voicePaused=false;return startVoiceSegment(true)}return startVoiceSegment(false)})();
  try{return await voiceStartPromise}finally{voiceStartPromise=null}
@@ -3214,6 +3218,13 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 @media(prefers-reduced-motion:reduce){.sham-live-orb{animation:none}}
 </style>
 
+<style id="shamsoft-voice-message-chat-placement-v1">
+#chatBody{position:relative;display:flex;flex-direction:column;min-height:0}
+#chatBody #voiceControlPanel.voice-control-panel{position:relative;z-index:5;flex:0 0 auto;width:min(100%,560px);max-width:560px;margin:0 auto 10px;max-height:230px;opacity:1;transform:translateY(0);transition:max-height .28s ease,opacity .22s ease,transform .28s ease,margin .28s ease,padding .28s ease;pointer-events:auto}
+#chatBody #voiceControlPanel.voice-control-panel.is-minimized{max-height:0!important;min-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0!important;opacity:0;transform:translateY(12px);pointer-events:none;overflow:hidden}
+#chatBody #voiceControlPanel[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#chatBody #voiceControlPanel.voice-control-panel{transition:none}}
+</style>
 <style id="shamsoft-send-control-recovery-v1">
 #assistant.page.active .chat-compose-wrap{position:relative!important;z-index:40!important;isolation:isolate!important}
 #assistant.page.active .chat-compose{position:relative!important;z-index:41!important;pointer-events:auto!important}
