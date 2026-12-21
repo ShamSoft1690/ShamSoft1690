@@ -2,7 +2,7 @@ name: Build ShamSoft AI Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ai-executive-v1]
+    branches: [ai-executive-v1, feature/admob-nextgen-android]
     paths:
       - 'capacitor.config.json'
       - 'package.json'
