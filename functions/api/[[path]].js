@@ -432,7 +432,7 @@ export async function onRequest({ request, env, waitUntil }) {
         audio,
         task:"transcribe",
         vad_filter:true,
-        beam_size:5,
+        beam_size:2,
         condition_on_previous_text:false,
         initial_prompt:"Accurately transcribe the audio in the language actually spoken. Support all languages supported by this speech model, including Pakistani Urdu, Urdu, Roman Urdu, Arabic, English, Hindi and mixed Urdu-English speech. IMPORTANT: when the speaker is speaking Pakistani Urdu in a Roman Urdu conversational style, write the Urdu words in Latin/Roman Urdu letters, NOT Devanagari Hindi and NOT translated English. Example style: Main aaj ghar ja raha hun, mujhe yeh samjha dein. For Urdu spoken as formal Urdu, use Urdu script; for Arabic use Arabic script; for Hindi use Devanagari; for English use English spelling. Preserve code-switching, names, numbers and English technical terms as spoken. Never translate, summarize, correct grammar by changing meaning, or invent words. If uncertain, retain the closest verbatim wording."
       });
@@ -443,7 +443,11 @@ export async function onRequest({ request, env, waitUntil }) {
       const transcriptHasLatin = /[A-Za-z]/u.test(transcript);
       const romanUrduMarkers = (transcript.toLowerCase().match(/\b(?:main|mein|mujhe|aap|kya|kyun|kaise|hai|hain|nahi|haan|karna|raha|rahi|mera|meri|aur|batao|samjhao)\b/gu) || []).length;
       let responseLanguage = "auto";
-      if (/^ur|urdu/.test(detectedSpeechLanguage)) responseLanguage = transcriptHasUrduScript ? "Urdu" : (transcriptHasLatin && romanUrduMarkers >= 2 ? "Roman Urdu" : "Urdu");
+      // Prefer the actual transcript script/Urdu markers over Whisper's language
+      // label: Roman Urdu is frequently mislabelled as English by speech models.
+      if (transcriptHasUrduScript) responseLanguage = /[ٹڈڑںھہےچژگپۀہۂے]/u.test(transcript) ? "Urdu" : "Arabic";
+      else if (transcriptHasLatin && romanUrduMarkers >= 2) responseLanguage = "Roman Urdu";
+      else if (/^ur|urdu/.test(detectedSpeechLanguage)) responseLanguage = "Urdu";
       else if (/^hi|hindi/.test(detectedSpeechLanguage)) responseLanguage = "Hindi";
       else if (/^ar|arabic/.test(detectedSpeechLanguage)) responseLanguage = "Arabic";
       else if (/^en|english/.test(detectedSpeechLanguage)) responseLanguage = "English";
