@@ -1940,6 +1940,15 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
   #assistant.page.active .chat-compose-wrap{padding-left:12px!important;padding-right:12px!important}
 }
 </style>
+<style id="shamsoft-voice-composer-placement-v2">
+/* Keep the voice recorder inside the composer stack, above the input and status row. */
+#assistant.page.active .chat-compose-wrap{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-end!important;gap:0!important;overflow:visible!important}
+#assistant.page.active #voiceControlPanel.voice-control-panel{position:relative!important;inset:auto!important;order:0!important;flex:0 0 auto!important;width:100%!important;max-width:680px!important;margin:0 auto 10px!important;z-index:25!important;transform:none!important}
+#assistant.page.active .chat-compose{order:1!important;flex:0 0 auto!important;width:100%!important;position:relative!important;z-index:26!important}
+#assistant.page.active .chat-status-row{order:2!important;position:relative!important;flex:0 0 auto!important;width:100%!important;margin-top:5px!important;z-index:1!important}
+#assistant.page.active #voiceControlPanel[hidden]{display:none!important}
+@media(max-width:900px){#assistant.page.active #voiceControlPanel.voice-control-panel{margin:0 auto 8px!important;padding:12px 13px!important;max-height:32dvh!important;overflow:auto!important}}
+</style>
 </head>
 <body><div id="preLoginGate" class="prelogin-gate">
   <div class="prelogin-header"><div class="prelogin-brand"><svg class="prelogin-inline-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>Your thoughtful digital assistant</small></div></div><div class="prelogin-auth-actions"><button type="button" class="btn prelogin-login" onclick="openLogin()">Log in</button><button type="button" class="btn primary prelogin-register" onclick="openRegister()">Create an account</button></div></div>
@@ -2740,18 +2749,7 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre>
-<style id="shamsoft-voice-composer-placement-v2">
-/* Keep the voice recorder inside the composer stack, above the input and above the status/footer row. */
-#assistant.page.active .chat-compose-wrap{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-end!important;gap:0!important;overflow:visible!important}
-#assistant.page.active #voiceControlPanel.voice-control-panel{position:relative!important;inset:auto!important;order:0!important;flex:0 0 auto!important;width:100%!important;max-width:680px!important;margin:0 auto 10px!important;z-index:25!important;transform:none!important}
-#assistant.page.active .chat-compose{order:1!important;flex:0 0 auto!important;width:100%!important;position:relative!important;z-index:26!important}
-#assistant.page.active .chat-status-row{order:2!important;position:relative!important;flex:0 0 auto!important;width:100%!important;margin-top:5px!important;z-index:1!important}
-#assistant.page.active #voiceControlPanel[hidden]{display:none!important}
-@media(max-width:900px){#assistant.page.active #voiceControlPanel.voice-control-panel{margin:0 auto 8px!important;padding:12px 13px!important;max-height:32dvh!important;overflow:auto!important}}
-</style>
-
-</body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
@@ -2815,15 +2813,9 @@ function downloadProjectZip(kind){
  const manifest=JSON.stringify({name:name,short_name:name.slice(0,12),start_url:'.',display:'standalone',background_color:'#f4f8f7',theme_color:'#0b776d'},null,2);
  const files=[{name:'index.html',content:html},{name:'style.css',content:css},{name:'app.js',content:js},{name:'manifest.webmanifest',content:manifest},{name:'README.md',content:'# '+name+'\n\n'+desc+'\n\nPackage ID: '+pkg+'\nGenerated by ShamSoft AI Creation Studio.\n\nOpen index.html in a browser or serve this folder with a static web server.'}];
  if(kind==='android'){files.push({name:'capacitor.config.json',content:JSON.stringify({appId:pkg,appName:name,webDir:'.',server:{androidScheme:'https'}},null,2)},{name:'ANDROID-BUILD.md',content:'# Android starter project\n\nThis is editable Capacitor-ready source, not a compiled APK.\n\nInstall Node.js and Android Studio. Install Capacitor packages, run npx cap add android and npx cap sync android, then open android in Android Studio, configure signing, build and test the APK. Review permissions and privacy before publishing.'},{name:'package.json',content:JSON.stringify({name:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-'),version:'1.0.0',private:true,scripts:{android:'npx cap open android',sync:'npx cap sync android'},dependencies:{'@capacitor/core':'^7.0.0','@capacitor/android':'^7.0.0'},devDependencies:{'@capacitor/cli':'^7.0.0'}},null,2)});}
- studioDownload(studioZip(files),(name.toLowerCase().replace(/[^a-z0-9-_]+/g,'-')||'project')+(kind==='android'?'-android-starter.zip':'-project.zip'));studioSt
-// Keep Voice Message closed unless the user explicitly taps its microphone.
-(function(){
- const closeIdleVoicePanel=()=>{const panel=document.getElementById('voiceControlPanel');if(panel&&!voiceActive&&!voicePaused&&!voiceTranscribing){panel.hidden=true;panel.dataset.state='off';panel.setAttribute('aria-hidden','true');}};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',closeIdleVoicePanel,{once:true});else closeIdleVoicePanel();
- window.addEventListener('pagehide',()=>{voiceDiscardRequested=true;if(voiceRecorder&&voiceRecorder.state!=='inactive'){try{voiceRecorder.stop()}catch(_){}}else{voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;}closeIdleVoicePanel();});
-})();
-atus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' created. APK not compiled.');
-}
+  studioDownload(studioZip(files),(name.toLowerCase().replace(/[^a-z0-9-_]+/g,'-')||'project')+(kind==='android'?'-android-starter.zip':'-project.zip'));
+  studioStatus((kind==='android'?'Android starter source ZIP':'Project source ZIP')+' created. APK not compiled.');
+ }
 </script>
 <style id="shamsoft-ui-live-fix-20261219">
 /* Stable full-height chat: transcript consumes remaining space; composer stays at bottom. */
