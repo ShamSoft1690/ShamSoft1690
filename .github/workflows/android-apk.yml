@@ -8,6 +8,7 @@ on:
       - 'package.json'
       - 'scripts/prepare-android-branding.py'
       - 'scripts/configure-admob-android.py'
+      - 'scripts/test-shamsoft-ai.mjs'
       - 'android/**'
 permissions:
   contents: read
