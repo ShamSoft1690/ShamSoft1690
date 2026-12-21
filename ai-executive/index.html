@@ -3238,7 +3238,13 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
  function bindSendControl(){
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
   if(button&&!button.dataset.ssSendBound){button.dataset.ssSendBound='1';button.addEventListener('click',sendTap);}
-  if(input&&!input.dataset.ssSendKeyBound){input.dataset.ssSendKeyBound='1';input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTap();}});}
+  if(input&&!input.dataset.ssSendKeyBound){
+   // The textarea previously had an inline Enter handler as well as this
+   // recovery listener, which could invoke sendAssistant twice. Keep one path.
+   input.removeAttribute('onkeydown');
+   input.dataset.ssSendKeyBound='1';
+   input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();event.stopImmediatePropagation();sendTap();}});
+  }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSendControl,{once:true});else bindSendControl();
  window.addEventListener('pageshow',bindSendControl);
