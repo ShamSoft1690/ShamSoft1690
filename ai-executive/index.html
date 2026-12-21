@@ -3232,38 +3232,22 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 </style>
 <script id="shamsoft-send-control-recovery-runtime-v1">
 (function(){
- function showSendState(message,error){
-  const status=document.getElementById('aiStatus');
-  if(status){status.textContent=message;status.className='chat-status-pill';status.style.display='inline-flex';status.style.visibility='visible';}
-  let toast=document.getElementById('ssSendDiagnosticToast');
-  if(!toast){toast=document.createElement('div');toast.id='ssSendDiagnosticToast';toast.style.cssText='position:fixed;z-index:2147483647;left:12px;right:12px;bottom:82px;padding:12px 14px;border-radius:12px;background:#17232a;color:#fff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 4px 24px #0005;display:none;pointer-events:none';document.body.appendChild(toast);}
-  toast.textContent=message;toast.style.display='block';
-  if(error)console.error('ShamSoft send control:',error);
- }
  function sendTap(){
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
-  if(!button||!input){showSendState('Send control error · input/button missing');return;}
-  if(button.disabled){showSendState('Send control busy · please wait');return;}
-  if(!input.value.trim()&&!window.selectedImage){showSendState('Type a message first');input.focus();return;}
-  showSendState('Sending message…');
+  if(!button||!input)return;
+  if(button.disabled)return;
+  if(!input.value.trim()&&!window.selectedImage){input.focus();return;}
   try{
    const sendFn=window.sendAssistant;
-   if(typeof sendFn!=='function')throw new Error('Send handler is not available');
-   Promise.resolve(sendFn()).catch(error=>{
-    button.disabled=false;showSendState('Send failed · '+String(error?.message||'Please retry.'),error);
-   });
-  }catch(error){
-   button.disabled=false;showSendState('Send failed · '+String(error?.message||'Please retry.'),error);
-  }
+   if(typeof sendFn!=='function'){console.error('ShamSoft AI send handler is unavailable');return;}
+   Promise.resolve(sendFn()).catch(error=>{button.disabled=false;console.error('ShamSoft AI send failed:',error);});
+  }catch(error){button.disabled=false;console.error('ShamSoft AI send failed:',error);}
  }
  function bindSendControl(){
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
   if(button&&!button.dataset.ssSendBound){button.dataset.ssSendBound='1';button.addEventListener('click',sendTap);}
   if(input&&!input.dataset.ssSendKeyBound){
-   // The textarea previously had an inline Enter handler as well as this
-   // recovery listener, which could invoke sendAssistant twice. Keep one path.
-   input.removeAttribute('onkeydown');
-   input.dataset.ssSendKeyBound='1';
+   input.removeAttribute('onkeydown');input.dataset.ssSendKeyBound='1';
    input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();event.stopImmediatePropagation();sendTap();}});
   }
  }
@@ -3308,49 +3292,6 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 </script>
 
 
-<style id="shamsoft-voice-fullscreen-overlay-v1">
-/* Voice recorder is a modal overlay: it never consumes chat/composer layout space. */
-#appShell #assistant.page.active #voiceControlPanel.voice-control-panel{
- position:fixed!important;inset:0!important;z-index:2147482500!important;
- display:grid!important;place-items:center!important;box-sizing:border-box!important;
- width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
- max-height:none!important;min-height:0!important;margin:0!important;
- padding:max(22px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom))!important;
- border:0!important;border-radius:0!important;
- background:rgba(5,13,12,.74)!important;color:#f5faf8!important;
- box-shadow:none!important;backdrop-filter:blur(16px) saturate(1.15)!important;
- -webkit-backdrop-filter:blur(16px) saturate(1.15)!important;
- overflow:auto!important;overscroll-behavior:contain!important;
- animation:ssVoiceOverlayIn .2s ease-out both!important
-}
-#appShell #assistant.page.active #voiceControlPanel[hidden],
-#appShell #assistant.page.active #voiceControlPanel.is-minimized{display:none!important;visibility:hidden!important;pointer-events:none!important}
-#voiceControlPanel .voice-recorder-card{
- display:flex!important;flex-direction:column!important;gap:18px!important;
- width:min(100%,480px)!important;max-width:480px!important;box-sizing:border-box!important;
- margin:auto!important;padding:22px 20px 18px!important;border:1px solid rgba(151,210,195,.24)!important;
- border-radius:28px!important;background:linear-gradient(145deg,#142a27,#1a3933 60%,#132722)!important;
- color:#effaf5!important;box-shadow:0 24px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.07)!important
-}
-#voiceControlPanel .voice-overlay-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;font-size:16px!important;font-weight:750!important;letter-spacing:.01em!important}
-#voiceControlPanel #voiceCloseBtn{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:50%!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-size:26px!important;line-height:1!important}
-#voiceControlPanel .voice-recorder-top{min-height:108px!important;grid-template-rows:auto 52px!important}
-#voiceControlPanel .voice-record-time{font-size:23px!important;color:#d9eee7!important}
-#voiceControlPanel #voicePanelLabel{color:#d9eee7!important}
-#voiceControlPanel .voice-waveform{height:48px!important}
-#voiceControlPanel .voice-waveform i{background:linear-gradient(180deg,#a3e6d2,#48b9a5)!important}
-#voiceControlPanel .voice-recorder-actions{grid-template-columns:58px minmax(0,1fr) 58px!important;gap:12px!important}
-#voiceControlPanel .voice-recorder-actions button{height:58px!important;min-height:58px!important}
-#voiceControlPanel .voice-pause-btn{background:#315b52!important;color:#f5fffb!important}
-#voiceControlPanel .voice-stop-btn{background:#f5fffb!important;color:#12352e!important}
-#voiceControlPanel .voice-overlay-hint{margin:0!important;text-align:center!important;color:rgba(230,247,240,.68)!important;font-size:12px!important;line-height:1.5!important}
-@keyframes ssVoiceOverlayIn{from{opacity:0}to{opacity:1}}
-@media(max-width:600px){#voiceControlPanel .voice-recorder-card{width:min(100%,420px)!important;padding:20px 16px 17px!important;border-radius:25px!important;gap:18px!important}}
-@media(prefers-reduced-motion:reduce){#voiceControlPanel{animation:none!important}}
-</style>
-</body>
-</html>
-
 
 <style id="shamsoft-voice-recorder-docked-v1">
 /* Keep the voice-message recorder docked directly above the message composer. */
@@ -3366,3 +3307,8 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 @keyframes shamVoiceDockIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){#assistant.page.active #voiceControlPanel.voice-control-panel{max-width:none!important;margin-bottom:8px!important}}
 </style>
+</body>
+</html>
+
+
+
