@@ -9,7 +9,10 @@ import sys
 
 APP_ID = "ca-app-pub-7903231265982991~1511464469"
 # Google's official Android banner test unit. Keep live traffic disabled until
-# the AdMob app review and payment profile are complete.
+# the publisher completes account review and payment verification; never send
+# production requests during integration smoke tests.
+#
+# # the AdMob app review and payment profile are complete.
 BANNER_UNIT_ID = "ca-app-pub-3940256099942544/9214589741"
 SDK_COORDINATE = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0"
 
