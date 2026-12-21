@@ -3198,18 +3198,38 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 </style>
 <script id="shamsoft-send-control-recovery-runtime-v1">
 (function(){
+ function showSendState(message,error){
+  const status=document.getElementById('aiStatus');
+  if(status){status.textContent=message;status.className='chat-status-pill';status.style.display='inline-flex';status.style.visibility='visible';}
+  if(error)console.error('ShamSoft send control:',error);
+ }
+ function sendTap(event){
+  if(event){event.preventDefault();event.stopPropagation();}
+  const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
+  if(!button||!input)return;
+  if(button.disabled)return;
+  if(!input.value.trim()&&!window.selectedImage){input.focus();return;}
+  showSendState('Send tapped · preparing request');
+  try{
+   const sendFn=window.sendAssistant;
+   if(typeof sendFn!=='function')throw new Error('Send handler is not available');
+   const pending=sendFn();
+   Promise.resolve(pending).catch(error=>{
+    button.disabled=false;showSendState('Send failed · '+String(error?.message||'Please retry.'),error);
+   });
+  }catch(error){
+   button.disabled=false;showSendState('Send failed · '+String(error?.message||'Please retry.'),error);
+  }
+ }
+ window.__ssSendTap=sendTap;
  function bindSendControl(){
   const button=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
-  if(!button||!input||button.dataset.ssSendBound==='1')return;
-  button.dataset.ssSendBound='1';button.removeAttribute('onclick');
-  button.addEventListener('click',function(event){
-   event.preventDefault();event.stopPropagation();
-   if(button.disabled)return;
-   if(!input.value.trim()&&!window.selectedImage){input.focus();return;}
-   try{const pending=sendAssistant();if(pending&&typeof pending.catch==='function')pending.catch(error=>{console.error('ShamSoft Send control error:',error);button.disabled=false;const status=document.getElementById('aiStatus');if(status)status.textContent='Send failed · '+String(error?.message||'Please retry.');});}
-   catch(error){console.error('ShamSoft Send control error:',error);button.disabled=false;const status=document.getElementById('aiStatus');if(status)status.textContent='Send failed · '+String(error?.message||'Please retry.');}
-  },{passive:false});
-  input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();if(!button.disabled)button.click();}});
+  if(!button||!input)return;
+  button.onclick=sendTap;
+  button.dataset.ssSendBound='1';
+  input.onkeydown=function(event){
+   if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTap(event);}
+  };
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSendControl,{once:true});else bindSendControl();
  window.addEventListener('pageshow',bindSendControl);
