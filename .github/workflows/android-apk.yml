@@ -57,8 +57,8 @@ jobs:
               raise SystemExit("Android manifest was not generated.")
           xml = manifest.read_text()
           if "com.google.android.gms.ads.APPLICATION_ID" not in xml:
-              meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />\\n'
-              xml, count = re.subn(r"(\\s*</application>)", "\\n" + meta + r"\\1", xml, count=1)
+              meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />\n'
+              xml, count = re.subn(r"(\s*</application>)", "\n" + meta + r"\1", xml, count=1)
               if count != 1:
                   raise SystemExit("Could not insert AdMob application metadata.")
               manifest.write_text(xml)
@@ -68,10 +68,10 @@ jobs:
           if strings.exists():
               text = strings.read_text()
               if "<string name=\\"admob_app_id\\" " not in text and "<string name=\\"admob_app_id\\" >" not in text and "<string name=\\"admob_app_id\\">" not in text:
-                  text = text.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\\n</resources>')
+                  text = text.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\n</resources>')
                   strings.write_text(text)
           else:
-              strings.write_text(f'<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n    <string name="admob_app_id">{app_id}</string>\\n</resources>\\n')
+              strings.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="admob_app_id">{app_id}</string>\n</resources>\n')
           print("AdMob Android App ID configured; test ad unit remains enabled in the web UI.")
           PY
       - name: Configure Firebase Android app when credentials are supplied
