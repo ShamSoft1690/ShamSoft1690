@@ -2,10 +2,12 @@ name: Build ShamSoft AI Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ai-executive-v1]
+    branches: [ai-executive-v1, feature/admob-banner-test-clean]
     paths:
       - 'capacitor.config.json'
       - 'package.json'
+      - 'ai-executive/index.html'
+      - '.github/workflows/android-apk.yml'
       - 'scripts/prepare-android-branding.py'
       - 'android/**'
 permissions:
@@ -44,6 +46,34 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#F7F8FA' --splashBackgroundColor '#F7F8FA'
       - name: Sync the clean Capacitor wrapper
         run: npx cap sync android
+      - name: Configure AdMob application ID for test builds
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          app_id = "ca-app-pub-7903231265982991~1511464469"
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("Android manifest was not generated.")
+          xml = manifest.read_text()
+          if "com.google.android.gms.ads.APPLICATION_ID" not in xml:
+              meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />\\n'
+              xml, count = re.subn(r"(\\s*</application>)", "\\n" + meta + r"\\1", xml, count=1)
+              if count != 1:
+                  raise SystemExit("Could not insert AdMob application metadata.")
+              manifest.write_text(xml)
+          values = Path("android/app/src/main/res/values")
+          values.mkdir(parents=True, exist_ok=True)
+          strings = values / "strings.xml"
+          if strings.exists():
+              text = strings.read_text()
+              if "<string name=\\"admob_app_id\\" " not in text and "<string name=\\"admob_app_id\\" >" not in text and "<string name=\\"admob_app_id\\">" not in text:
+                  text = text.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\\n</resources>')
+                  strings.write_text(text)
+          else:
+              strings.write_text(f'<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n    <string name="admob_app_id">{app_id}</string>\\n</resources>\\n')
+          print("AdMob Android App ID configured; test ad unit remains enabled in the web UI.")
+          PY
       - name: Configure Firebase Android app when credentials are supplied
         env:
           FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
