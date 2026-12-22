@@ -6,7 +6,6 @@ on:
     paths:
       - 'capacitor.config.json'
       - 'package.json'
-      - 'ai-executive/index.html'
       - '.github/workflows/android-apk.yml'
       - 'scripts/prepare-android-branding.py'
       - 'android/**'
