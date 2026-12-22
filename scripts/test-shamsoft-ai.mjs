@@ -161,7 +161,7 @@ checks.push(
   ["shared response quality gate retries mixed-script, repeated and broken replies", api.includes("function responseQualityIssues(reply, language)") && api.includes("ShamSoft AI response quality retry") && api.includes("Rewrite your immediately preceding answer from scratch")],
   ["voice transcription explicitly preserves Pakistani Urdu and Roman Urdu rather than converting to Hindi", api.includes("Pakistani Urdu in a Roman Urdu conversational style") && api.includes("NOT Devanagari Hindi")],
   ["live voice and recorded voice continue through the same language-detected assistant request", html.includes("await sendAssistant()") && html.includes("window.shamsoftVoiceResponseLanguage=result.response_language||null") && api.includes('path === "assistant/transcribe"') && api.includes("response_language:responseLanguage")],
-  ["Whisper language metadata locks Urdu, Roman Urdu, Hindi and Arabic voice replies", api.includes("detectedSpeechLanguage") && api.includes("responseLanguage = transcriptHasUrduScript") && html.includes("window.shamsoftVoiceResponseLanguage") ]
+  ["Whisper language metadata locks Urdu, Roman Urdu, Hindi and Arabic voice replies", api.includes("detectedSpeechLanguage") && api.includes("if (transcriptHasUrduScript)") && api.includes("transcriptHasLatin && romanUrduMarkers >= 2") && api.includes("/^hi|hindi/") && api.includes("/^ar|arabic/") && html.includes("window.shamsoftVoiceResponseLanguage") ]
 );
 const helperSource = api.slice(api.indexOf("function detectReplyLanguage"), api.indexOf("function extractAssistantText"));
 const languageTools = vm.runInNewContext(helperSource + ";({detectReplyLanguage,responseQualityIssues})");
