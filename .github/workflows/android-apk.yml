@@ -8,6 +8,7 @@ on:
       - 'package.json'
       - '.github/workflows/android-apk.yml'
       - 'scripts/prepare-android-branding.py'
+      - 'scripts/test-shamsoft-ai.mjs'
       - 'android/**'
 permissions:
   contents: read
@@ -36,6 +37,18 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run ShamSoft AI regression smoke tests
         run: node scripts/test-shamsoft-ai.mjs
+      - name: Point AdMob validation APK at the Pages preview
+        if: github.ref_name == 'feature/admob-banner-test-clean'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("capacitor.config.json")
+          config = json.loads(path.read_text())
+          config.setdefault("server", {})["url"] = "https://feature-admob-banner-test-cl.shamsoft-ai-executive.pages.dev"
+          path.write_text(json.dumps(config, indent=2) + "\\n")
+          print("AdMob validation APK will use the isolated Cloudflare Pages preview.")
+          PY
       - name: Generate a fresh Android project
         run: npx cap add android
       - name: Prepare ShamSoft launcher artwork
