@@ -2,7 +2,7 @@
   "name": "shamsoft-ai-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Clean ShamSoft AI Capacitor Android wrapper",
+  "description": "Clean ShamSoft AI Capacitor Android wrapper with native AdMob test support",
   "dependencies": {
     "@capacitor/android": "7.4.3",
     "@capacitor/core": "7.4.3",
