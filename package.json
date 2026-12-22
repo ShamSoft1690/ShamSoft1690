@@ -13,7 +13,8 @@
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/network": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
-    "@capacitor-community/speech-recognition": "7.0.1"
+    "@capacitor-community/speech-recognition": "7.0.1",
+    "@capacitor-community/admob": "7.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "7.4.3",
