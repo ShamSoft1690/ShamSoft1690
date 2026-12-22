@@ -46,7 +46,7 @@ jobs:
           path = Path("capacitor.config.json")
           config = json.loads(path.read_text())
           config.setdefault("server", {})["url"] = "https://feature-admob-banner-test-cl.shamsoft-ai-executive.pages.dev"
-          path.write_text(json.dumps(config, indent=2) + "\\n")
+          path.write_text(json.dumps(config, indent=2) + "\n")
           print("AdMob validation APK will use the isolated Cloudflare Pages preview.")
           PY
       - name: Generate a fresh Android project
