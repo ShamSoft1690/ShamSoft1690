@@ -79,7 +79,7 @@ jobs:
           strings = values / "strings.xml"
           if strings.exists():
               text = strings.read_text()
-              if "<string name=\\"admob_app_id\\" " not in text and "<string name=\\"admob_app_id\\" >" not in text and "<string name=\\"admob_app_id\\">" not in text:
+              if 'name="admob_app_id"' not in text:
                   text = text.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\n</resources>')
                   strings.write_text(text)
           else:
