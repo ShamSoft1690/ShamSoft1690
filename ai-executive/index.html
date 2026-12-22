@@ -1959,7 +1959,7 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
 </div><div class="auth-gate" id="authGate" hidden><div class="auth-card"><button class="auth-back-link" type="button" onclick="backToPrompt()">← Back</button><div class="auth-brand-lockup"><img class="auth-brand-logo" src="/app-icon.svg?v=96" alt="ShamSoft AI logo" width="76" height="76" loading="eager" decoding="sync"><div class="auth-brand-name">SHAMSOFT <span>AI</span></div><div class="auth-brand-caption">AI WORKSPACE</div></div><div class="eyebrow auth-private-label">PRIVATE WORKSPACE</div><div id="loginPanel" class="auth-panel"><h1>Welcome back</h1><p>Sign in to access your private executive workspace.</p><label>Email address</label><input class="field" id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com"><label>Password</label><input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password"><button class="btn primary" onclick="login()">Sign in</button><button class="btn" type="button" onclick="showRegister()">Create a user account</button></div><div id="registerPanel" class="auth-panel" hidden><h1>Create your workspace</h1><p>Your account and connected services stay separate from every other user.</p><label>Email address</label><input class="field" id="registerEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input class="field" id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><label>Confirm password</label><input class="field" id="registerConfirm" type="password" autocomplete="new-password" placeholder="Repeat your password"><button class="btn primary" onclick="registerUser()">Create account</button><button class="btn" type="button" onclick="showLogin()">Back to sign in</button></div><div id="setupPanel" class="auth-panel" hidden><h1>Set up your owner account</h1><p>One-time setup. Create your private owner login. Use a unique password of at least 12 characters.</p><label>One-time setup code</label><input class="field" id="bootstrapCode" autocomplete="off" placeholder="Paste your setup code"><label>Owner email</label><input class="field" id="setupEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Create password</label><input class="field" id="setupPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><button class="btn primary" onclick="setupOwner()">Create owner account</button></div><div class="auth-error" id="authError" role="alert"></div><div class="auth-switch" id="authHint">Your tasks and approvals are private to your account.</div></div></div><div class="shell locked" id="appShell" hidden>
 <aside class="side"><div class="brand"><svg class="mark brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>AI WORKSPACE</small></div></div>
 <div class="sidebar-scroll-area"><button class="new-chat-btn" onclick="newChat()">＋ New Chat</button><button type="button" class="nav-label recent-chats-toggle" id="recentChatsToggle" aria-expanded="true" onclick="toggleRecentChats()">Recent chats <span id="recentChatsChevron">⌄</span></button><div id="chatHistory" class="chat-history"><div class="empty">Loading chats…</div></div><div><div class="nav-label">Workspace</div><nav class="nav">
-<button data-page="overview"><i>◫</i> Overview</button><button class="active" data-page="assistant"><i>✦</i> AI Assistant</button><button type="button" onclick="location.href='/dots.html'"><i>✧</i> ShamSoft PAW</button><button data-page="tasks"><i>✓</i> Tasks</button><button data-page="approvals"><i>◇</i> Approvals</button><button data-page="tools"><i>⚙</i> Tools</button><button data-page="integrations"><i>⌘</i> Integrations</button><button data-page="activity"><i>◷</i> Activity</button></nav></div>
+<button data-page="overview"><i>◫</i> Overview</button><button class="active" data-page="assistant"><i>✦</i> AI Assistant</button><button type="button" onclick="location.href='/dots.html'"><i>✧</i> ShamSoft PAW</button><button data-page="tasks"><i>✓</i> Tasks</button><button data-page="about"><i>ⓘ</i> About</button><button data-page="approvals"><i>◇</i> Approvals</button><button data-page="tools"><i>⚙</i> Tools</button><button data-page="integrations"><i>⌘</i> Integrations</button><button data-page="activity"><i>◷</i> Activity</button></nav></div>
 </div><div class="sidebar-account"><div class="sidebar-account-user"><span class="avatar profile-avatar" id="sidebarProfileAvatar">U</span><div><b id="sidebarProfileName">Your account</b><small id="sidebarProfileEmail">Signed in</small></div></div><button type="button" onclick="openProfile()">Profile settings</button><button type="button" class="sidebar-signout" onclick="logout()">Sign out</button></div>
 </aside><div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
 <div class="profile-modal-backdrop" id="profileModal" hidden onclick="if(event.target===this)closeProfile()">
@@ -2071,6 +2071,15 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
       <span id="voiceStatus" class="chat-status-hint">Developed and coded by Shamsoft</span>
     </div>
   </div>
+</div>
+</section>
+<section class="page" id="about">
+<div class="section-head"><h2>About ShamSoft AI</h2><span>ShamSoft workspace</span></div>
+<div class="card">
+  <h3>Private AI workspace</h3>
+  <p class="sub">ShamSoft AI brings your assistant, tasks and productivity tools into one workspace. Your private conversations and voice interactions remain focused and ad-free.</p>
+  <p class="sub">This information page is the only in-app location reserved for a small native banner in Android test builds. No banner is requested on AI Assistant, Tasks, Overview, or other interactive screens.</p>
+  <p class="footnote">Advertising is shown only after the Google consent flow allows ad requests. During development, this page uses Google's official test banner placement. No live ad requests are made by this test build.</p>
 </div>
 </section>
 <section class="page" id="tasks"><div class="section-head"><h2>Task management</h2><span>Synced to your private database</span></div><div class="card"><div class="form-row"><input class="field" id="taskInput" placeholder="Describe a task..."><button class="btn primary" onclick="addTask()">Add task</button></div><div class="toolbar"><button class="btn" onclick="filterTasks('all')">All</button><button class="btn" onclick="filterTasks('open')">Open</button><button class="btn" onclick="filterTasks('done')">Completed</button></div><div id="taskTable"></div></div></section>
@@ -2682,7 +2691,46 @@ function taskRow(t){return '<div class="task"><span class="dot" style="backgroun
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let events=[];function log(msg){events.unshift(new Date().toLocaleTimeString()+' — '+msg);document.getElementById('activityList').innerHTML=events.map(x=>'<div class="integration"><span>'+esc(x)+'</span><span class="status">Recorded</span></div>').join('')}
 function toggleMobileSidebar(force){const shell=document.getElementById('appShell'),side=document.querySelector('#appShell>.side'),backdrop=document.getElementById('sidebarBackdrop');const mobile=window.matchMedia('(max-width: 900px)').matches;if(!shell||!side)return;if(!mobile){const open=typeof force==='boolean'?force:shell.classList.contains('sidebar-collapsed');shell.classList.toggle('sidebar-collapsed',!open);return}const open=typeof force==='boolean'?force:!side.classList.contains('open');side.classList.toggle('open',open);backdrop?.classList.toggle('show',open)}
-function go(id){if(currentUser?.role!=='owner'&&!['assistant','tasks'].includes(id))id='assistant';document.querySelector('.main')?.classList.toggle('assistant-mode',id==='assistant');document.querySelector('.side')?.classList.remove('open');document.getElementById('sidebarBackdrop')?.classList.remove('show');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const titles={assistant:['ShamSoft AI Assistant','Your private workspace assistant.'],tools:['Research & Creation Tools','Research, reasoning and video prompt studio.'],overview:['Good morning.','Your business command center is ready.'],tasks:['Task management','Create, track and complete work.'],approvals:['Approval center','You stay in control of important decisions.'],integrations:['Integrations','Your connected services and free-tier status.'],activity:['Activity log','A clear record of workspace activity.']};document.getElementById('pageTitle').textContent=titles[id][0];document.getElementById('pageSub').textContent=titles[id][1];if(id==='tasks'&&authed)loadTasks()}
+let shamAdMobInitialized=false;
+let shamAdMobBannerShown=false;
+async function syncAdMobBanner(pageId){
+ const capacitor=window.Capacitor;
+ if(!capacitor?.isNativePlatform?.())return;
+ const admob=capacitor?.Plugins?.AdMob;
+ if(!admob)return;
+ if(pageId!=='about'){
+  if(shamAdMobBannerShown){
+   try{await admob.removeBanner()}catch(error){console.warn('AdMob banner removal skipped',error)}
+   shamAdMobBannerShown=false;
+  }
+  const main=document.querySelector('.main');
+  if(main)main.style.removeProperty('padding-bottom');
+  return;
+ }
+ if(shamAdMobBannerShown)return;
+ try{
+  let consent=await admob.requestConsentInfo();
+  if(consent?.isConsentFormAvailable&&String(consent.status||'').toUpperCase()==='REQUIRED'){
+   await admob.showConsentForm();
+   consent=await admob.requestConsentInfo();
+  }
+  if(!consent?.canRequestAds)return;
+  if(!shamAdMobInitialized){await admob.initialize();shamAdMobInitialized=true;}
+  await admob.showBanner({
+   adId:'ca-app-pub-3940256099942544/6300978111',
+   adSize:'ADAPTIVE_BANNER',
+   position:'BOTTOM_CENTER',
+   margin:0,
+   isTesting:true
+  });
+  shamAdMobBannerShown=true;
+  const main=document.querySelector('.main');
+  if(main)main.style.paddingBottom='96px';
+ }catch(error){
+  console.warn('AdMob test banner was not displayed; workspace remains usable.',error);
+ }
+}
+function go(id){if(currentUser?.role!=='owner'&&!['assistant','tasks','about'].includes(id))id='assistant';document.querySelector('.main')?.classList.toggle('assistant-mode',id==='assistant');document.querySelector('.side')?.classList.remove('open');document.getElementById('sidebarBackdrop')?.classList.remove('show');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const titles={assistant:['ShamSoft AI Assistant','Your private workspace assistant.'],tools:['Research & Creation Tools','Research, reasoning and video prompt studio.'],overview:['Good morning.','Your business command center is ready.'],tasks:['Task management','Create, track and complete work.'],approvals:['Approval center','You stay in control of important decisions.'],integrations:['Integrations','Your connected services and free-tier status.'],activity:['Activity log','A clear record of workspace activity.'],about:['About ShamSoft AI','Product information and app details.']};document.getElementById('pageTitle').textContent=titles[id][0];document.getElementById('pageSub').textContent=titles[id][1];if(id==='tasks'&&authed)loadTasks();syncAdMobBanner(id)}
 
 function runResearch(){const q=document.getElementById('researchInput').value.trim();if(!q)return;go('assistant');document.getElementById('assistantInput').value='Prepare a structured research brief on: '+q+'. Clearly separate established knowledge, assumptions and points that need live source verification. Do not claim to have browsed the web.';sendAssistant()}
 function runReasoning(){const q=document.getElementById('reasoningInput').value.trim();if(!q)return;go('assistant');document.getElementById('assistantInput').value='Analyse this carefully. Explain the key considerations, options, trade-offs and recommendation, but do not reveal private chain-of-thought. Give a concise, useful rationale: '+q;sendAssistant()}
