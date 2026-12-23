@@ -56,7 +56,7 @@ const checks = [
   ["Roman Urdu voice synthesis uses Pakistani pronunciation guidance", api.includes("The text is Pakistani Roman Urdu; use Pakistani Urdu pronunciation, not Hindi.")],
   ["chat input enables native spelling and keyboard suggestions", html.includes('spellcheck="true"') && html.includes('autocorrect="on"') && html.includes('autocapitalize="sentences"') && html.includes('dir="auto"')],
   ["hidden app shell stays hidden behind login and setup screens", html.includes('#appShell[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}')],
-  ["native CapacitorHttp timeout releases stalled Android chat requests independently of fetch abort", html.includes("withTimeout(http.request") && html.includes("Server response timed out. Please try again.")],
+  ["native CapacitorHttp timeout releases stalled Android chat requests independently of fetch abort", html.includes("withTimeout(http.request(") && html.includes("Request timed out after ") && html.includes("connectTimeout:90000,readTimeout:90000")],
   ["Live AI detects quieter microphone input on Android WebView", html.includes("if(level>.018){state.voiceSeen=true;state.lastVoiceAt=now;}")],
   ["authenticated app hides pre-login logo strip", html.includes('#preLoginGate[hidden]{display:none!important}')],
   ["sent message controls are visually outside the user bubble", html.includes('#assistant.page.active .assistant-message.user .assistant-message-content{') && html.includes('#assistant.page.active .assistant-message.user .message-actions{')],
@@ -84,7 +84,7 @@ const checks = [
   ["Quran Foundation queries cover Roman Urdu and Urdu Quran questions", api.includes("quran ke hawale") && api.includes("quran ke mutabiq") && api.includes("تفسیر") && api.includes("const userAskedQuran")],
   ["Quran Foundation uses advanced search and verified verse details with translations and tafsir", api.includes('mode:"advanced"') && api.includes('"/content/api/v4/verses/by_key/"') && api.includes('params.set("translations"') && api.includes('params.set("tafsirs"')],
   ["Quran answers receive a source-safety instruction when verified results are unavailable", api.includes("QURAN SOURCE SAFETY") && api.includes("invent an ayah number")],
-  ["Voice Message is hidden until a trusted microphone tap and closes on page exit", html.includes('onclick="toggleVoice(event)"') && html.includes("event.isTrusted!==true") && html.includes("closeIdleVoicePanel") && html.includes('#voiceControlPanel[hidden]{display:none!important')],
+  ["Voice Message is hidden until a trusted microphone tap and closes on page exit", html.includes('onclick="toggleVoice(event)"') && html.includes("event.isTrusted!==true") && html.includes("closeIdleVoicePanel") && html.includes("if(id!=='assistant')closeIdleVoicePanel()") && html.includes('#voiceControlPanel[hidden]{display:none!important')],
   ["Live Voice orb uses layered glass 3D styling and retains audio-reactive canvas", html.includes("shamsoft-voice-ui-fix-v1") && html.includes(".sham-live-orb:before") && html.includes(".sham-live-orb:after") && html.includes("function rms()")],
 
 
@@ -161,7 +161,7 @@ checks.push(
   ["shared response quality gate retries mixed-script, repeated and broken replies", api.includes("function responseQualityIssues(reply, language)") && api.includes("ShamSoft AI response quality retry") && api.includes("Rewrite your immediately preceding answer from scratch")],
   ["voice transcription explicitly preserves Pakistani Urdu and Roman Urdu rather than converting to Hindi", api.includes("Pakistani Urdu in a Roman Urdu conversational style") && api.includes("NOT Devanagari Hindi")],
   ["live voice and recorded voice continue through the same language-detected assistant request", html.includes("await sendAssistant()") && html.includes("window.shamsoftVoiceResponseLanguage=result.response_language||null") && api.includes('path === "assistant/transcribe"') && api.includes("response_language:responseLanguage")],
-  ["Whisper language metadata locks Urdu, Roman Urdu, Hindi and Arabic voice replies", api.includes("detectedSpeechLanguage") && api.includes("responseLanguage = transcriptHasUrduScript") && html.includes("window.shamsoftVoiceResponseLanguage") ]
+  ["Whisper language metadata locks Urdu, Roman Urdu, Hindi and Arabic voice replies", api.includes("detectedSpeechLanguage") && api.includes("if (transcriptHasUrduScript)") && api.includes("transcriptHasLatin && romanUrduMarkers >= 2") && api.includes("/^hi|hindi/") && api.includes("/^ar|arabic/") && html.includes("window.shamsoftVoiceResponseLanguage") ]
 );
 const helperSource = api.slice(api.indexOf("function detectReplyLanguage"), api.indexOf("function extractAssistantText"));
 const languageTools = vm.runInNewContext(helperSource + ";({detectReplyLanguage,responseQualityIssues})");

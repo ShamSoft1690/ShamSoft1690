@@ -2,11 +2,14 @@ name: Build ShamSoft AI Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ai-executive-v1]
+    branches: [ai-executive-v1, feature/admob-banner-test-clean]
     paths:
       - 'capacitor.config.json'
       - 'package.json'
+      - '.github/workflows/android-apk.yml'
       - 'scripts/prepare-android-branding.py'
+      - 'scripts/test-shamsoft-ai.mjs'
+      - 'ai-executive/**'
       - 'android/**'
 permissions:
   contents: read
@@ -35,6 +38,18 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run ShamSoft AI regression smoke tests
         run: node scripts/test-shamsoft-ai.mjs
+      - name: Point AdMob validation APK at the Pages preview
+        if: github.ref_name == 'feature/admob-banner-test-clean'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("capacitor.config.json")
+          config = json.loads(path.read_text())
+          config.setdefault("server", {})["url"] = "https://feature-admob-banner-test-cl.shamsoft-ai-executive.pages.dev"
+          path.write_text(json.dumps(config, indent=2) + "\n")
+          print("AdMob validation APK will use the isolated Cloudflare Pages preview.")
+          PY
       - name: Generate a fresh Android project
         run: npx cap add android
       - name: Prepare ShamSoft launcher artwork
@@ -44,6 +59,34 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#F7F8FA' --splashBackgroundColor '#F7F8FA'
       - name: Sync the clean Capacitor wrapper
         run: npx cap sync android
+      - name: Configure AdMob application ID for test builds
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          app_id = "ca-app-pub-7903231265982991~1511464469"
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("Android manifest was not generated.")
+          xml = manifest.read_text()
+          if "com.google.android.gms.ads.APPLICATION_ID" not in xml:
+              meta = '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />\n'
+              xml, count = re.subn(r"(\s*</application>)", "\n" + meta + r"\1", xml, count=1)
+              if count != 1:
+                  raise SystemExit("Could not insert AdMob application metadata.")
+              manifest.write_text(xml)
+          values = Path("android/app/src/main/res/values")
+          values.mkdir(parents=True, exist_ok=True)
+          strings = values / "strings.xml"
+          if strings.exists():
+              text = strings.read_text()
+              if 'name="admob_app_id"' not in text:
+                  text = text.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\n</resources>')
+                  strings.write_text(text)
+          else:
+              strings.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="admob_app_id">{app_id}</string>\n</resources>\n')
+          print("AdMob Android App ID configured; test ad unit remains enabled in the web UI.")
+          PY
       - name: Configure Firebase Android app when credentials are supplied
         env:
           FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
