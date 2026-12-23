@@ -1958,7 +1958,7 @@ html,body,#appShell,.shell,.main,#assistant.page.active,.chat-shell{
     <div class="prelogin-compose"><textarea id="preLoginInput" rows="2" placeholder="Message ShamSoft AI…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();continueToLogin()}"></textarea><button class="btn primary" onclick="continueToLogin()">➤</button></div>
     <div class="prelogin-foot">Your chats stay private to your account. Sign in to continue.</div>
   </div>
-</div><div class="auth-gate" id="authGate" hidden><div class="auth-card"><button class="auth-back-link" type="button" onclick="backToPrompt()">← Back</button><div class="auth-brand-lockup"><img class="auth-brand-logo" src="/app-icon.svg?v=96" alt="ShamSoft AI logo" width="76" height="76" loading="eager" decoding="sync"><div class="auth-brand-name">SHAMSOFT <span>AI</span></div><div class="auth-brand-caption">AI WORKSPACE</div></div><div class="eyebrow auth-private-label">PRIVATE WORKSPACE</div><div id="loginPanel" class="auth-panel"><h1>Welcome back</h1><p>Sign in to access your private executive workspace.</p><label>Email address</label><input class="field" id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com"><label>Password</label><input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password"><button class="btn primary" onclick="login()">Sign in</button><button class="btn" type="button" onclick="showRegister()">Create a user account</button></div><div id="registerPanel" class="auth-panel" hidden><h1>Create your workspace</h1><p>Your account and connected services stay separate from every other user.</p><label>Email address</label><input class="field" id="registerEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input class="field" id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><label>Confirm password</label><input class="field" id="registerConfirm" type="password" autocomplete="new-password" placeholder="Repeat your password"><button class="btn primary" onclick="registerUser()">Create account</button><button class="btn" type="button" onclick="showLogin()">Back to sign in</button></div><div id="setupPanel" class="auth-panel" hidden><h1>Set up your owner account</h1><p>One-time setup. Create your private owner login. Use a unique password of at least 12 characters.</p><label>One-time setup code</label><input class="field" id="bootstrapCode" autocomplete="off" placeholder="Paste your setup code"><label>Owner email</label><input class="field" id="setupEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Create password</label><input class="field" id="setupPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><button class="btn primary" onclick="setupOwner()">Create owner account</button></div><div class="auth-error" id="authError" role="alert"></div><div class="auth-switch" id="authHint">Your tasks and approvals are private to your account.</div></div></div><div class="shell locked" id="appShell" hidden>
+</div><div class="auth-gate" id="authGate" hidden><div class="auth-card"><button class="auth-back-link" type="button" onclick="backToPrompt()">← Back</button><div class="auth-brand-lockup"><img class="auth-brand-logo" src="/app-icon.svg?v=96" alt="ShamSoft AI logo" width="76" height="76" loading="eager" decoding="sync"><div class="auth-brand-name">SHAMSOFT <span>AI</span></div><div class="auth-brand-caption">AI WORKSPACE</div></div><div class="eyebrow auth-private-label">PRIVATE WORKSPACE</div><div id="loginPanel" class="auth-panel"><h1>Welcome back</h1><p>Sign in to access your private executive workspace.</p><label>Email address</label><input class="field" id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com"><label>Password</label><input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password"><button class="btn primary" onclick="performLogin()">Sign in</button><button class="btn" type="button" onclick="showRegister()">Create a user account</button></div><div id="registerPanel" class="auth-panel" hidden><h1>Create your workspace</h1><p>Your account and connected services stay separate from every other user.</p><label>Email address</label><input class="field" id="registerEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input class="field" id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><label>Confirm password</label><input class="field" id="registerConfirm" type="password" autocomplete="new-password" placeholder="Repeat your password"><button class="btn primary" onclick="registerUser()">Create account</button><button class="btn" type="button" onclick="showLogin()">Back to sign in</button></div><div id="setupPanel" class="auth-panel" hidden><h1>Set up your owner account</h1><p>One-time setup. Create your private owner login. Use a unique password of at least 12 characters.</p><label>One-time setup code</label><input class="field" id="bootstrapCode" autocomplete="off" placeholder="Paste your setup code"><label>Owner email</label><input class="field" id="setupEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Create password</label><input class="field" id="setupPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"><button class="btn primary" onclick="setupOwner()">Create owner account</button></div><div class="auth-error" id="authError" role="alert"></div><div class="auth-switch" id="authHint">Your tasks and approvals are private to your account.</div></div></div><div class="shell locked" id="appShell" hidden>
 <aside class="side"><div class="brand"><svg class="mark brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShamSoft logo"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#006b62"/><stop offset="1" stop-color="#159b85"/></linearGradient><linearGradient id="ssmint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff0dc"/><stop offset="1" stop-color="#65d2bd"/></linearGradient><linearGradient id="sswhite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d8fff5"/></linearGradient></defs><rect width="512" height="512" rx="108" fill="url(#ssbg)"/><path d="M214 112H361L325 151H251L210 181V244L138 315V181L214 112Z" fill="url(#sswhite)"/><path d="M251 151H361L289 223H222L181 264L138 315L99 279L174 205L214 166H251Z" fill="url(#ssmint)"/><path d="M181 264L222 223H289L361 151L325 190L253 262H222L181 303L225 345H302L261 385H211L99 279L138 240L181 264Z" fill="#75ddc8"/><path d="M225 345H302L375 262V333L302 401H149L187 362L225 345Z" fill="url(#sswhite)"/><circle cx="393" cy="127" r="20" fill="#dffcf5"/></svg><div><b>SHAMSOFT AI</b><small>AI WORKSPACE</small></div></div>
 <div class="sidebar-scroll-area"><button class="new-chat-btn" onclick="newChat()">＋ New Chat</button><button type="button" class="nav-label recent-chats-toggle" id="recentChatsToggle" aria-expanded="true" onclick="toggleRecentChats()">Recent chats <span id="recentChatsChevron">⌄</span></button><div id="chatHistory" class="chat-history"><div class="empty">Loading chats…</div></div><div><div class="nav-label">Workspace</div><nav class="nav">
 <button data-page="overview"><i>◫</i> Overview</button><button class="active" data-page="assistant"><i>✦</i> AI Assistant</button><button type="button" onclick="location.href='/dots.html'"><i>✧</i> ShamSoft PAW</button><button data-page="tasks"><i>✓</i> Tasks</button><button data-page="approvals"><i>◇</i> Approvals</button><button data-page="tools"><i>⚙</i> Tools</button><button data-page="integrations"><i>⌘</i> Integrations</button><button data-page="activity"><i>◷</i> Activity</button></nav></div>
@@ -2181,7 +2181,7 @@ function openLogin(){const input=document.getElementById('preLoginInput');pendin
 function continueToLogin(){const input=document.getElementById('preLoginInput');pendingPrompt=input?input.value.trim():'';openLogin()}
 function backToPrompt(){document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=false}
 async function setupOwner(){showAuthError('');try{const data=await api('setup',{method:'POST',body:JSON.stringify({bootstrap:document.getElementById('bootstrapCode').value,email:document.getElementById('setupEmail').value,password:document.getElementById('setupPassword').value})});await enterApp(data.user)}catch(e){showAuthError(e.message)}}
-async function login(){showAuthError('');const button=document.querySelector('#loginPanel button[onclick="login()"]');if(button)button.disabled=true;try{let data=await api('login',{method:'POST',body:JSON.stringify({email:document.getElementById('loginEmail').value.trim(),password:document.getElementById('loginPassword').value})});let signedInUser=data?.user;if(!signedInUser||!String(signedInUser.email||'').trim()){try{const session=await api('me');if(session?.user&&String(session.user.email||'').trim())signedInUser=session.user;else{const keys=data&&typeof data==='object'?Object.keys(data).join(', '):typeof data;const serverDetail=data&&typeof data.error==='string'?data.error:'';throw new Error('Login API returned ['+keys+']'+(serverDetail?': '+serverDetail.slice(0,220):'')+'; session check returned no account. Browser session was not confirmed.')}}catch(sessionError){throw new Error('Sign-in completed without account details. '+String(sessionError?.message||'Session verification failed.').slice(0,220))}}await enterApp(signedInUser)}catch(e){showAuthError(e?.message||'Sign-in failed. Please retry.')}finally{if(button)button.disabled=false}}
+async function performLogin(){showAuthError('');const button=document.querySelector('#loginPanel button[onclick="performLogin()"]');if(button)button.disabled=true;try{let data=await api('login',{method:'POST',body:JSON.stringify({email:document.getElementById('loginEmail').value.trim(),password:document.getElementById('loginPassword').value})});let signedInUser=data?.user;if(!signedInUser||!String(signedInUser.email||'').trim()){try{const session=await api('me');if(session?.user&&String(session.user.email||'').trim())signedInUser=session.user;else{const keys=data&&typeof data==='object'?Object.keys(data).join(', '):typeof data;const serverDetail=data&&typeof data.error==='string'?data.error:'';throw new Error('Login API returned ['+keys+']'+(serverDetail?': '+serverDetail.slice(0,220):'')+'; session check returned no account. Browser session was not confirmed.')}}catch(sessionError){throw new Error('Sign-in completed without account details. '+String(sessionError?.message||'Session verification failed.').slice(0,220))}}await enterApp(signedInUser)}catch(e){showAuthError(e?.message||'Sign-in failed. Please retry.')}finally{if(button)button.disabled=false}}
 async function logout(){try{await api('logout',{method:'POST'})}catch{}tasks=[];render();authed=false;currentUser=null;currentChatId=null;conversations=[];const shell=document.getElementById('appShell');shell.classList.add('locked');shell.hidden=true;document.getElementById('authGate').hidden=true;document.getElementById('preLoginGate').hidden=false;document.getElementById('preLoginInput').value='';pendingPrompt=''}
 function applyRoleAccess(user){const owner=user?.role==='owner';['overview','approvals','tools','integrations','activity'].forEach(id=>{const nav=document.querySelector('.nav button[data-page="'+id+'"]');const page=document.getElementById(id);if(nav)nav.hidden=!owner;if(page)page.hidden=!owner;});if(!owner)go('assistant');}
 let nativePushInitialized=false;
@@ -3449,61 +3449,5 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-compose-wra
 #authGate .auth-panel button{cursor:pointer!important;touch-action:manipulation!important}
 #authGate .auth-panel button:disabled{cursor:wait!important;opacity:.72!important}
 </style>
-<script id="shamsoft-global-login-bridge-v3">
-(function(){
- window.login=async function(){
-  const error=document.getElementById('authError');
-  const button=document.querySelector('#loginPanel button[onclick="login()"]');
-  const email=document.getElementById('loginEmail')?.value?.trim()||'';
-  const password=document.getElementById('loginPassword')?.value||'';
-  if(!email||!password){if(error)error.textContent='Please enter your email address and password.';return}
-  if(button){button.disabled=true;button.textContent='Signing in…'}
-  if(error)error.textContent='';
-  try{
-   const response=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-request-id':'ss-login-'+Date.now()},body:JSON.stringify({email,password})});
-   const data=await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
-   if(!response.ok)throw new Error(data.error||('Sign-in failed ('+response.status+').'));
-   const check=await fetch('/api/me',{method:'GET',credentials:'same-origin',headers:{'accept':'application/json'}});
-   const session=await check.json().catch(()=>({}));
-   if(!check.ok||!session.user)throw new Error('Sign-in response received, but the browser session could not be confirmed. Please retry.');
-   location.reload();
-  }catch(e){
-   if(error)error.textContent=e?.message||'Sign-in failed. Please retry.';
-   if(button){button.disabled=false;button.textContent='Sign in'}
-  }
- };
-})();
-</script>
-<script id="shamsoft-auth-click-recovery-runtime-v2">
-(function(){
- function bindSignIn(){
-  const button=document.querySelector('#loginPanel button[onclick="login()"]');
-  if(!button||button.dataset.ssLoginRecovery==='v2')return;
-  button.dataset.ssLoginRecovery='v2';
-  button.addEventListener('click',function(event){
-   event.preventDefault();event.stopImmediatePropagation();
-   const error=document.getElementById('authError');
-   const email=document.getElementById('loginEmail'),password=document.getElementById('loginPassword');
-   if(!email||!password||!email.value.trim()||!password.value){
-    if(error)error.textContent='Please enter your email address and password.';
-    return;
-   }
-   const originalHandler=button.onclick;
-   if(typeof originalHandler!=='function'){
-    if(error)error.textContent='Sign-in control is not ready. Please reload the page.';
-    console.error('ShamSoft AI: original sign-in button handler is unavailable.');
-    return;
-   }
-   button.disabled=true;button.dataset.originalLabel=button.textContent;button.textContent='Signing in…';
-   if(error)error.textContent='';
-   try{originalHandler.call(button,event);}catch(err){
-    console.error('ShamSoft AI sign-in handler failed:',err);
-    if(error)error.textContent=err&&err.message?err.message:'Sign-in could not be completed. Please retry.';
-    button.disabled=false;button.textContent=button.dataset.originalLabel||'Sign in';
-   }
-  },true);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSignIn,{once:true});else bindSignIn();
- window.addEventListener('pageshow',bindSignIn);
-})();
-</script>
+
+
