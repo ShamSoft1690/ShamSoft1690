@@ -2699,15 +2699,8 @@ async function syncAdMobBanner(pageId){
  if(!capacitor?.isNativePlatform?.())return;
  const admob=capacitor?.Plugins?.AdMob;
  if(!admob)return;
- if(pageId!=='about'){
-  if(shamAdMobBannerShown){
-   try{await admob.removeBanner()}catch(error){console.warn('AdMob banner removal skipped',error)}
-   shamAdMobBannerShown=false;
-  }
-  const main=document.querySelector('.main');
-  if(main)main.style.removeProperty('padding-bottom');
-  return;
- }
+ // Keep one native banner anchored at the bottom across authenticated workspace screens.
+ // The same Google test unit is used until the APK layout and consent flow are verified.
  if(shamAdMobBannerShown)return;
  try{
   let consent=await admob.requestConsentInfo();
@@ -2726,7 +2719,7 @@ async function syncAdMobBanner(pageId){
   });
   shamAdMobBannerShown=true;
   const main=document.querySelector('.main');
-  if(main)main.style.paddingBottom='96px';
+  if(main)main.style.paddingBottom='calc(96px + env(safe-area-inset-bottom))';
  }catch(error){
   console.warn('AdMob test banner was not displayed; workspace remains usable.',error);
  }
@@ -2814,7 +2807,26 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre>
+<style id="shamsoft-android-footer-ad-voice-layout-v1">
+/* Reserve space for the native bottom banner on every workspace screen. */
+.capacitor-native .main{box-sizing:border-box;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+.capacitor-native .main.assistant-mode #assistant.page.active{min-height:0!important}
+.capacitor-native #assistant.page.active .chat-shell{min-height:0!important;max-height:100%!important}
+.capacitor-native #assistant.page.active .chat-compose-wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+.capacitor-native #assistant.page.active #voiceControlPanel.voice-control-panel{width:100%!important;max-width:560px!important;max-height:230px!important;margin:0 auto 8px!important;flex:0 0 auto!important;position:relative!important;transform-origin:bottom center!important}
+.capacitor-native #assistant.page.active #voiceControlPanel.voice-control-panel.is-minimized{max-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
+.capacitor-native #assistant.page.active #voiceControlPanel[hidden]{display:none!important}
+.capacitor-native #assistant.page.active .chat-compose{flex:0 0 auto!important;min-height:54px!important}
+@media(max-width:600px){
+ .capacitor-native #assistant.page.active #voiceControlPanel.voice-control-panel{padding:12px!important;border-radius:18px!important}
+ .capacitor-native #assistant.page.active .chat-compose-wrap{padding-left:9px!important;padding-right:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .capacitor-native #assistant.page.active #voiceControlPanel.voice-control-panel{transition:none!important;animation:none!important}
+}
+</style>
+</body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
