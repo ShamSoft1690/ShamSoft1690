@@ -3314,3 +3314,35 @@ html[data-theme="dark"] #voiceControlPanel .voice-stop-btn{background:#24a997!im
 
 
 
+
+
+<style id="shamsoft-drawer-composer-cleanup-v1">
+/* Keep the mobile drawer crisp: dim the page without blurring its contents. */
+#appShell #sidebarBackdrop,
+#sidebarBackdrop,
+#appShell #sidebarBackdrop.show,
+#sidebarBackdrop.show{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  filter:none!important;
+}
+/* Remove the extra shelf/card behind the chat composer; keep the input itself intact. */
+#assistant.page.active .chat-compose-wrap{
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-top:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  outline:0!important;
+}
+html[data-theme="dark"] body #appShell #assistant.page.active .chat-compose-wrap,
+html[data-theme="light"] body #appShell #assistant.page.active .chat-compose-wrap{
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  border-top:0!important;
+  box-shadow:none!important;
+}
+</style>
