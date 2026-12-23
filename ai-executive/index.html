@@ -2758,47 +2758,7 @@ function printStudioPdf(){
  const w=window.open('','_blank');
  if(!w){studioStatus('Pop-up blocked. Allow pop-ups and retry.',true);return;}
  w.document.open();
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre>
-<style id="shamsoft-drawer-touch-repair-v2">
-@media(max-width:900px){
-  #appShell{isolation:isolate!important}
-  #appShell>.side,
-  html.capacitor-native #appShell>.side{
-    position:fixed!important;
-    z-index:2147483646!important;
-    pointer-events:none!important;
-    touch-action:pan-y!important;
-  }
-  #appShell>.side.open,
-  html.capacitor-native #appShell>.side.open{
-    z-index:2147483646!important;
-    pointer-events:auto!important;
-    visibility:visible!important;
-    opacity:1!important;
-    transform:translateX(0)!important;
-  }
-  #appShell>.side.open *,
-  #appShell>.side.open button,
-  #appShell>.side.open a,
-  #appShell>.side.open input,
-  #appShell>.side.open [role="button"]{
-    pointer-events:auto!important;
-    touch-action:manipulation!important;
-  }
-  #appShell #sidebarBackdrop,
-  #sidebarBackdrop{
-    z-index:2147483645!important;
-    pointer-events:none!important;
-    touch-action:manipulation!important;
-  }
-  #appShell #sidebarBackdrop.show,
-  #sidebarBackdrop.show{
-    pointer-events:auto!important;
-  }
-}
-</style>
-
-</body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+studioEsc(title)+'</title><style>body{font:12pt/1.6 Arial,sans-serif;color:#222;margin:25mm}h1{font-size:22pt;margin-bottom:24pt}pre{font:12pt/1.6 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:20mm}</style></head><body><h1>'+studioEsc(title)+'</h1><pre>'+studioEsc(body)+'</pre></body></html>');
  w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch{}},350);
  studioStatus('Print dialog opened. Choose Save as PDF.');
@@ -3384,5 +3344,44 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-compose-wra
   border:0!important;
   border-top:0!important;
   box-shadow:none!important;
+}
+</style>
+
+<style id="shamsoft-drawer-touch-repair-v2">
+@media(max-width:900px){
+  #appShell{isolation:isolate!important}
+  #appShell>.side,
+  html.capacitor-native #appShell>.side{
+    position:fixed!important;
+    z-index:2147483646!important;
+    pointer-events:none!important;
+    touch-action:pan-y!important;
+  }
+  #appShell>.side.open,
+  html.capacitor-native #appShell>.side.open{
+    z-index:2147483646!important;
+    pointer-events:auto!important;
+    visibility:visible!important;
+    opacity:1!important;
+    transform:translateX(0)!important;
+  }
+  #appShell>.side.open *,
+  #appShell>.side.open button,
+  #appShell>.side.open a,
+  #appShell>.side.open input,
+  #appShell>.side.open [role="button"]{
+    pointer-events:auto!important;
+    touch-action:manipulation!important;
+  }
+  #appShell #sidebarBackdrop,
+  #sidebarBackdrop{
+    z-index:2147483645!important;
+    pointer-events:none!important;
+    touch-action:manipulation!important;
+  }
+  #appShell #sidebarBackdrop.show,
+  #sidebarBackdrop.show{
+    pointer-events:auto!important;
+  }
 }
 </style>
