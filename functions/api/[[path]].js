@@ -660,7 +660,9 @@ export async function onRequest({ request, env, waitUntil }) {
       const now = new Date().toISOString(), editMessageId = String(input.edit_message_id || "");
       const userContentForStore = audioDataUrl
         ? "[SHAMSOFT_AUDIO]" + JSON.stringify({ transcript: message, audio_data_url: audioDataUrl })
-        : (message || (imageDataUrl ? "[Image attached]" : ""));
+        : imageDataUrl
+          ? "[SHAMSOFT_USER_IMAGE]" + JSON.stringify({ text: message || "Image attached", images: [imageDataUrl] })
+          : message;
       let userMessageId = "";
       if (editMessageId) {
         const original = await env.EXEC_DB.prepare("SELECT id,created_at FROM assistant_messages WHERE id=?1 AND user_id=?2 AND chat_id=?3 AND role='user'").bind(editMessageId,user.id,chatId).first();
@@ -994,6 +996,11 @@ CORE RULES (follow strictly):\n0.1 Answer quality: Understand the user's actual 
             if (storedContent.startsWith("[SHAMSOFT_AUDIO]")) {
               try { historyContent = JSON.parse(storedContent.slice("[SHAMSOFT_AUDIO]".length)).transcript || "Voice message"; }
               catch { historyContent = "Voice message"; }
+            } else if (storedContent.startsWith("[SHAMSOFT_USER_IMAGE]")) {
+              try {
+                const saved = JSON.parse(storedContent.slice("[SHAMSOFT_USER_IMAGE]".length));
+                historyContent = [{ type: "text", text: saved.text || "Image attached" }, ...(Array.isArray(saved.images) ? saved.images.slice(0,2).filter(src => typeof src === "string" && /^data:image\/(?:png|jpeg|webp|gif);base64,/.test(src)).map(src => ({ type: "image_url", image_url: { url: src } })) : [])];
+              } catch { historyContent = "Image attachment (could not be read)"; }
             }
             messages.push({ role: m.role, content: historyContent });
           }
