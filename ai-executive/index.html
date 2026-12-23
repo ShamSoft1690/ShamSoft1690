@@ -3463,17 +3463,19 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-compose-wra
     if(error)error.textContent='Please enter your email address and password.';
     return;
    }
-   if(typeof window.login!=='function'){
-    if(error)error.textContent='Sign-in could not start because the login handler did not load. Please refresh the page.';
-    console.error('ShamSoft AI: window.login handler is unavailable.');
+   const originalHandler=button.onclick;
+   if(typeof originalHandler!=='function'){
+    if(error)error.textContent='Sign-in control is not ready. Please reload the page.';
+    console.error('ShamSoft AI: original sign-in button handler is unavailable.');
     return;
    }
    button.disabled=true;button.dataset.originalLabel=button.textContent;button.textContent='Signing in…';
    if(error)error.textContent='';
-   Promise.resolve().then(()=>window.login()).catch(err=>{
-    console.error('ShamSoft AI sign-in click recovery failed:',err);
+   try{originalHandler.call(button,event);}catch(err){
+    console.error('ShamSoft AI sign-in handler failed:',err);
     if(error)error.textContent=err&&err.message?err.message:'Sign-in could not be completed. Please retry.';
-   }).finally(()=>{button.disabled=false;button.textContent=button.dataset.originalLabel||'Sign in';});
+    button.disabled=false;button.textContent=button.dataset.originalLabel||'Sign in';
+   }
   },true);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSignIn,{once:true});else bindSignIn();
