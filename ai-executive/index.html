@@ -3449,6 +3449,31 @@ html[data-theme="light"] body #appShell #assistant.page.active .chat-compose-wra
 #authGate .auth-panel button{cursor:pointer!important;touch-action:manipulation!important}
 #authGate .auth-panel button:disabled{cursor:wait!important;opacity:.72!important}
 </style>
+<script id="shamsoft-global-login-bridge-v3">
+(function(){
+ window.login=async function(){
+  const error=document.getElementById('authError');
+  const button=document.querySelector('#loginPanel button[onclick="login()"]');
+  const email=document.getElementById('loginEmail')?.value?.trim()||'';
+  const password=document.getElementById('loginPassword')?.value||'';
+  if(!email||!password){if(error)error.textContent='Please enter your email address and password.';return}
+  if(button){button.disabled=true;button.textContent='Signing in…'}
+  if(error)error.textContent='';
+  try{
+   const response=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-request-id':'ss-login-'+Date.now()},body:JSON.stringify({email,password})});
+   const data=await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
+   if(!response.ok)throw new Error(data.error||('Sign-in failed ('+response.status+').'));
+   const check=await fetch('/api/me',{method:'GET',credentials:'same-origin',headers:{'accept':'application/json'}});
+   const session=await check.json().catch(()=>({}));
+   if(!check.ok||!session.user)throw new Error('Sign-in response received, but the browser session could not be confirmed. Please retry.');
+   location.reload();
+  }catch(e){
+   if(error)error.textContent=e?.message||'Sign-in failed. Please retry.';
+   if(button){button.disabled=false;button.textContent='Sign in'}
+  }
+ };
+})();
+</script>
 <script id="shamsoft-auth-click-recovery-runtime-v2">
 (function(){
  function bindSignIn(){
