@@ -8,6 +8,8 @@ on:
       - 'package.json'
       - 'scripts/prepare-android-branding.py'
       - 'android/**'
+      - 'ai-executive/**'
+      - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
 jobs:
